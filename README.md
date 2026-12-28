@@ -1,14 +1,24 @@
-# 個人倉頡＋英文輸入法
+# 個人倉頡＋英文輸入法 · Personal Cangjie + English Input Method
 
-**現況：完成資料探測，尚未實作輸入引擎。** 現有 Python 腳本只能驗證固定碼表與詞庫，不能安裝為鍵盤。下一項工作及進度只在 [TODO.md](TODO.md) 維護。
+**繁體中文** · [Full English README](README.en.md)
 
-| 想知道甚麼 | 讀哪裏 |
-|---|---|
-| 開發代理如何接手、回報 | [AGENTS.md](AGENTS.md) |
-| 這次要做甚麼、如何驗收、何時停止 | [TODO.md](TODO.md) |
-| 使用者操作、候選規則、第三來源測試 | [正式需求](keyboard_requirements.md) · [候選策略](keyboard_requirements.md#候選策略層candidate-policy-layer) · [策略驗收](TODO.md#候選策略驗收矩陣) |
-| 模組邊界、資料流及事件流 | 本頁；以下描述目標設計，不代表功能已存在 |
-| 選型原因、授權、可重現數據 | [資料調研](research/README.md) · [部署、性能及相容性](research/runtime.md) |
+目標是在同一候選列混打倉頡三代、五代和英文，不用切換語言。忘記字根時，用 `Z` 代替一個未知字根，例如 `zb` 查「明」。
+
+Type Chinese and English without switching modes. The design combines Cangjie 3 and 5 with English suggestions in one candidate bar. Use `Z` for one missing root, e.g. `zb` to find 明. This is an offline project, not an installed keyboard.
+
+## 文件導覽 · Documentation
+
+| 用途 / Purpose | 繁體中文 | English |
+|---|---|---|
+| 代理接手 / Agent instructions | [接手順序](AGENTS.md) | [Start here](AGENTS.en.md) |
+| 開發進度 / Progress | [任務與驗收](TODO.md) | [Tasks and acceptance](TODO.en.md) |
+| 行為規格 / Behavior | [正式需求](keyboard_requirements.md) | [Requirements](keyboard_requirements.en.md) |
+| 系統設計 / Design | [架構與流程](#一先建索引再離線查詢) | [Architecture and flow](README.en.md) |
+| 研究證據 / Evidence | [資料調研](research/README.md) | [Data research](research/README.en.md) |
+| 部署取捨 / Deployment | [常駐核心評估](research/runtime.md) | [Runtime assessment](research/runtime.en.md) |
+| 封存，勿執行 / Archive only | [舊版 Rime 指南](rime_cangjie_en_guide.md) | [Historical Rime guide](rime_cangjie_en_guide.en.md) |
+
+[候選策略](keyboard_requirements.md#候選策略層candidate-policy-layer) · [策略驗收](TODO.md#候選策略驗收矩陣) · [Candidate policy](keyboard_requirements.en.md#candidate-policy-layer) · [Policy tests](TODO.en.md#policy-matrix)
 
 ## 一、先建索引，再離線查詢
 

@@ -1,0 +1,200 @@
+# Personal Cangjie and English keyboard requirements
+
+[繁體中文](keyboard_requirements.md) · **English**
+
+2026-12-28 · Interviews Q1–Q33 and revisions complete · [Progress](TODO.en.md) · [Architecture](README.en.md)
+
+Compare everyday Cangjie use against Gboard. Rank with keys, context and habits without a language switch. **It must work well on a new device or for someone with no history.** These requirements override the [historical Rime draft](rime_cangjie_en_guide.en.md). See [research](research/README.en.md): build our own shared core but keep frontends and English replaceable.
+
+## Current scope takes precedence over the full specification
+
+- [Technology](research/runtime.en.md): Rust core, Chinese and shared ranking; prefer mature C/C++ for English. Python only for test scripts. Linux IBus first, leaving room to compare process models. Favor stability, low idle cost and isolation over language uniformity.
+- 1A: offline Chinese and minimal shared interfaces. 1A.1 covers generations 3/5, Traditional to Simplified, exact `Z` and basic ranking. 1A.2 adds error tolerance and segmentation. Public data or fixtures only. No recent words, personal frequencies, user data, English dependency, Rime or desktop. No empty English slot.
+- 1B: option C uses existing English dictionaries and correction libraries without Rime. Test mixed ranking and the mock third provider. Add recent memory and long-term personalization separately from the Chinese baseline.
+
+## Delivery priorities (Q1, Q22)
+
+Physical Linux keyboards first, Windows later. User priority is not dependency order.
+
+| Rank | Original option | Feature | Scope |
+|---|---|---|---|
+| 1 | 3 | Both generations, both scripts, plausible alternate codes, English correction | Required |
+| 2 | 2 | `Z` lookup and ranking | Required |
+| 3 | 1 | Shared bar without switching | Required |
+| 4 | 5 | Context and next words | After top three |
+| 5 | 4 | Personal ranking | Important, never required to start |
+| 6 | 6 | Continuous Chinese | Word units |
+| 7 | 8 | Extensions | Grammar and newly discovered issues |
+| 8 | 7 | Cross-platform consistency | No automatic sync required |
+
+## Keys and candidates (Q4–Q11, Q19, Q25–Q26, Q28, Q30–Q31)
+
+Commit means sending selected text to the application. Distinguish active composition from predictions after commit.
+
+| State | Tab | Space | `1`–`5` | `Alt+1`–`Alt+5` | Enter |
+|---|---|---|---|---|---|
+| Composing with candidates | Highlight or first | Highlight or first | Page slot | Unbound | Raw input, original case |
+| Prediction only | First | Space | Digit | Corresponding prediction | Prefer passthrough |
+| Neither | Normal | Normal | Normal | Unbound | Normal |
+
+- Confirmed English immediately appends one space. Never retract it before Chinese or punctuation. Chinese adds none. Confirmation itself never adds a second space; a subsequent explicit Space works normally. Raw Enter is not a selection.
+- Confirm Chinese by character or word, allowing continuous input. Optimize two to four characters first. Confirm 明天 for `abmk`, then 去 for `gi`. No sentence prediction or unseparated cross-language stream required.
+- English corrections stay suggestions until confirmed. Switch to a plain system keyboard for full bypass.
+
+## Candidate policy layer
+
+The shared Rust core decides eligible paths, visible output, order and reserved positions. These are requirements, not a configuration schema; check [implementation status](TODO.en.md). Independent text settings must work at least on restart without recompilation, public table rebuild or GUI. Hot reload is optional.
+
+| Control | Defaults and effects |
+|---|---|
+| Provider and language | Query only registered, enabled, triggered providers passing `can_handle`. Disabling one removes its paths only. A language ban spans all providers; check each mixed-provider result. |
+| Variant generation | Traditional → Simplified on, reverse off. Generate one layer from eligible originals. Preserve originals, direction and source. Only a unique, distinct, clear mapping by default; never take the first ambiguous entry. |
+| Hard output filter | Simplified allowed by default. A ban removes whole outputs containing Simplified-only characters, including direct, converted, phrase and future paths. Keep shared 明. Do not transliterate instead. |
+| Soft weights | Independently adjust language, form, provider, match type and individual terms. Manual offsets start at zero. Demotion changes neither eligibility nor generation. |
+| Top-five reservations | Independently disable Simplified and English guarantees without removing candidates or preventing natural top-five placement. Release unused slots; never invent replacements. |
+
+Minimum distinctions with Cangjie alone, no independent hit or override:
+
+| Setting | `wirm` | `wmgi` | `ab` |
+|---|---|---|---|
+| Default | 國 first, 国 in top five | 国 without 國 | 明 |
+| Forward conversion off | No derived 国 | 国 selectable | 明 |
+| Simplified demoted | 国 still protected | 国 eligible | 明 |
+| Simplified reservation off | 国 may fall below fifth | 国 eligible | 明 |
+| Simplified banned | No 国 | Neither 国 nor reverse 國 | 明 |
+
+### Overrides and precedence
+
+- Boost, pin or hide only existing eligible matches by current code and text. Boost 明天 for `anmk` without affecting `abmk`; hide 国 for `wirm` without affecting `wmgi`. Never add codes, change public data or fabricate learning counts.
+- Disable, ban and hide beat pins, reservations, weights, history and prediction. Remove invalid paths before calibration and scoring. Display text once without accumulating duplicate preferences. Preserve valid provenance and callback data.
+- **Provisional:** place valid pins first, then reservations, then fill by score. Count a pin satisfying a reservation once. Positions are global and one-based. Never duplicate or move a later pin back to page one. Declaration order wins collisions; losers return to normal ranking. Ignore out-of-range pins without holes. Use stable ranking when reservations compete for limited slots. Preserve defaults without overrides.
+
+### Scope and recovery
+
+- Apply provider, language and output checks to composition, literal codes, `Z`, prediction, recent words and future providers. Memory cannot bypass restrictions. Without a query code do not reuse prior code rules. Rank and reserve by context; recent words need not follow composition ordering.
+- Settings change visibility, not history, personal codes or preferences. Stale snapshots, caches, late responses and callbacks cannot restore banned items. Restoring settings with identical data, history and context restores results. Raw Enter and whole-utterance dictation bypass policy.
+
+## Default ranking (Q6, Q10–Q13, Q29)
+
+With providers enabled and no overrides:
+
+1. **Composition:** Traditional, Simplified and English share five slots. Keep a primary Traditional match and its clear Simplified counterpart in the top five, direct first. No reverse expansion. Show shared forms once. Reserve at least one place for plausible exact English, completion or correction. Fill by score. Never hard-switch on length, capitalization or `z`. Do not show meaningless raw codes as English; Enter still works.
+2. **After a word (Q11-C):** reserve dynamically only for a plausible close-scoring prediction in the other language. Otherwise use scores. Never force cross-language generation or quotas.
+
+Expect mixed use. Prefer combined judgment > recent habits > sentence context > long-term frequency (Q12-D>C>B>A), not fixed numbers. Strong context can override history. Per-application learning remains open.
+
+## Cangjie and `Z` (Q2–Q3, Q14–Q17, Q23–Q24, Q27–Q29)
+
+- Accept generations 3 and 5 together and intuitive nonstandard decompositions. Derive Simplified only from direct Traditional by default. Preserve independent Traditional hits. Keep ambiguous originals without expanding every variant. Merge identical outputs with code provenance.
+- Ordinary composition may add a few low-weight mistakes even with exact hits. Strong context can promote approximate hits; be conservative for one or two keys. `anmk` is an adjacent-key error for `abmk`, not a fixed alias.
+- Prioritize shared alternate codes, variants and rare characters against Gboard coverage. Later allow personal codes in a separate manual text file. Treat configured aliases as valid. No shortcuts, editor or glyph creation required.
+- `Z` names the key; examples use `z`. Preserve literal table hits separately. In codes without literal `z`, each wildcard replaces one root anywhere, including consecutive positions. `bkzzf` has length five with positions three and four unknown. Variable lengths are low priority.
+- Known roots may also be wrong. Find exact known-position hits first, then a few labeled approximate results such as one wrong known position. Test relaxation and ranking without losing exact recall.
+- Aim for top-five discovery while paging through every eligible exact hit. Test raw recall separately from filtered visibility. Forgotten characters may be uncommon for the user; combine quality, context and general frequency.
+- Only wildcard searches show full Chinese roots and letters: `= 明 日月 (AB)`. `=` means correct length and all known positions; `≈` means relaxed. Unknown positions are not errors. No per-key boxes or highlights. Prefer the matching full code among alternatives. English containing `z` still competes.
+
+## English, data and resources (Q18, Q20–Q21)
+
+- Cover adjacent keys, transpositions, omissions, insertions/repeats, visual similarities, common misspellings and multiple errors (A–F, I). Defer grammar and tense. Homophones not required.
+- Start with tables and statistics. Target resident core RAM below 300 MB, not an SSD cap. Measure P99 key latency. No GPU needed. Do not let prediction block typing.
+- Learn offline word counts, adjacent pairs and bounded N-grams. No full sentences or raw key logs. Exclude identifiable password and sensitive fields. Allow pausing, individual deletion, export and backup.
+- Separate shared dictionaries, personal aliases and learning. Exclude private data from sharing by default. Prefer portable formats; automatic Linux/Windows sync optional.
+
+## Prototype acceptance cases
+
+Default settings; see [policy matrix](TODO.en.md#policy-matrix) for toggles, conflicts and recovery. These are expectations, not test results.
+
+| Scenario | Expected |
+|---|---|
+| Fresh profile, `mwyl` (3), `mwsl` (5) | Both find 面 without duplicates |
+| `abmk`, `anmk` | Exact 明天 for the first, recoverable for the second. Then select 去 from `gi` for 明天去 |
+| `wirm` (田戈口一) | Example: 國, 国, wire and two by score. `wire` is not pinned. Hide raw `wirm` but allow Enter |
+| `wmgi` (田一土戈) | 国 first, no derived 國, score the rest without forced English |
+| `hello`, `world` | `hello␠world␠` where ␠ is a space |
+| 更新, `firmware`, 版本 | `更新firmware␠版本` |
+| `functoin` with `function` first | Tab → `function␠`; separate Enter run → `functoin` |
+| Five composition items | Tab/Space selects highlight, initially first. `2` selects page slot two |
+| Five predictions, separate runs | Tab selects first, `Alt+2` second, `2` a digit, Space only a space |
+| `zb` | `= 明 日月 (AB)`; label relaxed known positions `≈` |
+| `bkzzf` | `= 鷄 月大竹日火 (BKHAF)` in top five, not 雞 or 鸡 |
+| `zoom`, `size` | Keep English despite `z`. Ordinary Cangjie has no full-code hint |
+
+Replay fresh and learned profiles. Record top-one and top-five accuracy and page turns. For regressions capture context, keys, expected output, actual candidates and version.
+
+## Extension interfaces (2026-12-28)
+
+Reserve boundaries now, not all features. Example actions and bindings are unverified. Providers receive composition and allowed context; shared ranking deduplicates and reserves without a slot per language. Load independent open-source speech recognition on demand without blocking typing or entering the dictionary or bar. Bind named actions by state, key and press/release. Disabled features do not intercept keys. No keyboard brand required.
+
+### Provider contract
+
+Phase 1 uses a registry, not two hardcoded engines or a Pinyin branch. Configure each provider's enablement, automatic or shortcut trigger and score calibration. Check feasibility only after gates. Calibrate to comparable scales before common merge, ranking, display, memory and commit. Voice remains independent.
+
+| Method | Responsibility |
+|---|---|
+| `initialize` | Read settings; initialize resources and composition |
+| `can_handle` | Check input and allowed context; skip if false |
+| `query` | Return zero or more standard candidates without drawing or committing |
+| `reset` | Clear temporary state on completion, cancellation or disable |
+| `on_select` | Optional internal state callback. Only the core consumes input, decides commits and notifies memory |
+
+| Field | Meaning |
+|---|---|
+| `text` | Selected output |
+| `provider_id` | Origin such as Cangjie or Pinyin |
+| `language` | e.g. `zh`, `en` |
+| `script` | `Hant`, `Hans`, `Latn`, not per-character exclusivity |
+| `match_type` | Exact, completion, approximate, etc. |
+| `score` | Provider calibration and shared ranking input |
+| `consumed_length` | Input characters consumed from the unconfirmed prefix, not output length |
+| `comment` | Optional display annotation, never parsed for provenance |
+
+Pinyin is a Chinese provider, not a fourth quota. Merge identical text while retaining each path's evidence, length and callback identity. Select only the winning path once. Partial selection consumes its prefix and requeries the remainder.
+
+### Mock third provider acceptance
+
+Freeze the 1B Cangjie/English baseline first. Add only a test module, registration and settings. No core, existing provider or frontend edits. Use fixtures and offline replay, not real Pinyin or downloads.
+
+| Case | Pass condition |
+|---|---|
+| Trigger | Auto: `ming` → 明, `mingtian` → 明天, `zhongguo` → 中國 selectable. No participation before shortcut activation; false `can_handle` skips `query` |
+| Ranking | Same bar. Change only mock calibration to verify relative rank. No special slot |
+| Overlap | Mock `ab` → 明 overlaps Cangjie. One item, two traceable paths. Make mock win: one callback, one commit, one learnable event to fake sink, no real history |
+| Navigation | At least six mixed items. Cross pages with `↓`, `↑`. Test Tab, Space and page digits separately against highlight or target |
+| Partial and reset | Also offer 明 for four keys of `mingtian`, then 天 for `tian`. Total 明天. Cancel midstream separately with no residue |
+| Disable | Same initial history and context: restore baseline candidates, order, keys and commits |
+
+This verifies only this extension boundary, not zero changes for every future provider.
+
+### Dual keyboards and dial
+
+- Keep NuPhy Node75 typing normally without firmware changes. A hot-pluggable macropad adds shortcuts and a dial to the same session. All basics remain available without it.
+- Level 1 distinguishes keycodes, not devices. Example: `F13` recent words, `F14` dictation, counterclockwise/clockwise/press sends `F15`/`F16`/`F17` for previous/next/confirm. Same code means same action on either device. Pass unbound events through.
+- Level 3 optionally adapts custom HID events to these actions with origin, press/release or step count. No custom main keyboard protocol. One event path per control. Disconnect releases held state and cancels that device's held recording.
+- Q33 idea only: turn to select and press to confirm in composition, prediction and recent panel. Open recents when idle; press to finish recording.
+
+### Bar and arrows (Q31)
+
+Horizontal by default, optionally vertical independently of keys. Place below caret, above when needed, shift inward at edges and avoid obscuring input. Test four corners, long English and full `Z` hints.
+
+Customizable layout B by default. Five per page. Repeated or held `↓` crosses pages item by item; `↑` reverses. With eight or more items, seven downs from first reach item eight (page two, slot three); Tab confirms it. Up from six reaches five. Test holding down past five.
+
+| State | Left/right | Up/down | Confirm or cancel |
+|---|---|---|---|
+| Composing with results | Edit; optionally right at end advances if simple | Previous/next across pages | Tab/Space highlight or first; Enter raw |
+| Predictions only | Application | Application | Clear stale predictions on movement. Keep Tab and Alt+digit rules |
+| Recent panel | Previous/next page | Previous/next item | Enter confirms; Esc restores |
+| Idle | Application | Application | Pass through |
+
+### Short-term memory
+
+May precede personalization. Sizes are suggestions.
+
+- MRU: 100 eligible confirmed terms, deduplicated and moved to front. Filter or demote low-reuse entries only for `recent.open`, never delete them (Q32-C). Slightly boost only current matches during composition.
+- Separately track 200 recent adjacent selected pairs such as 更新 → firmware. Boost existing plausible predictions only. Recency alone is not prediction. Break pairs on field or sentence boundaries. Use base ranking without history.
+- No long-term database dependency. Persist both across restarts in small local files by default. Restrict access, allow clearing and never share with settings. No history reads, writes or display in sensitive/private contexts. Exclude raw keys and dictated sentences.
+
+### Independent dictation
+
+- `voice.toggle` → record → open-source recognition → commit once at original location after completion. Provisionally no automatic English space, candidate ranking, recent memory or separate personal training. Evaluate engine personalization separately.
+- Test Cantonese, Mandarin and English code-switching in actual mixed utterances, not three isolated languages. Show status or a separate draft, never incremental application edits.
+- Ignore key repeats. Esc cancels. Stop and discard on focus change. Prompt to confirm or cancel pending composition rather than submitting it. Offer push-to-talk only with reliable release events.

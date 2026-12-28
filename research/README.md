@@ -1,5 +1,7 @@
 # 個人鍵盤技術調研｜2026-12-28
 
+**繁體中文** · [English](README.en.md)
+
 [任務清單](../TODO.md) · [架構](../README.md) · [需求基線](../keyboard_requirements.md) · [實測輸出](results.txt) · [資料版本及 SHA-256](sources.tsv) · [離線測試](probe.py)
 
 **決策建議：先做不依賴桌面的候選核心，再用薄前端接現有 IBus；Fcitx 5 是需要更細緻候選控制時的對照方案。** 不必先換輸入框架，也不必從零寫候選視窗。保留 Rime 作比較基準，不先投資完整 Lua 配置。這是設計建議，不是已跑通的鍵盤。
