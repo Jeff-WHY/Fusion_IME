@@ -2,6 +2,8 @@
 
 **繁體中文** · [Full English README](README.en.md)
 
+**試用 B2：[繁中測試指南](TESTING.md) · [English testing guide](TESTING.en.md)**
+
 目標是在同一候選列混打倉頡三代、五代和英文，不用切換語言。忘記字根時，用 `Z` 代替一個未知字根，例如 `zb` 查「明」。
 
 Type Chinese and English without switching modes. The design combines Cangjie 3 and 5 with English suggestions in one candidate bar. Use `Z` for one missing root, e.g. `zb` to find 明. This is an offline project, not an installed keyboard.

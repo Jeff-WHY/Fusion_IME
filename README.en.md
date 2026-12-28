@@ -2,6 +2,8 @@
 
 [繁體中文](README.md) · **English**
 
+**Try B2: [English testing guide](TESTING.en.md) · [繁中測試指南](TESTING.md)**
+
 The goal is to type Chinese and English without switching modes. Cangjie 3 and 5 share a candidate bar with English. Use `Z` for a forgotten root. This is a target design, not an installed keyboard. The Python probe only validates pinned data.
 
 | Question | Read |
