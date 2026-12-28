@@ -1,0 +1,30 @@
+CJ3 pairs/chars/contains-z/long 116455 102544 524 0
+[('ab', '明'), ('bkhaf', '鷄'), ('bkog', '雞'), ('gi', '去'), ('mk', '天'), ('mwyl', '面'), ('wirm', '國'), ('wmgi', '国'), ('zxaa', '\u3000')]
+CJ5 pairs/chars/contains-z/long 132441 103602 1524 0
+[('ab', '明'), ('bkhaf', '鷄'), ('bkog', '雞'), ('gi', '去'), ('mk', '天'), ('mwsl', '面'), ('wirm', '國'), ('wmgi', '国'), ('zxaa', '\u3000')]
+union pairs/chars/contains-z/long 139221 103943 1949 0
+[('ab', '明'), ('bkhaf', '鷄'), ('bkog', '雞'), ('gi', '去'), ('mk', '天'), ('mwsl', '面'), ('mwyl', '面'), ('wirm', '國'), ('wmgi', '国'), ('zxaa', '\u3000')]
+literal zb ['ⅰ', 'ⅱ', 'ⅲ', 'ⅳ', 'ⅴ', 'ⅵ', 'ⅶ', 'ⅷ', 'ⅸ', 'ⅹ']
+HK only ['唔該', '聽日', '返學']
+zb 62 1475 ['有', '內', '明', '冇', '肖']
+azc 7 690 ['晎', '昗', '䦦', '显', '𣅶']
+bkzzf 9 424 ['鷄', '鶪', '𦋻', '𦌨', '𦌲']
+wirm 2 19 ['國', '㽣']
+wmgi 1 50 ['国']
+abmk 0 27 []
+anmk 1 49 ['𨳨']
+wirm exact False one edit ['firm', 'wire', 'warm', 'worm', 'wiry']
+wmgi exact False one edit []
+functoin exact False one edit ['function']
+teh exact False one edit ['the', 'tech', 'tel', 'ten', 'tea', 'tee']
+algorethm exact False one edit ['algorithm']
+firmwera exact False one edit []
+keybord exact False one edit ['keyword', 'keyboard']
+ST 发	發 髮
+ST 后	後 后
+ST 国	國
+TS 儘	尽 侭
+TS 國	国
+TS 雞	鸡
+TS 髮	发
+TS 鷄	鸡
