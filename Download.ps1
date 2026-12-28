@@ -21,7 +21,12 @@ foreach ($row in $rows) {
             Write-Host "Downloading $($row.Name)"
             Invoke-WebRequest -UseBasicParsing -Uri $row.URL -OutFile $temp -TimeoutSec 120
         }
-        if ((Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash -ne $row.SHA) {
+        # Avoid module-dependent Get-FileHash in nested Windows PowerShell sessions.
+        $hasher = [Security.Cryptography.SHA256]::Create()
+        try {
+            $hash = [BitConverter]::ToString($hasher.ComputeHash([IO.File]::ReadAllBytes($source))).Replace('-', '')
+        } finally { $hasher.Dispose() }
+        if ($hash -ne $row.SHA) {
             throw "SHA-256 mismatch: $file. Move any incorrect file aside and retry."
         }
         if ($source -eq $temp) { [IO.File]::Move($temp, $file) }

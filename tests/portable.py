@@ -27,4 +27,7 @@ def check(args):
 
 check([exe])
 if os.name == 'nt':
+    # Force the launcher to fetch one missing file even after standalone setup.
+    (folder / 'data' / 'OpenCC_STCharacters.txt').rename(folder / 'st-backup.txt')
     check(['cmd.exe', '/d', '/c', folder / 'Start.cmd'])
+    assert (folder / 'data' / 'OpenCC_STCharacters.txt').is_file()
