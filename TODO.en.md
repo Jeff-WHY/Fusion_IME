@@ -4,7 +4,7 @@
 
 [TODO.md](TODO.md) is the authoritative progress log. This translation uses the same task IDs. [Product priorities](keyboard_requirements.en.md) are not implementation order. See [architecture](README.en.md).
 
-**Next: B2.1 validation, then B3.** For “continue with the next item”, take only the first unchecked task with satisfied dependencies. For a named milestone, follow dependencies through its endpoint. A documentation review does not authorize implementation, installation, deployment or desktop changes.
+**Next: B3.** For “continue with the next item”, take only the first unchecked task with satisfied dependencies. For a named milestone, follow dependencies through its endpoint. A documentation review does not authorize implementation, installation, deployment or desktop changes.
 
 ## Existing evidence, not engine acceptance
 
@@ -38,7 +38,7 @@ Full counts apply only to [pinned versions](research/sources.tsv). Count raw lit
 - [x] **A6 · Chinese tolerance and segmentation.** Requires A5. Add HK vocabulary from `rime-cantonese_jyut6ping3.words.dict.yaml`, not Jyutping controls. Prioritize two-to-four-character words without truncating longer input. Test C6, short codes and `≈` with one wrong known position. Preserve C4 raw recall. Reserve P6 code overrides. Remeasure P99 and separate recall from top-five hits.
 - [x] **B1 · Offline key state machine.** Requires A6. Address [open decisions](README.en.md#4-open-decisions) first. Replay composition, cancellation, cursor, 5→6→7→8 and 6→5, Tab/Space/digits/Enter. Fake frontend counts commits and learning without history. Support partial selection and optional callbacks. Test composition branches of P9 and P11.
 - [x] **B2 · English option C and shared ranking.** Requires B1. Check library and data licenses. Integrate exact, completion, correction and case. Keep Chinese usable without English. Complete configuration, triggers, calibration, overlap deduplication, reservations and stable paging. Run [mixed cases](keyboard_requirements.en.md#prototype-acceptance-cases). Add manual weights, optional reverse generation and conditional rules. Test reverse P1, P4–P7 and P9. Freeze mixed replay baseline.
-- [ ] **B2.1 · Native portable CLI.** Verify Linux PowerShell 7 and Windows x64 PowerShell 5.1/7 separately in isolated runners. Download seven pinned files, reject corrupt data, replay packaged CLI and run full tests. No Windows TSF or desktop integration. [Guide](TESTING.en.md).
+- [x] **B2.1 · Native portable CLI.** Verify Linux PowerShell 7 and Windows x64 PowerShell 5.1/7 separately in isolated runners. Download seven pinned files, reject corrupt data, replay packaged CLI and run full tests. No Windows TSF or desktop integration. [Guide](TESTING.en.md).
 - [ ] **B3 · Extension boundary.** Requires B2. Add only test provider, registration and settings. Run [mock acceptance](keyboard_requirements.en.md#mock-third-provider-acceptance) and P8. If core changes are needed, record failure, fix B2, rebuild baseline and retest independently. No Pinyin downloads.
 
 ## Beyond Phase 1
@@ -46,7 +46,7 @@ Full counts apply only to [pinned versions](research/sources.tsv). Count raw lit
 - [ ] **D1 · IBus frontend.** Requires B3. Isolate first; do not replace active keyboard. Verify focus, cancellation, horizontal layout at four corners, shortcuts, dual keyboards, recovery and [two-release compatibility](research/runtime.en.md). Start in-process, leave an IPC boundary and compare using identical events.
 - [ ] **D2 · Next word and recent memory.** Requires D1. Separate public prediction, recent pairs and panel. Test fresh and learned fixtures, restart, clearing, sensitive-field isolation, prediction keys and P9–P10. Cold-start model and license undecided.
 - [ ] **D3 · Independent dictation.** Requires D1, independent of D2. Commit once per utterance. Check cancellation, focus, no learning and voice P11. No long-term personalization prerequisite or default microphone activation.
-- [ ] **Separate later projects:** long-term personalization, manual alias file, Windows, other languages, dial/HID and grammar. Before release check [redistribution](research/README.en.md#5-licensing-and-maintenance) and exclude private data.
+- [ ] **Separate later projects:** long-term personalization, manual alias file, Windows TSF, other languages, dial/HID and grammar. Before release check [redistribution](research/README.en.md#5-licensing-and-maintenance) and exclude private data.
 
 ## Policy matrix
 
@@ -82,6 +82,7 @@ Record reproducible commands, results and limitations before checking an item an
 | A6 | C6, short codes, HK words, partial input, C4 exact sets and one wrong known root. Chinese-only recall 9/9, top five 8/9. |
 | B1 | Simulated arrows, page boundaries, commits, focus, callbacks, stale revisions, P9/P11 composition and mock prediction keys passed. No history or voice. |
 | B2 | P1 reverse, P4–P7, P9, mixed replay and missing frequency file passed. Stop before B3. |
+| B2.1 | 2026-12-29 · [Native CI for 2e48932](https://github.com/Jeff-WHY/keyboard_Engine/actions/runs/52346289901): Ubuntu 24.04 pwsh 7.6.10, Windows Server 2022 PowerShell 5.1.20348.6016 and pwsh 7.6.11 passed independently. See below. |
 
 ## A5 baseline
 
@@ -120,3 +121,7 @@ cargo run --locked --offline --release --example mixed -- data
 ```
 
 2026-12-28 · B2 long-input follow-up: rerun the above suites (14 offline, 21 full). `neccessay`, `neccessary`, `funciotnal` now rank necessary / necessary / functional first without single-character Cangjie hits. All 30 frozen ranks unchanged. Timings above predate this adjustment.
+
+## B2.1 portable CLI
+
+Use the [tester guide](TESTING.en.md) for initial setup; run `cargo fetch --locked` before offline Cargo commands. Re-run the [workflow](.github/workflows/portable.yml) on `codex/testing-b2` for three disposable jobs. Each runs `tests/download.py` with its own extracted package, temporary home and caches, Unicode and spaces in paths, and native `-NoProfile -NonInteractive -File`. Seven pinned downloads, independent SHA-256 checks, unchanged reruns, preserved corrupt files and failed download cleanup passed. `tests/portable.py` checked 13 queries/replays and Windows also exercised `Start.cmd` with a missing file. All 21 full tests passed in each job without Aspell and locally on Linux with and without Aspell. ZIP contents and GitHub digests verified. No Wine, TSF, desktop double-click, SmartScreen or managed-device policy tests. A5/B2 timings predate the RustCrypto dependency and built-in correction changes.
