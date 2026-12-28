@@ -85,6 +85,8 @@ Expect mixed use. Prefer combined judgment > recent habits > sentence context > 
 
 ## Cangjie and `Z` (Q2–Q3, Q14–Q17, Q23–Q24, Q27–Q29)
 
+- For more than five unconfirmed letters, Cangjie may offer phrases of two or more characters, including partial phrases, but no single-character prefixes on any page. This does not force English. Reevaluate on every edit.
+
 - Accept generations 3 and 5 together and intuitive nonstandard decompositions. Derive Simplified only from direct Traditional by default. Preserve independent Traditional hits. Keep ambiguous originals without expanding every variant. Merge identical outputs with code provenance.
 - Ordinary composition may add a few low-weight mistakes even with exact hits. Strong context can promote approximate hits; be conservative for one or two keys. `anmk` is an adjacent-key error for `abmk`, not a fixed alias.
 - Prioritize shared alternate codes, variants and rare characters against Gboard coverage. Later allow personal codes in a separate manual text file. Treat configured aliases as valid. No shortcuts, editor or glyph creation required.
@@ -96,7 +98,7 @@ Expect mixed use. Prefer combined judgment > recent habits > sentence context > 
 ## English, data and resources (Q18, Q20–Q21)
 
 - Cover adjacent keys, transpositions, omissions, insertions/repeats, visual similarities, common misspellings and multiple errors (A–F, I). Defer grammar and tense. Homophones not required.
-- Start with tables and statistics. Target resident core RAM below 300 MB, not an SSD cap. Measure P99 key latency. No GPU needed. Do not let prediction block typing.
+- Start with tables and statistics. Target resident core RAM below 300 MB, not an SSD cap. See [offline results](TODO.en.md); platform P99 is still pending. No GPU needed. Do not let prediction block typing.
 - Learn offline word counts, adjacent pairs and bounded N-grams. No full sentences or raw key logs. Exclude identifiable password and sensitive fields. Allow pausing, individual deletion, export and backup.
 - Separate shared dictionaries, personal aliases and learning. Exclude private data from sharing by default. Prefer portable formats; automatic Linux/Windows sync optional.
 

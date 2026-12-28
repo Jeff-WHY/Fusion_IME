@@ -1,0 +1,31 @@
+startup 226.329934ms
+startup 217.586189ms
+startup 217.167209ms
+startup 212.412464ms
+startup 222.80042ms
+startup 218.787604ms
+startup 219.621023ms
+startup 220.604532ms
+startup 216.667982ms
+startup 214.102072ms
+startup 219.07137ms
+ready: Rss:               70536 kB Pss:               68822 kB Private_Clean:       472 kB Private_Dirty:     68336 kB Private_Hugetlb:       0 kB
+mwyl 1 10000 ns p50/p95/p99/max 1467 1956 1956 14387
+mwsl 1 10000 ns p50/p95/p99/max 1467 1956 2375 20394
+ab 2 10000 ns p50/p95/p99/max 1885 1956 2444 22768
+wirm 3 10000 ns p50/p95/p99/max 1886 2375 2445 15854
+wmgi 1 10000 ns p50/p95/p99/max 1467 1956 1956 13410
+zxaa 2 10000 ns p50/p95/p99/max 3352 3772 4679 19835
+anmk 1 10000 ns p50/p95/p99/max 1467 1956 1956 16972
+abmk 0 10000 ns p50/p95/p99/max 1397 1467 1955 18020
+zb 72 10000 ns p50/p95/p99/max 31708 38204 43441 63416
+azc 7 10000 ns p50/p95/p99/max 5308 6635 7613 37924
+bkzzf 9 10000 ns p50/p95/p99/max 11524 14248 22349 44489
+az 46 10000 ns p50/p95/p99/max 24235 26261 33873 55455
+zz 1475 10000 ns p50/p95/p99/max 782574 1225720 1488464 2518906
+za 88 10000 ns p50/p95/p99/max 34641 43441 48260 76337
+zmgi 37 10000 ns p50/p95/p99/max 33734 46794 53429 110350
+warm: Rss:               72428 kB Pss:               70714 kB Private_Clean:       472 kB Private_Dirty:     70228 kB Private_Hugetlb:       0 kB
+zzzzz 52665 100 ns p50/p95/p99/max 81410904 86946616 87617864 94715095
+stress: Rss:               94060 kB Pss:               92346 kB Private_Clean:       472 kB Private_Dirty:     91860 kB Private_Hugetlb:       0 kB
+max RSS 140348 KiB

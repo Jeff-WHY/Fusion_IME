@@ -4,7 +4,7 @@
 
 [TODO.md](TODO.md) is the authoritative progress log. This translation uses the same task IDs. [Product priorities](keyboard_requirements.en.md) are not implementation order. See [architecture](README.en.md).
 
-**Next: A1.** For “continue with the next item”, take only the first unchecked task with satisfied dependencies. For a named milestone, follow dependencies through its endpoint. A documentation review does not authorize implementation, installation, deployment or desktop changes.
+**Next: B3.** For “continue with the next item”, take only the first unchecked task with satisfied dependencies. For a named milestone, follow dependencies through its endpoint. A documentation review does not authorize implementation, installation, deployment or desktop changes.
 
 ## Existing evidence, not engine acceptance
 
@@ -14,11 +14,11 @@
 
 Rust, fixtures and explicitly supplied public data directories only. Default Rust tests must not require downloads, full dictionaries, private history, Python or desktop services. No fuzzy matching, segmentation, English, real memory or platform integration here.
 
-- [ ] **A1 · Minimal testable Rust core.** Root Cargo package, lockfile and verified toolchain settings. Separate library and CLI. Implement [candidate types, registry and query interface](keyboard_requirements.en.md#provider-contract). Allow injected policy and path metadata without a full parser. Use doubles: query when enabled, skip disabled or `can_handle=false`, reset without residue. Zero providers returns empty without crashing. Deliver an offline command and output. Stop here for A1 alone, without production tables or platform dependencies.
-- [ ] **A2 · Load and merge tables.** Requires A1. Use [manifest](research/sources.tsv) rows for `cj3.txt` and `Cangjie5_HK.txt`, first column as local filename. Verify digests. Preserve order, sources, annotations, aliases, literal `z` and U+3000 for `zxaa`. Test missing files, digest mismatch, malformed rows, duplicate codes and alternative codes. Compare every full-data column to R0. See [formats](research/README.en.md).
-- [ ] **A3 · Exact lookup and explainable ranking.** Requires A2. Add `rime-essay_essay.txt` and `OpenCC_TSCharacters.txt`. Default conversion needs no reverse, English or Jyutping files. Verify classification evidence and unknown handling separately for hard filtering. Implement `query <code> --explain`, document paths and reproducible commands. Check raw sets before conversion and stable ordering. Text settings for conversion, Simplified ban and reservation. Test C1–C3 and A3 portions of P1–P3. No English gaps. Test incompatible formats and safe rebuild if persisting indices.
-- [ ] **A4 · Equal-length wildcards.** Requires A3. Support initial, middle, final, consecutive and all-unknown `z`. Preserve literal and wildcard paths separately with complete exact retrieval. Test C4–C5 and wildcard P3. Exclude `≈` and derived forms from exact counts.
-- [ ] **A5 · Integration and measurements.** Requires A4. Replay 1A cases C1–C5 and P1–P3 on fixtures and pinned full data. Measure optimized cold start, warm single-query P99, RAM and disk. Record environment, sample counts and commands. Without full data report fixture success only. Not platform key-to-screen latency.
+- [x] **A1 · Minimal testable Rust core.** Root Cargo package, lockfile and verified toolchain settings. Separate library and CLI. Implement [candidate types, registry and query interface](keyboard_requirements.en.md#provider-contract). Allow injected policy and path metadata without a full parser. Use doubles: query when enabled, skip disabled or `can_handle=false`, reset without residue. Zero providers returns empty without crashing. Deliver an offline command and output. Stop here for A1 alone, without production tables or platform dependencies.
+- [x] **A2 · Load and merge tables.** Requires A1. Use [manifest](research/sources.tsv) rows for `cj3.txt` and `Cangjie5_HK.txt`, first column as local filename. Verify digests. Preserve order, sources, annotations, aliases, literal `z` and U+3000 for `zxaa`. Test missing files, digest mismatch, malformed rows, duplicate codes and alternative codes. Compare every full-data column to R0. See [formats](research/README.en.md).
+- [x] **A3 · Exact lookup and explainable ranking.** Requires A2. Add `rime-essay_essay.txt` and `OpenCC_TSCharacters.txt`. Default conversion needs no reverse, English or Jyutping files. Verify classification evidence and unknown handling separately for hard filtering. Implement `query <code> --explain`, document paths and reproducible commands. Check raw sets before conversion and stable ordering. Text settings for conversion, Simplified ban and reservation. Test C1–C3 and A3 portions of P1–P3. No English gaps. Test incompatible formats and safe rebuild if persisting indices.
+- [x] **A4 · Equal-length wildcards.** Requires A3. Support initial, middle, final, consecutive and all-unknown `z`. Preserve literal and wildcard paths separately with complete exact retrieval. Test C4–C5 and wildcard P3. Exclude `≈` and derived forms from exact counts.
+- [x] **A5 · Integration and measurements.** Requires A4. Replay 1A cases C1–C5 and P1–P3 on fixtures and pinned full data. Measure optimized cold start, warm single-query P99, RAM and disk. Record environment, sample counts and commands. Without full data report fixture success only. Not platform key-to-screen latency.
 
 ### Chinese test reference
 
@@ -35,9 +35,9 @@ Full counts apply only to [pinned versions](research/sources.tsv). Count raw lit
 
 ## Phase 1A.2 → 1B · Chinese tolerance, then English
 
-- [ ] **A6 · Chinese tolerance and segmentation.** Requires A5. Add HK vocabulary from `rime-cantonese_jyut6ping3.words.dict.yaml`, not Jyutping controls. Prioritize two-to-four-character words without truncating longer input. Test C6, short codes and `≈` with one wrong known position. Preserve C4 raw recall. Reserve P6 code overrides. Remeasure P99 and separate recall from top-five hits.
-- [ ] **B1 · Offline key state machine.** Requires A6. Address [open decisions](README.en.md#4-open-decisions) first. Replay composition, cancellation, cursor, 5→6→7→8 and 6→5, Tab/Space/digits/Enter. Fake frontend counts commits and learning without history. Support partial selection and optional callbacks. Test composition branches of P9 and P11.
-- [ ] **B2 · English option C and shared ranking.** Requires B1. Check library and data licenses. Integrate exact, completion, correction and case. Keep Chinese usable without English. Complete configuration, triggers, calibration, overlap deduplication, reservations and stable paging. Run [mixed cases](keyboard_requirements.en.md#prototype-acceptance-cases). Add manual weights, optional reverse generation and conditional rules. Test reverse P1, P4–P7 and P9. Freeze mixed replay baseline.
+- [x] **A6 · Chinese tolerance and segmentation.** Requires A5. Add HK vocabulary from `rime-cantonese_jyut6ping3.words.dict.yaml`, not Jyutping controls. Prioritize two-to-four-character words without truncating longer input. Test C6, short codes and `≈` with one wrong known position. Preserve C4 raw recall. Reserve P6 code overrides. Remeasure P99 and separate recall from top-five hits.
+- [x] **B1 · Offline key state machine.** Requires A6. Address [open decisions](README.en.md#4-open-decisions) first. Replay composition, cancellation, cursor, 5→6→7→8 and 6→5, Tab/Space/digits/Enter. Fake frontend counts commits and learning without history. Support partial selection and optional callbacks. Test composition branches of P9 and P11.
+- [x] **B2 · English option C and shared ranking.** Requires B1. Check library and data licenses. Integrate exact, completion, correction and case. Keep Chinese usable without English. Complete configuration, triggers, calibration, overlap deduplication, reservations and stable paging. Run [mixed cases](keyboard_requirements.en.md#prototype-acceptance-cases). Add manual weights, optional reverse generation and conditional rules. Test reverse P1, P4–P7 and P9. Freeze mixed replay baseline.
 - [ ] **B3 · Extension boundary.** Requires B2. Add only test provider, registration and settings. Run [mock acceptance](keyboard_requirements.en.md#mock-third-provider-acceptance) and P8. If core changes are needed, record failure, fix B2, rebuild baseline and retest independently. No Pinyin downloads.
 
 ## Beyond Phase 1
@@ -49,7 +49,7 @@ Full counts apply only to [pinned versions](research/sources.tsv). Count raw lit
 
 ## Policy matrix
 
-Verify [policy](keyboard_requirements.en.md#candidate-policy-layer) by stage, not with another engine. Use identical binaries, fixtures and initial scores. Change settings individually, replay and restore. Compare text, order, sources and actions on every page. Only equate “not generated” with “not displayed” absent independent hits.
+P1–P7 and composition branches of P9 and P11 passed. Verify [policy](keyboard_requirements.en.md#candidate-policy-layer) by stage, not with another engine. Use identical binaries, fixtures and initial scores. Change settings individually, replay and restore. Compare text, order, sources and actions on every page. Only equate “not generated” with “not displayed” absent independent hits.
 
 | ID / stage | Action | Required observation |
 |---|---|---|
@@ -73,3 +73,49 @@ Record reproducible commands, results and limitations before checking an item an
 |---|---|
 | R0 | 2026-12-28: compared `python3 research/probe.py "$D"` with [results.txt](research/results.txt). After U+3000 correction, union 139,221 pairs. Seven pinned inputs only. |
 | Docs | 2026-12-28: checked seven bilingual pairs and 143 local links including section anchors. `git diff --check` passed. Documentation only; no milestone change. |
+| A1 | Offline suite below: registry, reset, CLI; 7 passed, 4 data tests skipped. |
+| A2 | Full suite: CJ3 116455/102544/524/0, CJ5 132441/103602/1524/0, union 139221/103943/1949/0 (pairs/glyphs/literal-z pairs/long). R0 matches; all pairs checked against reverse index. |
+| A3 | C1–C3, P1–P3 (1A), config and explanation passed. No disk index. |
+| A4 | C4: 62/7/9 distinct hits, plus 10 literal `zb` symbols. C5 four-row fixture, P3 wildcard and exhaustive all-unknown paths passed. |
+| A5 | Full suite: 11 passed including CLI. Format and Clippy passed. [Measured data](research/a5.txt). Stop before A6. |
+| A6 | C6, short codes, HK words, partial input, C4 exact sets and one wrong known root. Chinese-only recall 9/9, top five 8/9. |
+| B1 | Simulated arrows, page boundaries, commits, focus, callbacks, stale revisions, P9/P11 composition and mock prediction keys passed. No history or voice. |
+| B2 | P1 reverse, P4–P7, P9, mixed replay and missing frequency file passed. Stop before B3. |
+
+## A5 baseline
+
+2026-12-28 · Ubuntu 24.04.5 x86_64, Ryzen 5 5500U, Rust 1.100.0, release, zero Cargo dependencies. Use Bash from the root with the five [CLI inputs](README.en.md). This machine used existing local rustfmt and Clippy 1.100 tool binaries; use matching tools on PATH.
+
+```bash
+cargo fmt --check
+cargo clippy --locked --offline --all-targets -- -D warnings
+cargo test --locked --offline
+D=data cargo test --release --locked --offline -- --include-ignored --nocapture
+( export CARGO_TARGET_DIR=$(mktemp -d); for i in 1 2; do /usr/bin/time -f '%e s' cargo build --release --locked --offline; done )
+cargo build --release --locked --offline --bin keyboard --example baseline
+wc -c data/* target/release/keyboard
+for i in {1..10}; do target/release/examples/baseline data cold; done
+/usr/bin/time -f 'max RSS %M KiB' target/release/examples/baseline data
+```
+
+Clean/no-change builds: 1.08/0.01 s. CLI 665,264 bytes; five files 8,854,341 bytes (ST 36,038 optional). Ten fresh processes from main through hashes, in-memory indexing and first `wirm`: median 218.19 ms, range 212.41–226.33 ms; OS caches not flushed. Warm RSS/PSS 72,428/70,714 KiB, peak RSS including stress 140,348 KiB.
+
+One warmup per code, then 10,000 calls each, nearest-rank P99 to full ranked results, excluding output and result disposal: `wirm` 2.445 µs, `zb` 43.441 µs, `bkzzf` 22.349 µs, `zz` 1.488 ms. Separate stress `zzzzz` (100 calls, 52,665 outputs) 87.618 ms: above the provisional 50 ms budget. Not key-to-screen latency or a resident soak test. Raw columns: code, visible count, trials, ns P50/P95/P99/max.
+
+Classification v1: pinned OpenCC ST self-mappings and [reviewed shared data](research/shared.txt) from the requirements are shared. Other ST keys require a TS return mapping to count as Simplified-only. Remaining TS keys are shared if self-inclusive, otherwise Traditional. Han-range leftovers are unknown and retained. Full dictionary: Traditional 3,197, Simplified 3,801, shared 1,147, non-Han by range 5,241, unknown 90,557. This heuristic is not comprehensive linguistic classification. No reverse generation.
+
+## B2 replay
+
+2026-12-28, same machine as A5, all seven [pinned files](research/sources.tsv). A5 numbers are historical, not expected output from the updated ranker. Format and Clippy passed; 13 offline tests, 20 including full data. [Frozen cases](research/b2.tsv): code, target, observed rank (one per target, not per unique code). Recall 30/30, first 23/30, top five 29/30. `bkzzg` → `≈ 鷄` ranked tenth, one page forward. This is a regression set, not general accuracy.
+
+[Timing](research/b2-times.txt): stage, code, ns P50/P95/P99/max. One warmup then 1,000 full session replacements per code, first with English disabled, then mixed. Highest P99 among 11 inputs: 0.279 ms Chinese, 0.728 ms mixed. Includes synchronous worker replies, not drawing, startup or the A5 five-Z stress case. No desktop latency or timeout guarantee.
+
+Local package notices checked under `/usr/share/doc`: GNU Aspell 0.60.8.1-1build1 (LGPL-2.1+), aspell-en 2020.12.07-0-1 (SCOWL/Ispell notices). Existing C++ engine via pipe, no new native binding. SymSpell frequencies use Google Books Ngram and SCOWL; local testing only, no redistribution clearance. Hong Kong vocabulary from CanCLID via rime-cantonese (CC BY 4.0), word surfaces only. See [data notes](research/README.en.md#5-licensing-and-maintenance). Different dictionary versions may change rankings. Full replay needs these tools; default fixture tests do not.
+
+```bash
+cargo test --locked --offline
+D=data cargo test --release --locked --offline -- --include-ignored --nocapture
+cargo run --locked --offline --release --example mixed -- data
+```
+
+2026-12-28 · B2 long-input follow-up: rerun the above suites (14 offline, 21 full). `neccessay`, `neccessary`, `funciotnal` now rank necessary / necessary / functional first without single-character Cangjie hits. All 30 frozen ranks unchanged. Timings above predate this adjustment.

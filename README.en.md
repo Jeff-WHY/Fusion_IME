@@ -12,6 +12,33 @@ The goal is to type Chinese and English without switching modes. Cangjie 3 and 5
 | How do modules and events interact? | This page |
 | Why these tools and datasets? | [Evidence and licenses](research/README.en.md) · [Deployment and performance](research/runtime.en.md) |
 
+## Offline CLI · A1–B2
+
+Run from the repository root with Rust 1.100, Cargo and `sha256sum`. Supply the public directory explicitly. Use the filenames and pinned versions in [sources.tsv](research/sources.tsv): both Cangjie tables, essay and OpenCC TS. Default B2 also needs the Cantonese word file. Supply ST for classification, ban or reverse conversion, and the SymSpell frequency file for English. Use `--exact` for A5-style single-character retrieval without phrases or English. Local `data/` is ignored; for a fresh checkout see [data preparation](research/README.en.md#reproduction-and-next-steps) and substitute your directory below.
+
+```bash
+cargo build --release --locked --offline
+target/release/keyboard interactive --data data --config policy.conf
+target/release/keyboard query wirm --explain --data data
+```
+
+Try `mwyl`, `mwsl`, `ab`, `wirm`, `wmgi`, `zb`, `azc`, `bkzzf`, `zz`. Press Enter after each. `:n` / `:p` move by five; `:e` toggles details for subsequent output; `:q` quits. `:convert`, `:ban`, `:reserve` toggle generation, exclusion and first-match counterpart reservation for the next query. [Text defaults](policy.conf) use `key=true` or `key=false`. One-shot `query` prints every candidate. Explanations include rejected paths for diagnostics, not selection.
+
+Normal lines replace the composition. `:keys` continues it; use `Esc` first to start fresh. These are simulated keys, not terminal shortcuts. `commit` is output, `pass` delegates the key, `learn` is eligibility only. No keyboard hooks or saved input.
+
+```text
+:keys Esc anmk Tab gi Space
+:keys Esc functoin Tab
+:keys Esc functoin Enter
+:keys Esc hello Tab world Space
+:keys Esc mlwkydhml Tab firmware Tab llhedm Tab
+:keys Esc zb Down Down Tab
+```
+
+- `Chinese` concatenates complete Cangjie aliases for 2–4 characters, indexes essay and Hong Kong words without counting pronunciations, and offers partial prefixes for longer input. A single substitution is allowed for 3–20 letter phrase codes. Z keeps all exact hits, then adds up to 12 one-known-position errors (`≈`).
+- `English` uses the pinned frequency list for exact and prefix search. A persistent local `aspell -a` worker (US English, empty home) supplies spelling suggestions, checked against the list and bounded edits. Above five letters, single-character Cangjie prefixes are excluded. If Aspell is missing or returns no usable correction, long inputs can still match words sharing their first two letters within two edits. From eight letters, a corrected long word may also suggest up to four completions; no frequency file means Chinese only. See [local versions and limitations](TODO.en.md#b2-replay).
+- [Configuration](policy.conf): triggers `auto` / `manual` (`:trigger english`, `:trigger auto`), `:reverse` toggles unique ST generation. Calibration adds provider offsets to match bases plus rounded log₂(1+frequency) ×10 Chinese or ×5 English; derived paths cost 100. Five `weight` axes and code-only `boost` use signed integer points. `hide` and hard bans precede scoring. Merge equal text by best path, preserving evidence. `pin` uses absolute one-based positions, first declaration wins. Reserve eligible counterparts and English in remaining top-five slots. `--explain` reports path scores, rejections and changes. [Classification limits](TODO.en.md#a5-baseline) still apply.
+
 ## 1. Build the index before offline queries
 
 ```text
@@ -99,3 +126,7 @@ These do not block 1A.1. Confirm or explicitly mark provisional before writing s
 - **1A.2:** contextual choice among ambiguous variants and reservations for wildcard-derived Simplified forms. 1A.1 only adds unambiguous counterparts of direct codes.
 - **1B:** Tab/Space with no candidates, digits for empty slots and Enter/Esc after partial selection. Never silently lose or duplicate text.
 - **Desktop:** prediction confidence for taking Tab, pending composition on panel confirmation and voice cancellation when the cursor moves within the same focus. Test simulated events before real desktops.
+
+### Provisional 1A.2 / 1B boundaries
+
+Generate only unique mappings, never variants or reservations for wildcard hits. Empty Tab/Space or an empty number slot commits selected segments and raw remainder before passing the key through. After partial selection Enter commits the same without learning, Esc/focus loss cancels everything. Left/right edit the remainder; right at end does not navigate. Predictions are fixtures only.
