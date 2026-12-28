@@ -3,7 +3,6 @@ use keyboard::*;
 use std::{
     env, fs,
     io::{self, Write},
-    path::Path as Dir,
 };
 const HELP: &str =
     "keyboard [interactive | query CODE] --data DIR [--config FILE] [--explain] [--exact]";
@@ -62,6 +61,7 @@ fn run() -> Result<(), String> {
         }
         _ => None,
     };
+    let portable = args.peek().is_none();
     let mut dir = None;
     let mut explain = false;
     let mut cfg = Config::default();
@@ -83,8 +83,17 @@ fn run() -> Result<(), String> {
             _ => return Err(HELP.into()),
         }
     }
-    let root = dir.ok_or(HELP)?;
-    let d = Dir::new(&root);
+    let root = if portable {
+        let exe = env::current_exe().map_err(|e| e.to_string())?;
+        let base = exe.parent().ok_or(HELP)?;
+        cfg = fs::read_to_string(base.join("policy.conf"))
+            .map_err(|e| format!("policy.conf: {e}"))?
+            .parse()?;
+        base.join("data")
+    } else {
+        std::path::PathBuf::from(dir.ok_or(HELP)?)
+    };
+    let d = root.as_path();
     if cfg.settings.ban {
         warn_filter()
     }

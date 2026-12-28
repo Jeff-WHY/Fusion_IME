@@ -1,0 +1,64 @@
+name: B2.1 portable CLI
+on:
+  push:
+    branches: [codex/testing-b2]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      KEYBOARD_NO_ASPELL: '1'
+      D: 'target/unpacked B2/data'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build and test fixtures
+        shell: pwsh
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo build --locked --release
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test --locked --offline
+      - name: Package only test binaries, guides and manifest; unpack for validation
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path target/portable/research -Force | Out-Null
+          Copy-Item research/sources.tsv target/portable/research/
+          Copy-Item policy.conf,Download.ps1,TESTING.md,TESTING.en.md target/portable/
+          if ($IsWindows) {
+            Copy-Item target/release/keyboard.exe,Start.cmd target/portable/
+          } else {
+            Copy-Item target/release/keyboard target/portable/
+          }
+          Compress-Archive -Path target/portable/* -DestinationPath target/test.zip
+          Expand-Archive target/test.zip -DestinationPath 'target/unpacked B2'
+      - name: Download pinned data with Windows PowerShell 5.1
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: '& "./target/unpacked B2/Download.ps1"'
+      - name: Download pinned data with PowerShell Core
+        if: runner.os == 'Linux'
+        shell: pwsh
+        run: '& "./target/unpacked B2/Download.ps1"'
+      - name: Native smoke test and full regression suite
+        shell: pwsh
+        run: |
+          python tests/portable.py 'target/unpacked B2'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test --release --locked --offline -- --include-ignored
+      - uses: actions/upload-artifact@v7
+        with:
+          name: keyboard-${{ runner.os }}-x64
+          path: target/portable/
+          if-no-files-found: error
+          retention-days: 30

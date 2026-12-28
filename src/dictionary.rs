@@ -1,10 +1,9 @@
 use super::*;
+use sha2::{Digest, Sha256};
 use std::path::Path as Dir;
 use std::{
     collections::{HashMap, HashSet},
     fs,
-    io::Write,
-    process::{Command, Stdio},
 };
 pub const CJ3: &str = "Cangjie3-Plus_cj3.txt";
 pub const CJ5: &str = "Cangjie5_Cangjie5_HK.txt";
@@ -21,14 +20,12 @@ pub fn checked(dir: &Dir, name: &str) -> Result<String, String> {
         })
         .ok_or("來源不在清單")?;
     let bytes = fs::read(dir.join(name)).map_err(|e| format!("{name}: {e}"))?;
-    let mut child = Command::new("sha256sum")
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()
-        .map_err(|e| format!("sha256sum: {e}"))?;
-    let sent = child.stdin.take().unwrap().write_all(&bytes);
-    let output = child.wait_with_output().map_err(|e| e.to_string())?;
-    if sent.is_err() || !output.status.success() || !output.stdout.starts_with(digest.as_bytes()) {
+    let mut actual = String::with_capacity(64);
+    use std::fmt::Write;
+    for byte in Sha256::digest(&bytes) {
+        write!(actual, "{byte:02x}").unwrap();
+    }
+    if actual != digest {
         return Err(format!("{name}: SHA-256 不符"));
     }
     String::from_utf8(bytes).map_err(|e| format!("{name}: {e}"))

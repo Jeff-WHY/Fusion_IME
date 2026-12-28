@@ -66,9 +66,13 @@ pub struct English {
 impl English {
     pub fn load(dir: &Dir) -> Result<Self, String> {
         let mut e = Self::parse(&checked(dir, EN)?)?;
+        // Windows 測試包不搜尋或啟動旁邊的外部程式。
+        if !cfg!(target_os = "linux") || std::env::var_os("KEYBOARD_NO_ASPELL").is_some() {
+            return Ok(e);
+        }
         match Speller::open() {
             Ok(s) => e.speller = Some(s),
-            Err(err) => eprintln!("Aspell: {err}；改用詞表查詢及有限長詞糾錯"),
+            Err(err) => eprintln!("Aspell: {err}；改用詞表查詢及內建糾錯"),
         };
         Ok(e)
     }
@@ -175,6 +179,38 @@ impl Provider for English {
                 Err(e) => {
                     eprintln!("Aspell: {e}");
                     self.speller = None
+                }
+            }
+        }
+        // 無外部引擎時，用詞表核對一個編輯步驟，包括首字錯誤及相鄰換位。
+        if self.speller.is_none() && q.len() >= 3 && !self.words.contains_key(&q) {
+            let mut candidate = q.clone();
+            let mut check = |word: &str| {
+                if let Some(&freq) = self.words.get(word) {
+                    corrections.insert(word.to_owned(), (freq, EN));
+                }
+            };
+            for i in 0..=q.len() {
+                if i < q.len() {
+                    candidate.remove(i);
+                    check(&candidate);
+                    for c in 'a'..='z' {
+                        candidate.insert(i, c);
+                        check(&candidate);
+                        candidate.remove(i);
+                    }
+                    candidate.clone_from(&q);
+                }
+                if i + 1 < q.len() {
+                    let c = candidate.remove(i);
+                    candidate.insert(i + 1, c);
+                    check(&candidate);
+                    candidate.clone_from(&q);
+                }
+                for c in 'a'..='z' {
+                    candidate.insert(i, c);
+                    check(&candidate);
+                    candidate.remove(i);
                 }
             }
         }
