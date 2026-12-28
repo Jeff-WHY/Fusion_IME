@@ -19,7 +19,15 @@ foreach ($row in $rows) {
         if (!(Test-Path -LiteralPath $file)) {
             $source = $temp
             Write-Host "Downloading $($row.Name)"
-            Invoke-WebRequest -UseBasicParsing -Uri $row.URL -OutFile $temp -TimeoutSec 120
+            for ($attempt = 1; $attempt -le 4; $attempt++) {
+                try {
+                    Invoke-WebRequest -UseBasicParsing -Uri $row.URL -OutFile $temp -TimeoutSec 90
+                    break
+                } catch {
+                    if ($attempt -eq 4 -or $_.Exception.Response.StatusCode -eq 404) { throw }
+                    Start-Sleep -Seconds (2 * $attempt)
+                }
+            }
         }
         # Avoid module-dependent Get-FileHash in nested Windows PowerShell sessions.
         $hasher = [Security.Cryptography.SHA256]::Create()

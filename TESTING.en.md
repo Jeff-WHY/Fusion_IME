@@ -1,50 +1,55 @@
-# B2 testing guide: Cangjie + English
+# B2.1 testing guide: Cangjie + English
 
 [繁體中文](TESTING.md) · **English** · [Project overview](README.en.md)
 
-This offline prototype runs in a terminal. It does not replace your system input method. To try it, follow steps 1–3 and type examples at `輸入>`. Use shareable samples only, never passwords or private text.
+This offline prototype runs in a terminal. It does not replace your system input method. To try it, follow step 1 and type examples at `輸入>`. Use shareable samples only, never passwords or private text.
 
-## 1. Get the testing branch
+## 1. Download a prebuilt ZIP (no Rust required)
 
-These instructions use Bash on Ubuntu 24.04. You need Git, curl, `sha256sum`, Rust 1.100 with Cargo, and a system linker such as `cc`. To reproduce spelling results, also use GNU Aspell with the US English dictionary (Ubuntu packages `aspell` and `aspell-en`). No Rime, IBus configuration or Python required.
+Sign in to GitHub. Open the [B2.1 workflow](https://github.com/Jeff-WHY/keyboard_Engine/actions/workflows/portable.yml?query=branch%3Acodex%2Ftesting-b2), choose a **successful** run for `codex/testing-b2` and scroll to **Artifacts**. Download `keyboard-Windows-x64` or `keyboard-Linux-x64`. These are test builds retained for up to 30 days. **Code → Download ZIP** contains source, not the executable.
+
+### Windows x64
+
+1. Extract **all** files into a writable folder. Keep `policy.conf`, `Download.ps1`, `research/sources.tsv` and `keyboard.exe` together in the extracted layout.
+2. Double-click `Start.cmd`. Windows PowerShell 5.1 downloads missing public files (~16 MB) and verifies all seven SHA-256 digests. Wait for `輸入>`. To prepare separately, open PowerShell in this folder and run `./Download.ps1` then `./keyboard.exe`.
+3. On later runs double-click `keyboard.exe` directly. No installation, administrator access, Aspell, Python or keyboard switching. Windows uses the built-in spelling fallback. If script policy blocks setup, do not change machine policy; use an approved environment to prepare the same `data` folder and copy it alongside the executable. The test binary is unsigned. Only run a trusted build.
+
+### Linux x64
+
+Extract the ZIP. In the extracted folder use the Bash download block below, then run `chmod +x keyboard` and `./keyboard`. Alternatively use `pwsh -File ./Download.ps1` for downloads. Linux can use installed GNU Aspell with en_US; `KEYBOARD_NO_ASPELL=1 ./keyboard` selects the same fallback as Windows.
+
+## 2. Build from source instead (optional)
+
+For Linux use Bash, Git, curl, Rust 1.100 with Cargo and a linker. For Windows use the x64 MSVC Rust toolchain and C++ build tools in PowerShell. First fetch dependencies online. The small tests need no dictionaries.
 
 ```bash
 git clone --branch codex/testing-b2 --single-branch https://github.com/Jeff-WHY/keyboard_Engine.git keyboard-b2
 cd keyboard-b2
-rustc --version
+cargo fetch --locked
 cargo test --locked --offline
+cargo build --release --locked --offline
 ```
 
-Expect 14 tests to pass and 7 full-data tests to be ignored. Run all remaining commands inside `keyboard-b2`. Skip cloning if you already have a separate checkout of this testing branch.
+**Windows source checkout:** run `./Download.ps1`, then `./target/release/keyboard.exe interactive --data data --config policy.conf`.
 
-## 2. Download the seven public dictionaries once
-
-Full datasets are not in Git. Paste this entire block into Bash to download about 16 MB from the [pinned manifest](research/sources.tsv) and verify SHA-256 checksums. Only initial setup needs the network. Existing files are checked, not overwritten.
+**Linux Bash download** (source or extracted ZIP):
 
 ```bash
 (
-  set -euo pipefail
+  set -eu
   mkdir -p data
   while IFS=$'\t' read -r name sha url; do
     if [[ ! -f "data/$name" ]]; then
       curl -fLsS --retry 2 "$url" -o "data/$name.part"
-      printf '%s  %s\n' "$sha" "data/$name.part" | sha256sum -c -
       mv "data/$name.part" "data/$name"
-    else
-      printf '%s  %s\n' "$sha" "data/$name" | sha256sum -c -
     fi
   done < research/sources.tsv
 )
 ```
 
-Continue only after seven `OK` results. Retry the block after download errors. If a checksum fails, move the affected file out of `data/` as a backup and retry; do not edit the manifest. Without the English frequency file you get Chinese only. Without Aspell, spelling correction is limited and rankings may differ.
+For a Linux source checkout run `./target/release/keyboard interactive --data data --config policy.conf`. The CLI verifies the exact bytes it uses against the [manifest](research/sources.tsv) with Rust SHA-256 on both platforms. If a digest fails, move the affected file aside and repeat setup. Do not change the expected hashes. Without English data the CLI still supports Chinese. The built-in spelling fallback checks short typos and longer corrections; suggestions may differ from Aspell.
 
-## 3. Start the CLI and try a query
-
-```bash
-cargo build --release --locked --offline
-./target/release/keyboard interactive --data data --config policy.conf
-```
+## 3. Try a query
 
 Type one example at a time, then press Enter to run the query. This submits a command, not text to another application.
 
@@ -75,7 +80,7 @@ Expect 明天去, `hello world `, `function `, unchanged `functoin`, then 明. E
 
 ## 5. Report a problem
 
-Use `:q` to return to Bash. Substitute your code for `wirm` on the first line. The second command runs the optional full suite (21 tests on the reference machine).
+ZIP users: include the workflow run number, OS and test input; Git is not needed. The following is for Bash source builds only. Use `:q` to return to Bash. Substitute your code for `wirm` on the first line. The second command runs the optional full suite (21 tests on the reference machine).
 
 ```bash
 ./target/release/keyboard query wirm --data data --config policy.conf --explain
@@ -83,4 +88,4 @@ D=data cargo test --release --locked --offline -- --include-ignored
 git rev-parse --short HEAD
 ```
 
-Send the maintainer your OS, the revision printed by the last command, any configuration changes, a shareable code or `:keys` sequence, expected text, actual top five and the page containing your target. For English issues include `aspell --version` and `aspell dump dicts`. Do not send dictionaries, private history or entire terminal logs.
+Send the maintainer your OS, the revision printed by the last command, any configuration changes, a shareable code or `:keys` sequence, expected text, actual top five and the page containing your target. If using Aspell include `aspell --version` and `aspell dump dicts`. Do not send dictionaries, private history or entire terminal logs.

@@ -10,12 +10,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2022]
+        include:
+          - {os: ubuntu-24.04, engine: pwsh}
+          - {os: windows-2022, engine: powershell}
+          - {os: windows-2022, engine: pwsh}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     env:
       KEYBOARD_NO_ASPELL: '1'
-      D: 'target/unpacked B2/data'
+      D: 'target/測試 B2/data'
       PYTHONUTF8: '1'
     steps:
       - uses: actions/checkout@v7
@@ -41,22 +44,23 @@ jobs:
             Copy-Item target/release/keyboard target/portable/
           }
           Compress-Archive -Path target/portable/* -DestinationPath target/test.zip
-          Expand-Archive target/test.zip -DestinationPath 'target/unpacked B2'
-      - name: Download pinned data with Windows PowerShell 5.1
-        if: runner.os == 'Windows'
+          Expand-Archive target/test.zip -DestinationPath 'target/測試 B2'
+      - name: Isolated Windows PowerShell 5.1 download checks
+        if: matrix.engine == 'powershell'
         shell: powershell
-        run: '& "./target/unpacked B2/Download.ps1"'
-      - name: Download pinned data with PowerShell Core
-        if: runner.os == 'Linux'
+        run: python tests/download.py powershell
+      - name: Isolated native PowerShell 7 download checks
+        if: matrix.engine == 'pwsh'
         shell: pwsh
-        run: '& "./target/unpacked B2/Download.ps1"'
+        run: python tests/download.py pwsh
       - name: Native smoke test and full regression suite
         shell: pwsh
         run: |
-          python tests/portable.py 'target/unpacked B2'
+          python tests/portable.py 'target/測試 B2'
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           cargo test --release --locked --offline -- --include-ignored
       - uses: actions/upload-artifact@v7
+        if: matrix.engine == 'pwsh'
         with:
           name: keyboard-${{ runner.os }}-x64
           path: target/portable/

@@ -2,7 +2,9 @@
 
 **繁體中文** · [Full English README](README.en.md)
 
-**試用 B2：[繁中測試指南](TESTING.md) · [English testing guide](TESTING.en.md)**
+**試用 B2.1：[繁中測試指南](TESTING.md) · [English testing guide](TESTING.en.md)**
+
+**Windows x64 免裝 Rust：**登入 GitHub，在 [B2.1 建置列表](https://github.com/Jeff-WHY/keyboard_Engine/actions/workflows/portable.yml?query=branch%3Acodex%2Ftesting-b2) 打開最近一次成功的執行紀錄，從 **Artifacts** 下載 `keyboard-Windows-x64`。完整解壓到可寫入的資料夾，雙擊 `Start.cmd` 核對及下載七份公用字庫（約 16 MB），之後可直接雙擊 `keyboard.exe` 離線使用。不安裝系統輸入法或 TSF。Linux 也可下載 `keyboard-Linux-x64` 或按下方建置。
 
 目標是在同一候選列混打倉頡三代、五代和英文，不用切換語言。忘記字根時，用 `Z` 代替一個未知字根，例如 `zb` 查「明」。
 
@@ -22,11 +24,12 @@ Type Chinese and English without switching modes. The design combines Cangjie 3 
 
 [候選策略](keyboard_requirements.md#候選策略層candidate-policy-layer) · [策略驗收](TODO.md#候選策略驗收矩陣) · [Candidate policy](keyboard_requirements.en.md#candidate-policy-layer) · [Policy tests](TODO.en.md#policy-matrix)
 
-## 離線命令列（CLI）· A1–B2
+## 離線命令列（CLI）· A1–B2.1
 
-在專案根目錄使用 Rust 1.100、Cargo 及 `sha256sum`，明確指定公開資料目錄。按 [sources.tsv](research/sources.tsv) 第一欄檔名及固定版本備妥兩份倉頡表、八股文及 OpenCC TS。預設 B2 另需粵語詞表；字形分類、禁簡及反向轉換用 OpenCC ST，英文用 SymSpell 詞頻檔。加 `--exact` 可只查 A5 的單字來源，不載入詞語或英文。本機 `data/` 不入 Git；新環境見[準備資料](research/README.md#重現及下一步)，下方換成自己的資料目錄。
+在專案根目錄使用 Rust 1.100 與 Cargo（摘要由 RustCrypto `sha2` 在程式內驗證），明確指定公開資料目錄。按 [sources.tsv](research/sources.tsv) 第一欄檔名及固定版本備妥兩份倉頡表、八股文及 OpenCC TS。預設 B2 另需粵語詞表；字形分類、禁簡及反向轉換用 OpenCC ST，英文用 SymSpell 詞頻檔。加 `--exact` 可只查 A5 的單字來源，不載入詞語或英文。本機 `data/` 不入 Git；新環境見[準備資料](research/README.md#重現及下一步)，下方換成自己的資料目錄。
 
 ```bash
+cargo fetch --locked
 cargo build --release --locked --offline
 target/release/keyboard interactive --data data --config policy.conf
 target/release/keyboard query wirm --explain --data data
@@ -46,7 +49,7 @@ target/release/keyboard query wirm --explain --data data
 ```
 
 - `Chinese` 用完整倉頡別碼串接二至四字詞，索引八股文及香港詞面，不因多讀音加分。長組字可先選前綴，三至二十碼的詞可容許單一替換。Z 保留所有精確匹配，另補最多 12 個已知位錯一碼的 `≈` 項。
-- `English` 用固定詞頻檔查原詞和前綴。以本機常駐 `aspell -a`（美式英文、空白家目錄）取糾錯建議，再按詞表及編輯距離篩選。超過五碼不列倉頡單字前綴。若 Aspell 缺失或無合適糾錯，六碼以上會在相同首兩字母的詞表內找最多兩步編輯的拼法。八碼起還可按糾正後的長詞前綴補最多四項；缺英文詞頻檔僅啟用中文。[版本及限制](TODO.md#b2-重播)。
+- `English` 用固定詞頻檔查原詞和前綴。Linux 可選用本機常駐 `aspell -a`（美式英文、空白家目錄）取糾錯建議，再按詞表及編輯距離篩選。超過五碼不列倉頡單字前綴。若 Aspell 缺失或無合適糾錯，六碼以上會在相同首兩字母的詞表內找最多兩步編輯的拼法。八碼起還可按糾正後的長詞前綴補最多四項；缺英文詞頻檔僅啟用中文。[版本及限制](TODO.md#b2-重播)。
 - [設定範例](policy.conf)：觸發條件 `auto`／`manual`（`:trigger english`、`:trigger auto`），`:reverse` 切換唯一 ST 反向生成。校準分數為匹配基分加 log₂(1+頻率) 乘中文 10 或英文 5 後四捨五入，加來源偏移，衍生扣 100。五種 `weight` 及限碼 `boost` 用有符號整數分。`hide` 及硬性禁令先於評分。同文取最佳路徑並保留證據；`pin` 自第 1 位起算，先宣告優先。再用首五剩餘位置保障合資格對應字及英文。`--explain` 顯示路徑分數、排除及移位。[字形分類限制](TODO.md#a5-基線)仍適用。
 
 ## 一、先建索引，再離線查詢
@@ -127,7 +130,7 @@ flowchart TD
 
 ## 三、平台邊界
 
-Rust 核心可由命令列及測試直接呼叫，不依賴 IBus。日後先接 Linux IBus；前端與核心之間可比較同進程 C ABI 和跨進程 IPC。這與 Rust 是否調用 C/C++ 英文庫是兩個不同決定。IBus 未滿足需求才評估 Fcitx5；Windows 延後。詳見[部署評估](research/runtime.md)。
+Rust 核心可由命令列及測試直接呼叫，不依賴 IBus。日後先接 Linux IBus；前端與核心之間可比較同進程 C ABI 和跨進程 IPC。這與 Rust 是否調用 C/C++ 英文庫是兩個不同決定。IBus 未滿足需求才評估 Fcitx5；Windows 系統輸入法整合延後，不影響 CLI。詳見[部署評估](research/runtime.md)。
 
 ## 四、尚未定案的邊界行為
 

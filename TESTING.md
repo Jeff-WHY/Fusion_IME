@@ -1,50 +1,55 @@
-# B2 測試指南：倉頡＋英文
+# B2.1 測試指南：倉頡＋英文
 
 **繁體中文** · [English](TESTING.en.md) · [專案首頁](README.md)
 
-這是終端機內的離線原型，不會取代系統輸入法。只想試用？完成第 1–3 步，然後把自己的例子打在 `輸入>` 後面。只用可公開的測試文字，勿輸入密碼或私人內容。
+這是終端機內的離線原型，不會取代系統輸入法。只想試用？完成第 1 步，然後把自己的例子打在 `輸入>` 後面。只用可公開的測試文字，勿輸入密碼或私人內容。
 
-## 1. 取得測試分支
+## 1. 下載已編譯 ZIP（不用安裝 Rust）
 
-以 Ubuntu 24.04 的 Bash 為例。需要 Git、curl、`sha256sum`、Rust 1.100 及 Cargo、系統連結器（如 `cc`）。要重現英文糾錯，另需 GNU Aspell 和美式英文字典（Ubuntu 套件 `aspell`、`aspell-en`）。無需 Rime、IBus 設定或 Python。
+登入 GitHub，開啟 [B2.1 工作流程](https://github.com/Jeff-WHY/keyboard_Engine/actions/workflows/portable.yml?query=branch%3Acodex%2Ftesting-b2)，選擇 `codex/testing-b2` 上**成功**的紀錄，在下方 **Artifacts** 下載 `keyboard-Windows-x64` 或 `keyboard-Linux-x64`。測試包最多保留 30 天。**Code → Download ZIP** 只有原始碼，不是執行檔。
+
+### Windows x64
+
+1. 把 ZIP **全部解壓**到可寫入的資料夾。保留 `policy.conf`、`Download.ps1`、`research/sources.tsv` 和 `keyboard.exe` 的相對位置。
+2. 雙擊 `Start.cmd`。Windows PowerShell 5.1 會下載缺少的公開檔案（約 16 MB）並核對七份 SHA-256 摘要。等到出現 `輸入>`。也可以在該目錄開啟 PowerShell，依次輸入 `./Download.ps1` 和 `./keyboard.exe`。
+3. 日後直接雙擊 `keyboard.exe` 離線啟動。免安裝、免管理員權限，不需 Aspell、Python 或切換鍵盤。Windows 使用內建英文糾錯。若電腦政策禁止腳本，請勿修改系統政策，可在獲准的環境準備相同的 `data` 資料夾再複製到執行檔旁。測試版未簽署，只執行可信的版本。
+
+### Linux x64
+
+解壓後在該目錄執行下方 Bash 下載區塊，再執行 `chmod +x keyboard` 和 `./keyboard`。下載亦可用 `pwsh -File ./Download.ps1`。Linux 可搭配已安裝的 GNU Aspell 和 en_US；`KEYBOARD_NO_ASPELL=1 ./keyboard` 可選用與 Windows 相同的後備糾錯。
+
+## 2. 自行從原始碼建置（選用）
+
+Linux 使用 Bash、Git、curl、Rust 1.100 含 Cargo 及連結器。Windows 使用 PowerShell、x64 MSVC Rust 工具鏈及 C++ 建置工具。首次需連網取得依賴，小樣本測試不需字庫。
 
 ```bash
 git clone --branch codex/testing-b2 --single-branch https://github.com/Jeff-WHY/keyboard_Engine.git keyboard-b2
 cd keyboard-b2
-rustc --version
+cargo fetch --locked
 cargo test --locked --offline
+cargo build --release --locked --offline
 ```
 
-預期 14 項通過、7 項全量測試略過。以下指令都在 `keyboard-b2` 內執行。若已有這個測試分支的獨立副本，可略過複製步驟。
+**Windows 原始碼版：**執行 `./Download.ps1`，再執行 `./target/release/keyboard.exe interactive --data data --config policy.conf`。
 
-## 2. 首次下載七份公開字庫
-
-Git 不包含完整字庫。把以下整段貼進 Bash，依[固定清單](research/sources.tsv)下載約 16 MB，並驗證 SHA-256 摘要。只在首次準備時需要網絡。已有檔案只核對，不覆寫。
+**Linux Bash 下載**（適用原始碼及解壓後的 ZIP）：
 
 ```bash
 (
-  set -euo pipefail
+  set -eu
   mkdir -p data
   while IFS=$'\t' read -r name sha url; do
     if [[ ! -f "data/$name" ]]; then
       curl -fLsS --retry 2 "$url" -o "data/$name.part"
-      printf '%s  %s\n' "$sha" "data/$name.part" | sha256sum -c -
       mv "data/$name.part" "data/$name"
-    else
-      printf '%s  %s\n' "$sha" "data/$name" | sha256sum -c -
     fi
   done < research/sources.tsv
 )
 ```
 
-確認七項均為 `OK` 才繼續。遇到下載錯誤可重跑；若摘要不符，先把出錯檔案移出 `data/` 備份再重跑，不要修改清單。缺英文詞頻檔時只查中文；缺 Aspell 時英文糾錯有限，排名可能不同。
+Linux 原始碼版執行 `./target/release/keyboard interactive --data data --config policy.conf`。兩平台的 CLI 均以 Rust SHA-256 按[清單](research/sources.tsv)驗證所用檔案。若摘要不符，移走出錯檔案再重新下載，不要修改預期摘要。缺英文詞表仍可查中文；內建糾錯支援短詞及長詞，排名可能與 Aspell 不同。
 
-## 3. 啟動並試打
-
-```bash
-cargo build --release --locked --offline
-./target/release/keyboard interactive --data data --config policy.conf
-```
+## 3. 試打
 
 以下每次輸入一個例子，按 Enter 查詢。這裡的 Enter 只送出命令，不會把候選寫進其他應用程式。
 
@@ -75,7 +80,7 @@ cargo build --release --locked --offline
 
 ## 5. 回報問題
 
-先用 `:q` 回到 Bash。第一行可把 `wirm` 換成出問題的碼；第二行是選用的全量驗證（本機基線共 21 項）。
+ZIP 使用者請附上下載頁的執行編號、系統及測試輸入，無須 Git。以下只適用原始碼版 Bash；先用 `:q` 回到 Bash。第一行可把 `wirm` 換成出問題的碼；第二行是選用的全量驗證（本機基線共 21 項）。
 
 ```bash
 ./target/release/keyboard query wirm --data data --config policy.conf --explain
@@ -83,4 +88,4 @@ D=data cargo test --release --locked --offline -- --include-ignored
 git rev-parse --short HEAD
 ```
 
-請把以下資料交給維護者：作業系統、最後一行的版本號、是否改過設定、可公開的輸入碼或 `:keys` 序列、預期文字、實際前五項及目標所在頁。若是英文問題，附上 `aspell --version` 和 `aspell dump dicts` 的結果。不要提交字庫、私人歷史或整份終端機紀錄。
+請把以下資料交給維護者：作業系統、最後一行的版本號、是否改過設定、可公開的輸入碼或 `:keys` 序列、預期文字、實際前五項及目標所在頁。若使用 Aspell，附上 `aspell --version` 和 `aspell dump dicts` 的結果。不要提交字庫、私人歷史或整份終端機紀錄。

@@ -2,7 +2,9 @@
 
 [繁體中文](README.md) · **English**
 
-**Try B2: [English testing guide](TESTING.en.md) · [繁中測試指南](TESTING.md)**
+**Try B2.1: [English testing guide](TESTING.en.md) · [繁中測試指南](TESTING.md)**
+
+**Windows x64, no Rust required:** sign in to GitHub, open the [latest successful B2.1 run](https://github.com/Jeff-WHY/keyboard_Engine/actions/workflows/portable.yml?query=branch%3Acodex%2Ftesting-b2), and download `keyboard-Windows-x64` under **Artifacts**. Extract everything to a writable folder and double-click `Start.cmd`. It verifies/downloads seven public files (~16 MB); later `keyboard.exe` runs offline. No system keyboard or TSF installation. Linux users can download `keyboard-Linux-x64` or build below.
 
 The goal is to type Chinese and English without switching modes. Cangjie 3 and 5 share a candidate bar with English. Use `Z` for a forgotten root. This is a target design, not an installed keyboard. The Python probe only validates pinned data.
 
@@ -14,11 +16,12 @@ The goal is to type Chinese and English without switching modes. Cangjie 3 and 5
 | How do modules and events interact? | This page |
 | Why these tools and datasets? | [Evidence and licenses](research/README.en.md) · [Deployment and performance](research/runtime.en.md) |
 
-## Offline CLI · A1–B2
+## Offline CLI · A1–B2.1
 
-Run from the repository root with Rust 1.100, Cargo and `sha256sum`. Supply the public directory explicitly. Use the filenames and pinned versions in [sources.tsv](research/sources.tsv): both Cangjie tables, essay and OpenCC TS. Default B2 also needs the Cantonese word file. Supply ST for classification, ban or reverse conversion, and the SymSpell frequency file for English. Use `--exact` for A5-style single-character retrieval without phrases or English. Local `data/` is ignored; for a fresh checkout see [data preparation](research/README.en.md#reproduction-and-next-steps) and substitute your directory below.
+Run from the repository root with Rust 1.100 and Cargo (RustCrypto `sha2` verifies data in-process). Supply the public directory explicitly. Use the filenames and pinned versions in [sources.tsv](research/sources.tsv): both Cangjie tables, essay and OpenCC TS. Default B2 also needs the Cantonese word file. Supply ST for classification, ban or reverse conversion, and the SymSpell frequency file for English. Use `--exact` for A5-style single-character retrieval without phrases or English. Local `data/` is ignored; for a fresh checkout see [data preparation](research/README.en.md#reproduction-and-next-steps) and substitute your directory below.
 
 ```bash
+cargo fetch --locked
 cargo build --release --locked --offline
 target/release/keyboard interactive --data data --config policy.conf
 target/release/keyboard query wirm --explain --data data
@@ -38,7 +41,7 @@ Normal lines replace the composition. `:keys` continues it; use `Esc` first to s
 ```
 
 - `Chinese` concatenates complete Cangjie aliases for 2–4 characters, indexes essay and Hong Kong words without counting pronunciations, and offers partial prefixes for longer input. A single substitution is allowed for 3–20 letter phrase codes. Z keeps all exact hits, then adds up to 12 one-known-position errors (`≈`).
-- `English` uses the pinned frequency list for exact and prefix search. A persistent local `aspell -a` worker (US English, empty home) supplies spelling suggestions, checked against the list and bounded edits. Above five letters, single-character Cangjie prefixes are excluded. If Aspell is missing or returns no usable correction, long inputs can still match words sharing their first two letters within two edits. From eight letters, a corrected long word may also suggest up to four completions; no frequency file means Chinese only. See [local versions and limitations](TODO.en.md#b2-replay).
+- `English` uses the pinned frequency list for exact and prefix search. On Linux an optional local `aspell -a` worker (US English, empty home) supplies spelling suggestions, checked against the list and bounded edits. Above five letters, single-character Cangjie prefixes are excluded. If Aspell is missing or returns no usable correction, long inputs can still match words sharing their first two letters within two edits. From eight letters, a corrected long word may also suggest up to four completions; no frequency file means Chinese only. See [local versions and limitations](TODO.en.md#b2-replay).
 - [Configuration](policy.conf): triggers `auto` / `manual` (`:trigger english`, `:trigger auto`), `:reverse` toggles unique ST generation. Calibration adds provider offsets to match bases plus rounded log₂(1+frequency) ×10 Chinese or ×5 English; derived paths cost 100. Five `weight` axes and code-only `boost` use signed integer points. `hide` and hard bans precede scoring. Merge equal text by best path, preserving evidence. `pin` uses absolute one-based positions, first declaration wins. Reserve eligible counterparts and English in remaining top-five slots. `--explain` reports path scores, rejections and changes. [Classification limits](TODO.en.md#a5-baseline) still apply.
 
 ## 1. Build the index before offline queries
@@ -119,7 +122,7 @@ Provider/language gates → query → optional variants → filter paths, banned
 
 ## 3. Platform boundary
 
-Tests and CLI call Rust without IBus. Start with Linux IBus; compare in-process C ABI and separate-process IPC independently of calling C/C++ for English. Consider Fcitx5 only if IBus falls short. Defer Windows. See [runtime](research/runtime.en.md).
+Tests and CLI call Rust without IBus. Start with Linux IBus; compare in-process C ABI and separate-process IPC independently of calling C/C++ for English. Consider Fcitx5 only if IBus falls short. Defer Windows input-method integration, not the CLI. See [runtime](research/runtime.en.md).
 
 ## 4. Open decisions
 
