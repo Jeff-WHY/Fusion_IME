@@ -1,7 +1,7 @@
 name: Windows TSF x64 registration-free checks
 on:
   push:
-    branches: [codex/windows-tsf]
+    branches: [codex/windows-tsf-preview]
     paths: ['platform/windows/**', '.github/workflows/tsf-native.yml', 'src/**', 'Cargo.*']
 permissions:
   contents: read

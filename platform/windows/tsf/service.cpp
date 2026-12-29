@@ -1,3 +1,4 @@
+#include "client.h"
 #include "ids.h"
 #include <atomic>
 #include <new>
@@ -21,7 +22,95 @@ public:
     }
 };
 
-class Service final : public Object<Service, ITfTextInputProcessor>, public ITfKeyEventSink {
+}
+#include "edit.h"
+namespace {
+class Service final : public Object<Service, ITfTextInputProcessor>, public ITfKeyEventSink,
+                      public ITfCompositionSink, public ITfThreadMgrEventSink {
+    ComPtr<ITfThreadMgr> manager;
+    ComPtr<ITfSource> source;
+    DWORD cookie = TF_INVALID_COOKIE;
+    Document doc;
+    ipc::Client channel;
+    bool busy = false;
+    bool invalidated = false;
+    void invalidate() noexcept {
+        ++doc.epoch;
+        invalidated = true;
+        if (busy) return;
+        busy = true;
+        channel.close();
+        doc.abandon(client);
+        busy = false;
+        invalidated = false;
+    }
+    bool focused(ITfContext* ctx) const {
+        if (!manager || !ctx || invalidated || changing) return false;
+        ComPtr<ITfDocumentMgr> focus;
+        ComPtr<ITfContext> top;
+        BOOL active = FALSE;
+        return manager->IsThreadFocus(&active)==S_OK && active && manager->GetFocus(&focus)==S_OK &&
+            focus && focus->GetTop(&top)==S_OK && top.Get()==ctx && (!doc.owner || doc.owner.Get()==ctx);
+    }
+    std::string eligible(ITfContext* ctx,WPARAM vk,LPARAM flags) const {
+        if (!keys || !ctx || busy || changing || !ipc::image(GetCurrentProcess(),ipc::hostPath())) return {};
+        if (doc.owner && doc.owner.Get()!=ctx) return {};
+        bool modified = (GetKeyState(VK_CAPITAL)&1)!=0;
+        for (int k : {VK_CONTROL,VK_MENU,VK_SHIFT,VK_LWIN,VK_RWIN}) modified |= GetKeyState(k)<0;
+        if (vk>255 || (vk>='A' && vk<='Z' && MapVirtualKeyW(UINT(vk),MAPVK_VK_TO_CHAR)!=vk)) return {};
+        return ::keys::token(UINT(vk),bool(doc.composition),modified,(flags&(1L<<30))!=0);
+    }
+    bool handle(ITfContext* ctx,const std::string& token,BOOL* eaten) {
+        using namespace std::chrono_literals;
+        auto until = Clock::now()+50ms;
+        ::keys::Attempt attempt{doc.epoch};
+        ComPtr<ITfRange> before;
+        auto valid = [&]{ return focused(ctx) && doc.epoch==attempt.epoch && Clock::now()<until; };
+        if (!valid() || !SyncEdit::run(ctx,client,TF_ES_READ,[&](TfEditCookie ec) -> HRESULT {
+            if (!caret(ctx,ec,before)) return E_FAIL;
+            ComPtr<ITfRange> r;
+            return (!doc.composition || doc.matches(ec,before.Get(),r)) ? S_OK : E_FAIL;
+        }) || !valid()) return false;
+        if (!channel.connected() && (doc.composition || !channel.begin(until))) return false;
+        ipc::Page page;
+        if (!valid() || !channel.key(token,page,until) || !valid() || page.pass) return false;
+        RECT rect{};
+        bool applied = SyncEdit::run(ctx,client,TF_ES_READWRITE,[&](TfEditCookie ec) -> HRESULT {
+            ComPtr<ITfRange> selection,range;
+            if (!valid() || !caret(ctx,ec,selection) || !samePoint(ec,selection.Get(),before.Get())) return E_FAIL;
+            if (doc.composition) {
+                if (!doc.matches(ec,selection.Get(),range)) return E_FAIL;
+            } else {
+                ComPtr<ITfContextComposition> api;
+                if (page.preedit.empty() || ctx->QueryInterface(IID_PPV_ARGS(&api))!=S_OK) return E_FAIL;
+                ComPtr<ITfComposition> created;
+                if (!valid() || api->StartComposition(ec,selection.Get(),this,&created)!=S_OK || !created) return E_FAIL;
+                doc.owner = ctx; doc.composition = created;
+                if (created->GetRange(&range)!=S_OK || !range) return E_FAIL;
+                BOOL empty = FALSE;
+                if (range->IsEmpty(ec,&empty)!=S_OK || !empty || !samePoint(ec,selection.Get(),range.Get())) return E_FAIL;
+            }
+            const auto& text = page.preedit.empty() ? page.commit : page.preedit;
+            if (!valid() || !attempt.claim(doc.epoch,true,Clock::now()<until)) return E_FAIL;
+            *eaten = TRUE;
+            if (range->SetText(ec,0,text.data(),LONG(text.size()))!=S_OK || !valid()) return E_FAIL;
+            doc.previous = text;
+            if (range->Collapse(ec,TF_ANCHOR_END)!=S_OK) return E_FAIL;
+            TF_SELECTION next{range.Get(),{TF_AE_NONE,FALSE}};
+            if (!valid() || ctx->SetSelection(ec,1,&next)!=S_OK || !valid()) return E_FAIL;
+            if (page.preedit.empty()) return doc.end(ec);
+            ComPtr<ITfContextView> view;
+            BOOL clipped = FALSE;
+            if (ctx->GetActiveView(&view)==S_OK && view && view->GetTextExt(ec,range.Get(),&rect,&clipped)!=S_OK) rect = {};
+            if (clipped) rect = {};
+            return S_OK;
+        });
+        bool confirmed = channel.finish(applied && !invalidated,until);
+        if (!confirmed || !applied || !valid()) return false;
+        doc.show(page.label,rect);
+        if (page.preedit.empty()) channel.close();
+        return true;
+    }
     ITfKeystrokeMgr* keys = nullptr;
     TfClientId client = 0;
     bool changing = false;
@@ -40,6 +129,8 @@ public:
             *out = static_cast<ITfTextInputProcessor*>(this);
         else if (iid == __uuidof(ITfKeyEventSink))
             *out = static_cast<ITfKeyEventSink*>(this);
+        else if (iid == __uuidof(ITfCompositionSink)) *out = static_cast<ITfCompositionSink*>(this);
+        else if (iid == __uuidof(ITfThreadMgrEventSink)) *out = static_cast<ITfThreadMgrEventSink*>(this);
         else return E_NOINTERFACE;
         AddRef();
         return S_OK;
@@ -51,9 +142,14 @@ public:
         ITfKeystrokeMgr* k = nullptr;
         HRESULT hr = mgr->QueryInterface(IID_PPV_ARGS(&k));
         if (SUCCEEDED(hr)) {
-            hr = k->AdviseKeyEventSink(id, this, TRUE);
-            if (hr == S_OK) { keys = k; client = id; }
-            else k->Release();
+            hr = mgr->QueryInterface(IID_PPV_ARGS(&source));
+            if (hr==S_OK) hr = source->AdviseSink(__uuidof(ITfThreadMgrEventSink),static_cast<ITfThreadMgrEventSink*>(this),&cookie);
+            if (hr==S_OK) hr = k->AdviseKeyEventSink(id, this, TRUE);
+            if (hr==S_OK) { manager=mgr; keys=k; client=id; }
+            else {
+                if (cookie!=TF_INVALID_COOKIE) source->UnadviseSink(cookie);
+                cookie=TF_INVALID_COOKIE; source.Reset(); k->Release();
+            }
         }
         changing = false;
         return hr;
@@ -63,7 +159,11 @@ public:
         if (!keys) return S_OK;
         changing = true;
         AddRef();
-        const HRESULT hr = keys->UnadviseKeyEventSink(client);
+        invalidate();
+        HRESULT hr = keys->UnadviseKeyEventSink(client);
+        HRESULT sink = source->UnadviseSink(cookie);
+        if (SUCCEEDED(hr)) hr = sink;
+        cookie=TF_INVALID_COOKIE; source.Reset(); manager.Reset();
         keys->Release();
         keys = nullptr;
         client = 0;
@@ -71,10 +171,39 @@ public:
         Release();
         return hr;
     }
-    HRESULT STDMETHODCALLTYPE OnSetFocus(BOOL) override { return S_OK; }
-    HRESULT STDMETHODCALLTYPE OnTestKeyDown(ITfContext*, WPARAM, LPARAM, BOOL* e) override { return pass(e); }
+    HRESULT STDMETHODCALLTYPE OnCompositionTerminated(TfEditCookie,ITfComposition* c) override {
+        if (!doc.ending && doc.composition.Get()==c) { doc.clear(); invalidate(); }
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE OnInitDocumentMgr(ITfDocumentMgr*) override { return S_OK; }
+    HRESULT STDMETHODCALLTYPE OnUninitDocumentMgr(ITfDocumentMgr*) override { invalidate(); return S_OK; }
+    HRESULT STDMETHODCALLTYPE OnPushContext(ITfContext*) override { invalidate(); return S_OK; }
+    HRESULT STDMETHODCALLTYPE OnPopContext(ITfContext*) override { invalidate(); return S_OK; }
+    HRESULT STDMETHODCALLTYPE OnSetFocus(ITfDocumentMgr*,ITfDocumentMgr*) override { invalidate(); return S_OK; }
+    HRESULT STDMETHODCALLTYPE OnSetFocus(BOOL) override { invalidate(); return S_OK; }
+    HRESULT STDMETHODCALLTYPE OnTestKeyDown(ITfContext* ctx, WPARAM vk, LPARAM flags, BOOL* e) override {
+        if (!e) return E_POINTER;
+        *e=FALSE;
+        try { *e=!eligible(ctx,vk,flags).empty(); } catch (...) {}
+        return S_OK;
+    }
     HRESULT STDMETHODCALLTYPE OnTestKeyUp(ITfContext*, WPARAM, LPARAM, BOOL* e) override { return pass(e); }
-    HRESULT STDMETHODCALLTYPE OnKeyDown(ITfContext*, WPARAM, LPARAM, BOOL* e) override { return pass(e); }
+    HRESULT STDMETHODCALLTYPE OnKeyDown(ITfContext* ctx, WPARAM vk, LPARAM flags, BOOL* e) override {
+        if (!e) return E_POINTER;
+        *e=FALSE;
+        if (busy) { invalidated=true; return S_OK; }
+        bool ok=false;
+        AddRef();
+        try {
+            auto token=eligible(ctx,vk,flags);
+            busy=true;
+            if (!token.empty()) ok=handle(ctx,token,e);
+        } catch (...) {}
+        busy=false;
+        if (!ok || invalidated) invalidate();
+        Release();
+        return S_OK;
+    }
     HRESULT STDMETHODCALLTYPE OnKeyUp(ITfContext*, WPARAM, LPARAM, BOOL* e) override { return pass(e); }
     HRESULT STDMETHODCALLTYPE OnPreservedKey(ITfContext*, REFGUID, BOOL* e) override { return pass(e); }
 };

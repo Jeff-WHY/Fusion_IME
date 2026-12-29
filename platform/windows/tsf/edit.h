@@ -1,0 +1,124 @@
+#pragma once
+#include "ids.h"
+#include "client.h"
+#include "keys.h"
+#include <inputscope.h>
+#include <wrl/client.h>
+#include <functional>
+
+namespace {
+using Microsoft::WRL::ComPtr;
+using ipc::Clock;
+
+// A retained callback after a rejected synchronous request has no callable
+// target. No pipe operations or window creation inside DoEditSession.
+class SyncEdit final : public Object<SyncEdit,ITfEditSession> {
+    std::function<HRESULT(TfEditCookie)> action;
+    bool called = false;
+public:
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID iid,void** out) override {
+        if (!out) return E_POINTER;
+        *out = nullptr;
+        if (iid!=IID_IUnknown && iid!=__uuidof(ITfEditSession)) return E_NOINTERFACE;
+        *out = static_cast<ITfEditSession*>(this);
+        AddRef(); return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE DoEditSession(TfEditCookie ec) override {
+        if (called || !action) return E_UNEXPECTED;
+        called = true;
+        try { return action(ec); } catch (...) { return E_FAIL; }
+    }
+    template<class F> static bool run(ITfContext* ctx,TfClientId client,DWORD mode,F fn) {
+        ComPtr<SyncEdit> edit;
+        edit.Attach(new SyncEdit);
+        edit->action = fn;
+        HRESULT result = E_FAIL;
+        HRESULT request = ctx->RequestEditSession(client,edit.Get(),TF_ES_SYNC|mode,&result);
+        edit->action = nullptr;
+        return request==S_OK && result==S_OK && edit->called;
+    }
+};
+
+inline bool ordinary(ITfContext* ctx,TfEditCookie ec,ITfRange* range) {
+    ComPtr<ITfReadOnlyProperty> prop;
+    if (ctx->GetAppProperty(GUID_PROP_INPUTSCOPE,&prop)!=S_OK || !prop) return false;
+    VARIANT value; VariantInit(&value);
+    ComPtr<ITfInputScope> scope;
+    if (prop->GetValue(ec,range,&value)==S_OK && value.vt==VT_UNKNOWN && value.punkVal)
+        value.punkVal->QueryInterface(IID_PPV_ARGS(&scope));
+    VariantClear(&value);
+    if (!scope) return false;
+    InputScope* list = nullptr; UINT count = 0;
+    bool ok = scope->GetInputScopes(&list,&count)==S_OK && count==1 && list && list[0]==IS_DEFAULT;
+    CoTaskMemFree(list);
+    return ok;
+}
+
+inline bool caret(ITfContext* ctx,TfEditCookie ec,ComPtr<ITfRange>& out) {
+    TF_SELECTION sel{}; ULONG count = 0;
+    if (ctx->GetSelection(ec,TF_DEFAULT_SELECTION,1,&sel,&count)!=S_OK || count!=1 || !sel.range) return false;
+    out.Attach(sel.range);
+    BOOL empty = FALSE;
+    return !sel.style.fInterimChar && out->IsEmpty(ec,&empty)==S_OK && empty && ordinary(ctx,ec,out.Get());
+}
+
+inline bool samePoint(TfEditCookie ec,ITfRange* position,ITfRange* other) {
+    LONG diff = 1;
+    return position->CompareStart(ec,other,TF_ANCHOR_END,&diff)==S_OK && diff==0;
+}
+
+struct Document {
+    ComPtr<ITfContext> owner;
+    ComPtr<ITfComposition> composition;
+    std::wstring previous;
+    HWND popup = nullptr;
+    uint64_t epoch = 1;
+    bool ending = false;
+    void hide() {
+        HWND old = popup;
+        popup = nullptr;
+        if (old) DestroyWindow(old);
+    }
+    void clear() {
+        ++epoch;
+        hide();
+        composition.Reset(); owner.Reset(); previous.clear();
+    }
+    ~Document() { hide(); }
+    void show(const std::wstring& label,RECT rect) {
+        hide();
+        if (label.empty() || rect.bottom<=rect.top) return;
+        popup = CreateWindowExW(WS_EX_NOACTIVATE|WS_EX_TOOLWINDOW|WS_EX_TOPMOST,L"STATIC",label.c_str(),
+            WS_POPUP|WS_BORDER|SS_LEFTNOWORDWRAP|SS_NOPREFIX,rect.left,rect.bottom,440,28,
+            GetFocus(),nullptr,GetModuleHandleW(nullptr),nullptr);
+        if (popup) ShowWindow(popup,SW_SHOWNOACTIVATE);
+    }
+    bool matches(TfEditCookie ec,ITfRange* selection,ComPtr<ITfRange>& range) {
+        if (!composition || composition->GetRange(&range)!=S_OK || !range || !samePoint(ec,selection,range.Get())) return false;
+        // Inspect only the range previously written by this service.
+        wchar_t buf[513]; ULONG n = 0;
+        return previous.size() < 512 && range->GetText(ec,0,buf,513,&n)==S_OK &&
+            n==previous.size() && previous.compare(0,n,buf,n)==0;
+    }
+    HRESULT end(TfEditCookie ec) {
+        auto current = composition;
+        if (!current) return E_FAIL;
+        ending = true;
+        HRESULT result = current->EndComposition(ec);
+        ending = false;
+        if (result==S_OK) { composition.Reset(); owner.Reset(); previous.clear(); }
+        return result;
+    }
+    // On disconnect/focus loss, end only our original composition, leaving
+    // its raw text intact. Never write to a newly focused context.
+    void abandon(TfClientId client) noexcept {
+        ++epoch;
+        auto old = owner;
+        if (old && composition && !ending) {
+            try { SyncEdit::run(old.Get(),client,TF_ES_READWRITE,[&](TfEditCookie ec){ return end(ec); }); }
+            catch (...) {}
+        }
+        clear();
+    }
+};
+}
