@@ -2,7 +2,7 @@
 
 [繁體中文](README.md) · **English** · [Isolated desktop acceptance guide](USER_GUIDE.en.md)
 
-2026-12-30. Isolated `codex/windows-tsf-preview` based on published `fb77f8e1375bec0dbff529f3033e42d9aaf30ac4`. Not pushed; no native Windows or desktop pass and no daily build. The old local `replay.sha256` describes an earlier F-pre snapshot only.
+2026-12-30. Published test branch `codex/windows-tsf-preview`, based on `fb77f8e1375bec0dbff529f3033e42d9aaf30ac4`. [Windows x64 native checks](https://github.com/Jeff-WHY/Fusion_IME/actions/runs/52609725406) passed at `632bc6d`: registration-free DLL loading, isolated named pipe, extracted engine with public data, and profile dry run. The downloaded artifact and its ten entries were verified. No real desktop acceptance or daily build.
 
 ## Implementation and limits
 
@@ -34,4 +34,4 @@ Native automation only loads the DLL directly, tests a separate pipe, extracts a
 
 ### 2026-12-30 · Local evidence
 
-Isolated `fb77f8e` copy: Rust 2/2, G++ key and UTF-16/envelope checks, and two-process replay 9/9 (including 61 s idle) passed. Also checked the engineering payload script’s public-data `ab`, Esc, Tab and Enter assertions with the Linux executable. Windows DLL, named pipes, registration and PowerShell packaging did not run on Linux. These results are not desktop acceptance. Production pipe behavior, uncertain writes, native compilation and rollback remain blockers.
+Isolated `fb77f8e` copy: Rust 2/2, G++ key and UTF-16/envelope checks, and two-process replay 9/9 (including 61 s idle) passed. Also checked the engineering payload script’s public-data `ab`, Esc, Tab and Enter assertions with the Linux executable. Windows DLL, named pipes, registration and PowerShell packaging did not run on Linux. These results are not desktop acceptance. Production host pipe behavior, uncertain writes and rollback remain blockers.

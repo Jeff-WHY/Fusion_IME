@@ -2,7 +2,7 @@
 
 **繁體中文** · [English](README.en.md) · [隔離桌面驗收指南](USER_GUIDE.md)
 
-2026-12-30。獨立分支 `codex/windows-tsf-preview` 基於已公開 `fb77f8e1375bec0dbff529f3033e42d9aaf30ac4`。未推送，無 Windows 原生或桌面通過紀錄，無日用包。舊 `replay.sha256` 僅是之前 F-pre 的本機記錄，不適用於本版。
+2026-12-30。已推送獨立測試分支 `codex/windows-tsf-preview`，基線 `fb77f8e1375bec0dbff529f3033e42d9aaf30ac4`。`632bc6d` 的 [Windows x64 原生檢查](https://github.com/Jeff-WHY/Fusion_IME/actions/runs/52609725406)已通過 DLL 免註冊載入、隔離具名管線、解壓後公開字庫引擎及註冊工具預覽。已下載並核實十個檔案。尚無實體桌面驗收或日用包。
 
 ## 實作及限制
 
@@ -36,4 +36,4 @@ pwsh -File packaging\package.ps1
 
 ### 2026-12-30 · 本機實測
 
-獨立 `fb77f8e` 副本：Rust 2/2、G++ 按鍵及 UTF-16／封包測試、雙進程重播 9/9（包括 61 秒閒置）通過。以 Linux 執行檔另驗工程包測試腳本中的公開字庫 `ab`、Esc、Tab、Enter 斷言。並未在 Linux 執行 Windows DLL、具名管線、登錄或 PowerShell 打包；不可把這些數據當成實機結果。正式管線、未完成寫入、原生編譯和回復均屬阻塞項。
+獨立 `fb77f8e` 副本：Rust 2/2、G++ 按鍵及 UTF-16／封包測試、雙進程重播 9/9（包括 61 秒閒置）通過。以 Linux 執行檔另驗工程包測試腳本中的公開字庫 `ab`、Esc、Tab、Enter 斷言。並未在 Linux 執行 Windows DLL、具名管線、登錄或 PowerShell 打包；不可把這些數據當成實機結果。正式宿主管線、未完成寫入和回復仍屬阻塞項。
