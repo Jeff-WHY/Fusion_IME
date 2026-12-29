@@ -4,12 +4,57 @@ use std::{
     env, fs,
     io::{self, Write},
 };
-const HELP: &str =
-    "keyboard [interactive | query CODE] --data DIR [--config FILE] [--explain] [--exact]";
+const HELP: &str = "keyboard [interactive | query CODE] --data DIR [--config FILE] [--explain] [--exact] [--english-first]";
+const GUIDE: &str = "輸入英文字母查詢。忘碼用小寫 z（例如 zb）；含大寫只查英文，全大寫保留原文。
+:n / :p 翻頁，1–5 選當頁，:shift 切換中英優先，:e 解說，:q 離開，:help 說明。
+:keys Esc abmk Tab gi Space 逐鍵重播，按鍵名稱區分大小寫；小寫單詞是普通文字。
+支援 Shift Tab Space Enter Esc Blur Up Down Left Right Backspace 1–5；:keys 接續組字。
+:ban :convert :reserve :reverse 切換設定；:trigger english / :trigger cangjie / :trigger auto";
+fn parse_keys(line: &str) -> Result<Vec<Key>, String> {
+    use Key::*;
+    let mut keys = vec![];
+    for token in line.split_whitespace() {
+        let key = match token {
+            "Shift" => Shift,
+            "Tab" => Tab,
+            "Space" => Space,
+            "Enter" => Enter,
+            "Up" => Up,
+            "Down" => Down,
+            "Left" => Left,
+            "Right" => Right,
+            "Backspace" => Backspace,
+            "Esc" => Esc,
+            "Blur" => Blur,
+            "1" | "2" | "3" | "4" | "5" => Number(token.parse().unwrap()),
+            _ if token.bytes().all(|b| b.is_ascii_alphabetic()) => {
+                keys.extend(token.chars().map(Letter));
+                continue;
+            }
+            _ => {
+                return Err(format!(
+                    "無效按鍵 {token}，整行未執行。輸入 :help 查看支援的按鍵。"
+                ));
+            }
+        };
+        keys.push(key)
+    }
+    Ok(keys)
+}
 fn show(r: &Results, offset: usize, limit: usize, forms: &Forms, explain: bool) -> io::Result<()> {
     let mut out = io::stdout().lock();
     for (i, c) in r.items.iter().enumerate().skip(offset).take(limit) {
-        writeln!(out, "{}. {}", i + 1, c.primary.display())?;
+        if offset > 0 {
+            writeln!(
+                out,
+                "{}. {}  [總排名 {}]",
+                i - offset + 1,
+                c.primary.display(),
+                i + 1
+            )?
+        } else {
+            writeln!(out, "{}. {}", i + 1, c.primary.display())?;
+        }
         if explain {
             for p in std::iter::once(&c.primary).chain(&c.others) {
                 writeln!(
@@ -61,7 +106,17 @@ fn run() -> Result<(), String> {
         }
         _ => None,
     };
+    if let Some(code) = &query {
+        if code == "--help" {
+            println!("{HELP}\n{GUIDE}");
+            return Ok(());
+        }
+        if code.is_empty() || !code.bytes().all(|b| b.is_ascii_alphabetic()) {
+            return Err("查詢碼只接受英文字母".into());
+        }
+    }
     let portable = args.peek().is_none();
+    let mut english_first = false;
     let mut dir = None;
     let mut explain = false;
     let mut cfg = Config::default();
@@ -74,10 +129,11 @@ fn run() -> Result<(), String> {
                     .map_err(|e| e.to_string())?
                     .parse()?
             }
+            "--english-first" => english_first = true,
             "--exact" => exact = true,
             "--explain" => explain = true,
             "--help" => {
-                println!("{HELP}");
+                println!("{HELP}\n{GUIDE}");
                 return Ok(());
             }
             _ => return Err(HELP.into()),
@@ -93,6 +149,7 @@ fn run() -> Result<(), String> {
     } else {
         std::path::PathBuf::from(dir.ok_or(HELP)?)
     };
+    cfg.english_first |= english_first;
     let d = root.as_path();
     if cfg.settings.ban {
         warn_filter()
@@ -114,9 +171,7 @@ fn run() -> Result<(), String> {
             _ => Ok(()),
         };
     }
-    println!(
-        "輸入英文字母查詢 · :n/:p 翻頁 :e 解說 :ban :convert :reserve :reverse 切換 :q 離開\n:keys abmk Tab gi Space（逐鍵重播，支援 Up Down Left Right Backspace Esc Enter 1–5）\n:trigger english 手動觸發，:trigger auto 還原"
-    );
+    println!("{GUIDE}");
     let mut page: usize = 0;
     loop {
         print!("輸入> ");
@@ -130,12 +185,26 @@ fn run() -> Result<(), String> {
             break;
         }
         let code = line.trim();
+        let shorthand = format!(":keys {code}");
+        let code = if matches!(code, "1" | "2" | "3" | "4" | "5") {
+            &shorthand[..]
+        } else {
+            code
+        };
         match code {
+            ":help" => {
+                println!("{GUIDE}");
+                continue;
+            }
+            ":shift" => {
+                session.key(Key::Shift);
+                println!("english_first={}", session.config().english_first);
+                page = session.highlight() / 5 * 5
+            }
             ":q" => break,
             ":e" => {
                 explain = !explain;
                 println!("解說={explain}");
-                continue;
             }
             ":n" if page + 5 < session.results().items.len() => {
                 page += 5;
@@ -161,12 +230,16 @@ fn run() -> Result<(), String> {
                     warn_filter()
                 }
                 if let Err(e) = session.configure(c) {
-                    eprintln!("{e}")
+                    eprintln!("{e}");
+                    continue;
                 } else {
-                    println!("{:?}", session.config());
+                    let cfg = session.config();
+                    println!(
+                        "convert={} ban={} reserve={} reverse={}",
+                        cfg.settings.convert, cfg.settings.ban, cfg.settings.reserve, cfg.reverse
+                    );
                     page = 0
                 }
-                continue;
             }
             _ if code.starts_with(":trigger ") => {
                 let id = &code[9..];
@@ -174,33 +247,14 @@ fn run() -> Result<(), String> {
                 page = 0
             }
             _ if code.starts_with(":keys ") => {
-                for token in code[6..].split_whitespace() {
-                    use Key::*;
-                    let key = match token {
-                        "Tab" => Tab,
-                        "Space" => Space,
-                        "Enter" => Enter,
-                        "Up" => Up,
-                        "Down" => Down,
-                        "Left" => Left,
-                        "Right" => Right,
-                        "Backspace" => Backspace,
-                        "Esc" => Esc,
-                        "Blur" => Blur,
-                        "1" | "2" | "3" | "4" | "5" => Number(token.parse().unwrap()),
-                        _ if token.bytes().all(|b| b.is_ascii_alphabetic()) => {
-                            for c in token.chars() {
-                                if session.key(Letter(c)).pass {
-                                    println!("放行 {c}")
-                                }
-                            }
-                            continue;
-                        }
-                        _ => {
-                            println!("無效按鍵 {token}");
-                            break;
-                        }
-                    };
+                let keys = match parse_keys(&code[6..]) {
+                    Ok(keys) => keys,
+                    Err(msg) => {
+                        println!("{msg}");
+                        continue;
+                    }
+                };
+                for key in keys {
                     let e = session.key(key);
                     if e.pass || !e.commit.is_empty() {
                         println!("{e:?}")
@@ -208,7 +262,7 @@ fn run() -> Result<(), String> {
                 }
                 page = session.highlight() / 5 * 5;
                 println!(
-                    "已選={} 餘碼={} 游標={} 高亮={}",
+                    "已選={} 餘碼={} 游標={} 高亮總排名={}",
                     session.selected(),
                     session.input(),
                     session.cursor(),
@@ -224,7 +278,19 @@ fn run() -> Result<(), String> {
                 page = 0
             }
         }
-        println!("共 {} 項", session.results().items.len());
+        if session.input().is_empty() {
+            println!("未在組字");
+            continue;
+        }
+        let count = session.results().items.len();
+        if count > 0 {
+            println!(
+                "共 {count} 項，第 {}/{} 頁，高亮第 {} 格",
+                page / 5 + 1,
+                count.div_ceil(5),
+                session.highlight() % 5 + 1
+            )
+        }
         show(session.results(), page, 5, session.forms(), explain).map_err(|e| e.to_string())?;
     }
     Ok(())

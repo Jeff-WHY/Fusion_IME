@@ -58,18 +58,20 @@ Type one example at a time, then press Enter to run the query. This submits a co
 | `mwyl`, `mwsl` | Both generations find 面 |
 | `wirm`, `wmgi` | First includes 國 and 国; second ranks 国 first without adding 國 |
 | `zb`, `bkzzf` | Each `z` stands for one unknown root. Look for `= 明 日月 (AB)` and `= 鷄 月大竹日火 (BKHAF)` in the first five |
-| `abmk`, `anmk` | 明天 first; the second still includes 𨳨 |
+| `abmk`, `anmk` | RC-v1: 明天 for `abmk`; 𨳨 then 明天 for `anmk` (B2.1: 明天 first) |
 | `abmkgi` | 明天去 and 明天 available; no single Cangjie characters above five letters |
 | `neccessay`, `neccessary`, `funciotnal` | First two rank `necessary` first; third ranks `functional` first |
 
 `:n` next page, `:p` previous page, `:e` toggle explanations for subsequent queries, `:q` quit. `:convert` toggles Traditional-to-Simplified generation; `:ban` toggles filtering of known Simplified-only forms (unknowns remain). Restart to reload [policy.conf](policy.conf).
+
+In the new CLI, type `:help` for commands. Use lowercase `z` for wildcards; uppercase `Z` requests English. `1`–`5` select by page, not global rank. After `:shift` and policy changes check the refreshed page. Key names in `:keys` are case-sensitive (`Down`, not `down`). An invalid token rejects the whole line. `Enter` preserves identifiers like `printf` that may not be in the dictionary.
 
 ## 4. Simulate keys (optional)
 
 Paste one line at a time at `輸入>`. **Type the names like `Tab` literally; do not press the physical Tab key.** `Esc` clears the previous composition. Ignore `commit: ""` events; they produce no text. `commit` is simulated output. `learn` indicates eligibility only; no history is saved.
 
 ```text
-:keys Esc anmk Tab gi Space
+:keys Esc abmk Tab gi Space
 :keys Esc hello Tab world Space
 :keys Esc functoin Tab
 :keys Esc functoin Enter
@@ -80,7 +82,7 @@ Expect 明天去, `hello world `, `function `, unchanged `functoin`, then 明. E
 
 ## 5. Report a problem
 
-ZIP users: include the workflow run number, OS and test input; Git is not needed. The following is for Bash source builds only. Use `:q` to return to Bash. Substitute your code for `wirm` on the first line. The second command runs the optional full suite (21 tests on the reference machine).
+ZIP users: include the workflow run number, OS and test input; Git is not needed. The following is for Bash source builds only. Use `:q` to return to Bash. Substitute your code for `wirm` on the first line. The second command runs the optional full suite (see TODO for current counts).
 
 ```bash
 ./target/release/keyboard query wirm --data data --config policy.conf --explain

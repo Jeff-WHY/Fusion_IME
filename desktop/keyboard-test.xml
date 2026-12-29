@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component>
+  <name>org.freedesktop.IBus.KeyboardTest</name>
+  <description>Mixed Cangjie 3/5 and English (local test)</description>
+  <exec>/usr/libexec/keyboard-test --ibus</exec>
+  <version>0.1.0</version>
+  <engines><engine>
+    <name>keyboard-test</name>
+    <longname>Keyboard Test (倉頡 3/5 + English)</longname>
+    <language>zh_HK</language>
+    <description>Offline Cangjie and English</description>
+    <layout>us</layout>
+    <icon>ibus-keyboard</icon>
+    <symbol>倉</symbol>
+    <rank>1</rank>
+  </engine></engines>
+</component>

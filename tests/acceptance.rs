@@ -108,8 +108,8 @@ fn replay(mut d: Dictionary, f: Forms, full: bool) {
         }
     }
     for (k, s) in [
-        ("Zb", "= 明 日月 (AB)"),
-        ("bkZZf", "= 鷄 月大竹日火 (BKHAF)"),
+        ("zb", "= 明 日月 (AB)"),
+        ("bkzzf", "= 鷄 月大竹日火 (BKHAF)"),
     ] {
         assert!(
             q(&mut d, k, normal)

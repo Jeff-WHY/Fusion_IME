@@ -4,7 +4,7 @@
 
 進度只在本頁維護。產品優先級見[需求](keyboard_requirements.md)，不等於實作次序。設計見[架構與流程](README.md)。
 
-**下一項：B3。** 使用者要求「繼續下一項」時只取第一個依賴已完成的未勾選項。若明確指定里程碑，按依賴順序做到該里程碑終點。文件審查不代表授權開始實作、安裝、部署或改變桌面。
+**下一項：D1 實機驗收，重測 Codex、滑鼠及 Shift。** 使用者要求「繼續下一項」時只取第一個依賴已完成的未勾選項。若明確指定里程碑，按依賴順序做到該里程碑終點。文件審查不代表授權開始實作、安裝、部署或改變桌面。
 
 ## 已有證據（非引擎驗收）
 
@@ -39,7 +39,60 @@
 - [x] **B1｜離線按鍵狀態機。** 依賴 A6。先處理 1B 的[邊界問題](README.md#四尚未定案的邊界行為)，重播組字、取消、游標、跨頁 5→6→7→8 及 6→5、Tab／Space／數字／Enter。以假前端記錄上屏及學習事件，不存真實歷史。支援部分選字與可選回呼，驗 P9、P11 的組字分支。
 - [x] **B2｜英文方案 C 與共用排序。** 依賴 B1。驗證英文庫和資料授權，接精確、補全、糾錯及大小寫；測缺英文庫時中文可用。完成設定檔、觸發條件、校準、來源重疊去重、首五保留及穩定翻頁，執行[混合案例](keyboard_requirements.md#原型驗收案例)。完成手動調權、可選反向生成及碼限定規則，驗 P1 反向分支、P4–P7、P9，凍結中英重播基線。
 - [x] **B2.1｜原生可攜 CLI。** 分別在隔離環境驗證 Linux PowerShell 7、Windows x64 PowerShell 5.1／7。下載七份固定檔、拒絕損壞資料、重播解壓後 CLI 並跑全量測試。不做 Windows TSF 或桌面整合。[指南](TESTING.md)。
-- [ ] **B3｜擴充邊界。** 依賴 B2。只新增測試來源、註冊項和設定，完成[模擬第三來源驗收](keyboard_requirements.md#phase-1-驗收模擬第三來源mock-provider尚未執行)。加測 P8。如果必須改核心，先記錄未通過原因、修正 B2 並重建基線，再獨立重測；不下載拼音詞庫。
+- [x] **B3｜擴充邊界。** 依賴 B2。只新增測試來源、註冊項和設定，完成[模擬第三來源驗收](keyboard_requirements.md#phase-1-驗收模擬第三來源mock-provider)。加測 P8。如果必須改核心，先記錄未通過原因、修正 B2 並重建基線，再獨立重測；不下載拼音詞庫。
+
+## D1.1｜交給 A1–D1 維護者的修正清單
+
+2026-12-29 · [試用回饋](RANKING_FEEDBACK.md) · [Fusion 架構提案](FUSION_ARCHITECTURE.md) · [正式需求](keyboard_requirements.md)。**目標：讓同一串按鍵在核心及桌面得到一致、可撤銷、可解釋的結果。** A1–B3 不重做。D1 已有隔離原型，並非實機通過；方案 A 允許 D2 試用版並行。本清單建議先修日常輸入，再擴充預測；不改既有里程碑的完成狀態。
+
+### D1.1 的程式分工（納入 0–5，不另開重構）
+
+沿用 `src/lib.rs` 的 `Provider`、`Registry` 及 `Path`。語言（language）決定輸出範圍；輸入方案（provider）負責解碼；字形／字音（shape-based / phonetic）是方案分類，不是兩個必經的執行層。`script` 表示書寫系統，不用於判斷方案。可為實際修正抽出有測試的 Rust 模組，不預建空目錄、新進程或第二套註冊表。
+
+| 修正 | 放在哪裏 | D1.1-5 加驗（沿用 `tests/third.rs` 的模擬中文來源） |
+|---|---|---|
+| R1 | 倉頡提供整碼命中證據；`src/policy.rs` 合併時只對倉頡路徑套用此優先規則 | 另一 `zh` 來源也提供整碼單字與切分詞，固定其原始分數與設定，確認其獨立分數及相對順序不變；不要求混排位置不變。 |
+| R3 | `src/session.rs` 在查詢前按語言篩選，接收結果時再檢查 `Path.language` | 含大寫時倉頡與另一純中文來源的 `query` 呼叫數都不增加；刪去最後一個大寫後兩者恢復。不可只檢查 `provider_id == "cangjie"`。 |
+| R2、R5 | 共用組字與提交邏輯管理撤銷及自動空格；平台只執行可安全驗證的編輯 | 模擬來源也能撤銷部分選字；取消不寫入記憶，最終提交不重複。桌面不按倉頡碼或方案名稱分支。 |
+
+### 修正順序與完成條件
+
+- [x] **D1.1-0｜先對齊規格及失敗案例。** 逐項先用固定小樣本重現，再改對應模組。R1 是建議的預設排序；R3 取代「不因首字母大寫硬切」，R5 僅修訂「標點不回刪」；同步兩版需求、README、舊測試及例子後才按新規則驗收。R2 補入部分選字規則。不要把回饋當成已實作。先釐清部分選字後又編輯餘碼時的撤銷順序、引號歧義及中文標點輸入途徑，不能自行新增快捷鍵。
+- [x] **D1.1-1｜R1，整碼單字優先（A3/A6/B2）。** `src/policy.rs` 目前四碼詞基分 900、單字 800。在預設、無歷史下，同一倉頡輸入的完整直接單字（`Literal`、消耗全碼、非衍生）優先於切分出的兩字詞；不是全面降低詞頻或提高所有單字。`phqm` 第一為「性」，「心生」仍可選；另造一組高頻詞碰撞防止硬編碼。`abmk` 保留「明天」，前綴「明」不獲優先；`anmk` 保留「𨳨」和容錯「明天」。驗萬用、英文保留、禁簡、固定排名及穩定翻頁；`--explain` 顯示優先原因及來源。
+- [x] **D1.1-2｜R2，可撤銷的部分選字（B1/B3/D1）。** `src/session.rs` 修正前移除前綴並立即呼叫 `on_select`。以組字內的撤銷堆疊（undo stack）保存原碼、已選片段、游標及選取位置；恢復時重查並淘汰舊候選版本。`cangjie Tab` → `[金門]gjie`（括號只示意，仍在組字）→ Backspace 恢復 `cangjie` 及候選 → 再退格得 `cangji`。測兩次部分選取逐層復原、Esc 整段取消、失焦／重設清空。撤銷不提交、不學習；檢查回呼副作用，必要時延後，最終只對保留的勝出路徑各通知一次。用 `tests/mixed.rs`、`tests/third.rs` 計數，桌面驗組字及游標。
+- [x] **D1.1-3｜R3，大寫只查英文（B2/D1）。** 在 `Session` 查詢前、`src/chinese.rs` 轉小寫前檢查未確認原文，並於接受延遲結果時套用相同限制；不是看 Caps Lock 或只藏首五項。`Cangjie`、`iPhone`、`USB`、`Zb`、`bkZZf` 所有頁均無中文，英文停用或無命中也不回退中文；Enter 保留原文。`zb`、`bkzzf` 仍支援萬用查詢。測中間插入、刪掉最後一個大寫、快取及舊版本選取；用替身確認未呼叫中文來源。
+- [x] **D1.1-4｜R5，標點及安全上屏（B1/D1）。** 先在核心與模擬前端標明本次英文選詞所加的空格，再接 `desktop/bridge.rs`、`desktop/ibus.c`。現有介面只送提交字串，且一般可列印鍵只轉送 ASCII 至核心；須驗證實際標點事件及應用程式游標周邊文字（surrounding text）能力。僅在同一欄、游標未移、無選區、可證明緊鄰空格屬於引擎時調整。手動空格、移動、切焦、重設、私密欄位或證據不足時不刪字、不吞鍵、不重複輸入；私密欄位不取上下文。無安全支援時記為降級，不算完整通過。
+  - 覆蓋 Tab、Space、數字及其他英文選詞入口。`␠` 表示一個空格，游標在末端：`hello␠` + `,` → `hello,␠`；`Really␠` + `?!` → `Really?!␠`；`firmware␠` + `，版本` → `firmware，版本`。普通中文接續仍為 `更新firmware␠版本`。中文 `、，。「」` 不補空格；未選詞的 `ab.`、`ab6` 仍先送原文。
+  - 逐例重播 R5 全表、行首及相鄰標點、`He said "hello" yesterday.`、`Hello (world) again.`、`don't`、`Jeff's`。保留標點次序，驗最終文字、游標、提交和學習次數；不能只測字串替換。
+- [x] **D1.1-5｜整合驗收（依賴 1–4）。** 跑下列指令及本頁 D1 隔離測試，補 `desktop/test_bus.py`、`desktop/test_gtk.py` 的真實欄位案例；記憶關／開各跑一次（僅臨時資料）。核對 P8–P11 適用分支、取消、故障復原、長大寫及快速退格的延遲第 99 百分位（P99），與同環境舊基線分列。逐項記錄前後結果、未測及阻塞；隔離通過不勾 D1。另待實機 Ubuntu 24.04／26.04 GNOME Wayland、四角、125%／150%、雙鍵盤、F13–F20、快捷鍵及不同應用程式標點降級驗收。
+
+### 架構缺口與後續邊界
+
+- [ ] **D2-R4｜下一詞，非 D1.1 阻塞。** `src/recent.rs`／`tests/recent.rs`：分開測公共、已學習及無可信結果（不顯示）。`hello → world` 僅示範。選英文後 Tab 選第一、Alt+1–5 選對應項，Space／數字照常輸入；移動及切焦清除舊預測。驗 R5 空格、P9–P10、清除及重啟，不讀私人歷史。
+- [x] **F-pre｜Fusion 基礎。** 見[測試替身](tests/fusion.rs)及頁尾交接。D1 實機仍待驗。
+  - [x] **F-pre-A｜共用詞庫。** 共用詞面、頻率、來源及字形證據，各方案獨立建碼索引，缺倉頡碼不刪共用詞。
+  - [x] **F-pre-B｜分離偏好及歷史可見性。** 舊全局設定相容、按來源過濾、固定勝出路徑、歷史另存版本檔，不遷移舊檔。
+
+### 修正前基線與重跑
+
+2026-12-29 · 本機離線 18 通過、9 略過。七份公開資料、預設 CLI：`phqm` 心生 1007 > 性 946；`abmk`、`anmk` 首項明天；`Zb` 仍有中文「有」；R2 退格後仍選金門、餘碼 `gji`。本次未重跑全量測試、IBus 或實機；CLI `:keys` 不接受 `,`，R5 必須另測前端。既有 D1／D2 紀錄是舊基線。
+
+```bash
+cargo test --locked --offline
+cargo build --release --locked --offline
+for q in phqm abmk anmk cangjie Zb; do
+  target/release/keyboard query "$q" --data data --explain
+done
+printf ':keys cangjie Tab Backspace\n:q\n' | target/release/keyboard interactive --data data
+```
+
+## RC1–RC3｜候選排序試用
+
+與 A 階段 C1–C3 分開。[方案 C 及可信度](RANKING_FEEDBACK.md) · [正式需求](keyboard_requirements.md)。不取代 D1 實機驗收，不覆寫 B2 凍結名次。
+
+- [ ] **RC1** 先用固定可信度等級測整碼覆蓋及持續 Shift。驗首兩位穩定、回退、修飾鍵、焦點、登出、固定、保留及 R3/R5。明列 `anmk` 舊基線差異。
+- [ ] **RC2** 用未見樣本校準 E1–E6，對照 Q1-B/C、Q2-B 有／無有限英文加權。記錄誤搶、召回、棄權、首五、延遲及解說。驗收前以真實英文證據重跑 RC1。
+- [ ] **RC3** 只在未保障位置比較語境、歷史與空白設定，驗證模式不漂移、保障位不退化。R4 另計。
 
 ## 後續工作（不屬 Phase 1）
 
@@ -50,7 +103,7 @@
 
 ## 候選策略驗收矩陣
 
-**已驗 P1–P7 及 P9、P11 的組字分支；其餘待測。** 按[正式策略](keyboard_requirements.md#候選策略層candidate-policy-layer)分階段驗收，不另起引擎。用同一執行檔、固定樣本和初始分數，逐項改設定並重播，最後恢復基線比對文字、順序、來源及動作。檢查全部頁面，不只首屏。沒有獨立來源時才可把「未生成」等同「不顯示」。
+**已驗 P1–P8 及 P9、P11 的組字分支；其餘待測。** 按[正式策略](keyboard_requirements.md#候選策略層candidate-policy-layer)分階段驗收，不另起引擎。用同一執行檔、固定樣本和初始分數，逐項改設定並重播，最後恢復基線比對文字、順序、來源及動作。檢查全部頁面，不只首屏。沒有獨立來源時才可把「未生成」等同「不顯示」。
 
 | 編號／階段 | 操作 | 必須觀察到的結果 |
 |---|---|---|
@@ -83,6 +136,8 @@
 | B1 | 模擬方向鍵、跨頁、提交、失焦、回呼、舊版失效、P9／P11 組字及假預測按鍵通過。無歷史或語音。 |
 | B2 | P1 反向、P4–P7、P9、中英重播及缺英文詞頻檔通過。停在 B3 前。 |
 | B2.1 | 2026-12-29 · [2e48932 原生 CI](https://github.com/Jeff-WHY/keyboard_Engine/actions/runs/52346289901)：Ubuntu 24.04 pwsh 7.6.10、Windows Server 2022 PowerShell 5.1.20348.6016 及 pwsh 7.6.11 分別通過。詳見下方。 |
+| B3 | 2026-12-29：[第三來源](tests/third.rs) 4/4 含 P8，只新增測試替身與註冊設定，不需改 B2。停用後 30 組 B2 快照、目標排名與 Tab 事件一致。 |
+| D1 | 進行中。下方隔離測試不能取代雙版本實機及硬件驗收；方案 A 已允許 D2 並行。 |
 
 ## A5 基線
 
@@ -125,3 +180,113 @@ cargo run --locked --offline --release --example mixed -- data
 ## B2.1 可攜命令列
 
 首次準備見[測試指南](TESTING.md)，離線 Cargo 指令前先 `cargo fetch --locked`。在 `codex/testing-b2` 重跑[工作流程](.github/workflows/portable.yml)可重現三個一次性工作。各用獨立解壓目錄、臨時家目錄及快取，路徑含中文和空格。`tests/download.py` 以各原生 PowerShell 的 `-NoProfile -NonInteractive -File` 測七檔下載、獨立核對 SHA-256、重跑不覆寫、損壞檔保留及下載失敗清理。`tests/portable.py` 驗證 13 組查詢及按鍵重播，Windows 另測缺檔時 `Start.cmd` 自動補回。三個工作均以無 Aspell 模式通過全量 21 項，本機 Linux 有／無 Aspell 也通過。已核對 ZIP 內容及 GitHub 摘要。未用 Wine，未測 TSF、桌面雙擊、SmartScreen 或受管理裝置政策。A5／B2 量測早於 RustCrypto 依賴與內建糾錯改動。
+
+## D1 隔離測試
+
+2026-12-29 · Ubuntu 24.04.5 amd64、IBus 1.5.29、GNOME Shell 46、GTK 3。備妥七份本機公開資料。若沒有開發標頭，可按下方指令只下載並解壓至 `target`，不安裝套件；若已安裝標頭則略過下載，使用 `SDK=/usr desktop/build.sh`。測試需要現有 GI、GNOME Shell、IBus、D-Bus 及開設私人通訊端權限。不要單獨執行腳本中的內層命令。
+
+```bash
+mkdir -p target/d1-sdk
+(cd target/d1-sdk && apt download libibus-1.0-dev libglib2.0-dev)
+for f in target/d1-sdk/*.deb; do dpkg-deb -x "$f" target/d1-sdk; done
+desktop/build.sh
+cargo test --locked --offline
+D=data cargo test --release --locked --offline -- --include-ignored
+desktop/isolated.sh /usr/bin/python3 desktop/test_bus.py
+desktop/gtk-test.sh
+desktop/isolated.sh /usr/bin/python3 desktop/test_recovery.py
+```
+
+- [IBus](desktop/test_bus.py)：13/13。第五個 `z` 的 P99 137.348 → 1.385 ms（各 100 輪；最終版同時預熱及停用 Aspell）。一般按鍵 P99 1.720 ms（118 次）、快速退格 1.139 ms（128 次），最高組別 P99 4.322 ms（`zz`）。含同步匯流排呼叫及待處理訊號，不含繪製。預熱後引擎 RSS／PSS 238252／231471 KiB，不含整個桌面。非長期耐久或大寫壓力結果。
+- [GTK](desktop/test_gtk.py)：私人無頭 Wayland、虛擬按鍵及兩個真實輸入欄位。修正 `ab.` 和 `ab6` 順序，焦點、取消、五輪連打、編輯、快捷鍵及中英上屏通過。[故障復原](desktop/test_recovery.py)：組字期間終止隔離引擎，33.7 ms 後放行，明確重啟後共 1.14 秒內只提交一次「明」（單次樣本，並非自動重啟）。
+- **未通過完整驗收**：仍需 24.04、26.04 實際 GNOME／Wayland，確認可見候選列四角、125%／150% 縮放、實體雙鍵盤、F13–F20 和桌面快捷鍵。未綁定鍵僅驗證匯流排直通。未修改系統輸入法，依方案 A 延後補驗。
+
+## 2026-12-29 · 方案 A，D2 試用版
+
+[安裝](README.md)。`desktop/test-install.sh` 和 `desktop/test-install.sh memory` 各用臨時家目錄、私有 IBus 及改道後的套件路徑。驗證發現引擎、自動啟動、D1 測試、公開接續、最近詞選取、私密欄位放行及清除；`cargo test --locked --offline --test recent` 測重啟及策略變更。沒有在日常桌面安裝。本次測試版預設不啟用記憶。公開接續用八股文詞尾及四組示範詞對，並非通用下一詞模型。跨語言校準、更廣泛品質測試及 D1 實機驗收仍待完成。
+
+## D1.1 · 2026-12-29 · 僅自動驗收
+
+- 0–1：重現首兩位倒置及合成高頻碰撞。`phqm` 現為性 946 > 心生 945（原 1007），只限制同碼倉頡切分路徑。`abmk`、`anmk`、別碼、覆寫、替身分數、P8 及 30 個 B2 目標均通過。
+- 2–3：`cangjie Tab Backspace` 原為金門 + `gji`，現恢復 `cangjie`、游標 7。驗兩層撤銷、回呼次數、取消和過期回覆。`Zb` 原 84 項含明，現無中文；保留小寫萬用。取代舊大寫案例。
+- 4：GTK 原重現 `hello ,`，現為 `hello, `；雙模式測連續標點、引號、括號、撇號、手動空格及中英接續。中文逗號經 IBus Unicode 按鍵及模擬周邊文字，其餘中文標點以 Rust 驗證。不支援者保留空格並放行原鍵，無法保證錯報上下文的客戶端。
+- 5：格式、Clippy、離線 27 通過（9 略過）、有／無 Aspell 全量各 36 通過。封裝版 IBus 一般 15、記憶 3 項，兩種 GTK 測試均通過。隔離故障後 33.9 ms 放行、明確重啟共 1.136 秒。套件 `0.1.0~d2.2`，未安裝。D1 實機清單仍待驗，R4 和 F-pre 延後。
+- 同機 release 桌面 Session、內建英文、固定字庫，各版本啟動一次（未清系統快取）：965 → 1000 ms，RSS 218948 → 218940 KiB。每串 100 輪，每鍵輸入／退格 P99（ms）：Q×128 0.446/0.448 → 0.446/0.445；`zzzzz` 1.681/1.694 → 1.974/2.139；`phqm` 0.115/0.103 → 0.101/0.087；`cangjie` 0.229/0.172 → 0.184/0.167。新版一般 IBus 大寫／退格 1.745/1.492 ms（各 128 次），不含繪製。單次比較不代表統計顯著。
+
+```bash
+cargo fmt --check
+cargo clippy --locked --offline --all-targets -- -D warnings
+cargo test --locked --offline
+D=data cargo test --release --locked --offline -- --include-ignored
+D=data KEYBOARD_NO_ASPELL=1 cargo test --release --locked --offline -- --include-ignored
+KEYBOARD_NO_ASPELL=1 cargo run --release --locked --offline --example d11
+desktop/package.sh
+desktop/test-install.sh
+desktop/test-install.sh memory
+desktop/gtk-test.sh
+desktop/gtk-test.sh --memory
+desktop/isolated.sh /usr/bin/python3 desktop/test_recovery.py
+```
+
+## 2026-12-30 · RC-v1、R3.1、R5.1、R6
+
+使用者回報其他日常操作看來正常，不等於所有實機項目通過。Codex 空格失敗；F13–20 及 Ubuntu 26.04 未測。R3.1 GTK 通過 USB、STM32、FPGA、GPIO_PIN。Shift 互換下／my，同一引擎跨組字及失焦保留，未驗登出。隔離面板第二頁及預測第二格點擊通過。未針對應用程式寫死；延遲 GTK 重播四種回報操作通過，並非實際 Codex。仍須實機驗滑鼠移動與快捷鍵。RC1–3 保留使用者驗收與擴大校準，R4、F-pre 不變。
+
+Rust 離線 33，有／無 Aspell 全量各 43。預設整碼首選覆蓋 110915/110915 個不含 z 的不同碼。[新基線](research/rc1.tsv)只互換 `anmk`，保留原 B2。套件 0.1.0~d2.3：隔離匯流排一般 17、記憶 4、延遲 1；GTK 一般／記憶／延遲及故障復原均通過。一般版 IBus P99 7.974 ms（196 一般鍵）、2.054 ms（128 大寫鍵），不含繪製。
+
+RC-v1：E1 頻率至少 100 萬，C 在英優先下明確信任的詞至少 25 萬；E2 要求長度至少 4、log₂ 詞頻向下取整減編輯成本至少 18、成本不超過 2，與次佳不同詞差至少 3。E3–5 不保障，E6 原文。未推斷專業或私人詞庫。近期詞 +8、上詞與候選的相鄰詞對每次 +6（最多三次），僅限釋出位置。獨立小樣本：中文短碼 3、一般詞 3、技術詞 3、錯拼 4、多解 2、無結果 2。B／C／B+15：15 個有目標案例首選 13／14／13，首五各 15/15；17 個案例棄權 7／6／7；E2 首選 5/5，英文誤搶中文 0/3。C 明確信任 hi，非盲測增益。每碼替換 100 次，P99 0.174／0.182／0.172 ms。不代表普遍準確率。
+
+```bash
+KEYBOARD_NO_ASPELL=1 cargo run --release --locked --offline --example coverage
+KEYBOARD_NO_ASPELL=1 cargo run --release --locked --offline --example intent
+desktop/test-install.sh deferred
+desktop/gtk-test.sh --deferred
+```
+
+2026-12-30 · R5.2 試用 `0.1.0~d2.4`：`cargo test --locked --offline` 34 通過、10 略過。格式、Clippy、`desktop/test-install.sh deferred`、`desktop/gtk-test.sh --deferred` 及一般 GTK 通過。空格組字游標為 1。新舊版 GTK 都未重現 `method BB`，仍待 Codex 實測。自動跨過右側空格及混合策略留待後續。
+
+## 2026-12-30 · F-pre-A → F-pre-B
+
+從共享 d2.4 工作樹而非 HEAD 起步。基線離線 34 過（10 略），有／無 Aspell 全量各 44。A 內建全量 45。最終離線 41 過（10 略）、兩種全量各 51，fmt、Clippy 通過。[38 組倉頡單開重播](examples/fusion.rs)在修改前、A 後、B 後的順序、證據、分數及消耗長度摘要一致：`1232be04e866dcc530adf9e63d6231b053da72c63611be9155ba185112a669a3`。非 z 整碼覆蓋 110915/110915。RC-v1 不變（𨳨、明天）。F2/F4/F5 及 F1/F3 可用小樣本部分通過，不代表真實第二方案、自選跨應用共用設定檔或 Windows 驗收。舊歷史原地保留，不讀取、不推測來源、不參與排序或最近詞。新檔 `recent.tsv.v2`，見[規則](README.md#f-pre-a--f-pre-b)。
+
+同機 release、內建糾錯，各啟動一次，未清系統快取。d2.4／A／B：啟動 984／1097／1068 ms，RSS 218952／225884／225924 KiB。每鍵 P99 毫秒（輸入／退格，各 100 輪）：
+
+| Input | d2.4 | A | B |
+|---|---|---|---|
+| Q × 128 | .00189/.00196 | .00196/.00196 | .00189/.00189 |
+| zzzzz | 2.038/2.094 | 1.699/1.812 | 1.896/1.888 |
+| phqm | .160/.121 | .093/.082 | .109/.094 |
+| cangjie | .266/.210 | .184/.161 | .185/.168 |
+
+隔離桌面：IBus 一般 17、記憶 4、延遲 1，GTK 三模式及復原通過（34.2 ms 放行，明確重啟共 1.195 秒）。一般 IBus 196 鍵 P99 7.658 ms，不含繪製。原 d2.4 套件未變。最後六行在測試建置印出的隔離目錄執行，不是在專案根目錄。下一步：本人驗 Codex `method BB`、滑鼠、縮放、雙鍵盤及 26.04。
+
+```bash
+cargo fmt --check
+cargo clippy --locked --offline --all-targets -- -D warnings
+cargo test --locked --offline
+D=data cargo test --release --locked --offline -- --include-ignored
+D=data KEYBOARD_NO_ASPELL=1 cargo test --release --locked --offline -- --include-ignored
+for e in fusion coverage d11; do KEYBOARD_NO_ASPELL=1 cargo run --release --locked --offline --example "$e"; done
+desktop/fusion-test.sh
+```
+
+```bash
+desktop/test-install.sh
+desktop/test-install.sh memory
+desktop/test-install.sh deferred
+desktop/gtk-test.sh && desktop/gtk-test.sh --memory
+desktop/gtk-test.sh --deferred
+desktop/isolated.sh /usr/bin/python3 desktop/test_recovery.py
+```
+
+## 初次使用測試 · 2026-12-30
+
+四種模擬角色，不使用真實歷史。雙語重播 493 → 673/673（修正 172 組 Shift 手動導航及 8 組舊頁顯示）。純中文 24,000 組目標有重疊；每代 5,000 常用單字均進首五，生僻整碼壓過詞語仍屬設計。新手修正設定切換後顯示、當頁編號、說明、參數順序與按鍵整行驗證。純英文 Space 內建 1926 → 1932/1965，Aspell 1888 → 1931/1965。兩者 Enter 原文均 1965/1965。`printf`、`async`、`npm` 和多解漏字仍可能誤改。固定樣本不代表普遍準確率。
+
+離線 44 過（11 略），全量兩模式各 55。隔離 d2.5 IBus 一般 17、記憶 4（含最近詞點擊）、延遲 1；GTK 三模式、復原及 Linux 可攜包冒煙測試通過。實體桌面、Codex、F13–20、Ubuntu 26.04 仍待驗。未安裝系統輸入法。
+
+```bash
+cargo build --locked --offline --release
+KEYBOARD_NO_ASPELL=1 python3 tests/english_replay.py
+python3 tests/english_replay.py
+```

@@ -73,9 +73,10 @@ pub enum Form {
     NonHan,
     Unknown,
 }
+#[derive(Clone)]
 pub struct Forms {
-    ts: Table,
-    st: Option<Table>,
+    ts: std::sync::Arc<Table>,
+    st: Option<std::sync::Arc<Table>>,
 }
 impl Forms {
     pub fn load(dir: &Dir, filter: bool) -> Result<Self, String> {
@@ -86,8 +87,8 @@ impl Forms {
     }
     pub fn parse(ts: &str, st: Option<&str>) -> Result<Self, String> {
         Ok(Self {
-            ts: table(TS, ts)?,
-            st: st.map(|s| table(ST, s)).transpose()?,
+            ts: table(TS, ts)?.into(),
+            st: st.map(|s| table(ST, s)).transpose()?.map(Into::into),
         })
     }
     pub fn classify(&self, c: char) -> Form {
@@ -129,6 +130,12 @@ impl Forms {
             .and_then(|c| self.ts.get(&c))
             .map_or(&[], Vec::as_slice)
     }
+    /// 只讀反向證據；沒有載入 ST 時回傳 None，與無對應分開。
+    pub fn reverse_targets(&self, c: char) -> Option<&[char]> {
+        self.st
+            .as_ref()
+            .map(|table| table.get(&c).map_or(&[][..], Vec::as_slice))
+    }
     pub fn rank(&self, raw: Vec<Path>, cfg: Settings) -> Result<Results, String> {
         let len = raw
             .iter()
@@ -157,22 +164,31 @@ pub struct Results {
     pub blocked: Vec<Path>,
     pub promoted_from: Option<usize>,
     pub notes: Vec<String>,
+    pub confidence: Vec<(String, Confidence)>,
 }
 #[derive(Clone, Debug, PartialEq)]
 pub struct Config {
     pub settings: Settings,
+    pub deferred: bool,
+    pub boundary_words: HashSet<String>,
+    pub english_bias: u8,
+    pub english_first: bool,
     pub reverse: bool,
     pub reserve_en: bool,
     disabled: HashSet<String>,
     manual: HashSet<String>,
     weights: HashMap<String, i64>,
     hidden: HashSet<String>,
-    pins: Vec<(String, usize)>,
+    pins: Vec<(Option<String>, String, usize)>,
 }
 impl Default for Config {
     fn default() -> Self {
         Self {
             settings: Settings::default(),
+            boundary_words: HashSet::new(),
+            english_bias: 0,
+            deferred: false,
+            english_first: false,
             reverse: false,
             reserve_en: true,
             disabled: HashSet::new(),
@@ -204,6 +220,19 @@ impl std::str::FromStr for Config {
                 return Err(bad());
             }
             match parts.as_slice() {
+                ["trusted_word", word] if word.bytes().all(|x| x.is_ascii_lowercase()) => {
+                    if flag()? {
+                        c.boundary_words.insert(word.to_string());
+                    }
+                }
+                ["english_bias"] => {
+                    c.english_bias = v.parse().map_err(|_| bad())?;
+                    if c.english_bias > 20 {
+                        return Err(bad());
+                    }
+                }
+                ["deferred_space"] => c.deferred = flag()?,
+                ["english_first"] => c.english_first = flag()?,
                 ["convert"] => c.settings.convert = flag()?,
                 ["ban"] => c.settings.ban = flag()?,
                 ["reserve"] => c.settings.reserve = flag()?,
@@ -226,19 +255,32 @@ impl std::str::FromStr for Config {
                     "language" | "script" | "provider" | "match" | "text",
                     _,
                 ]
+                | ["boost", _, _, _]
                 | ["boost", _, _]
                 | ["calibration", _] => {
                     let n = v.parse::<i32>().map_err(|_| bad())?;
                     c.weights.insert(k.into(), n.into());
                 }
+                ["hide", provider, code, text] => {
+                    if flag()? {
+                        c.hidden.insert(format!("{provider}.{code}.{text}"));
+                    }
+                }
+                ["pin", provider, code, text] => c.pins.push((
+                    Some(provider.to_string()),
+                    format!("{code}.{text}"),
+                    v.parse().map_err(|_| bad())?,
+                )),
                 ["hide", code, text] => {
                     if flag()? {
                         c.hidden.insert(format!("{code}.{text}"));
                     }
                 }
-                ["pin", code, text] => c
-                    .pins
-                    .push((format!("{code}.{text}"), v.parse().map_err(|_| bad())?)),
+                ["pin", code, text] => c.pins.push((
+                    None,
+                    format!("{code}.{text}"),
+                    v.parse().map_err(|_| bad())?,
+                )),
                 _ => return Err(bad()),
             }
         }
@@ -277,6 +319,7 @@ impl Config {
         p.calibrated = base
             + (freq * if p.language == "en" { 5. } else { 10. }).round() as i64
             + self.weight(format!("calibration.{}", p.provider_id))
+            - english::correction_penalty(q, p)
             - if p.simplified_from.is_some() || p.traditional_from.is_some() {
                 100
             } else {
@@ -291,7 +334,8 @@ impl Config {
             + self.weight(format!("weight.provider.{}", p.provider_id))
             + self.weight(format!("weight.match.{:?}", p.match_type))
             + self.weight(format!("weight.text.{}", p.text))
-            + self.weight(format!("boost.{q}.{}", p.text));
+            + self.weight(format!("boost.{q}.{}", p.text))
+            + self.weight(format!("boost.{}.{q}.{}", p.provider_id, p.text));
     }
 }
 impl Forms {
@@ -305,7 +349,16 @@ impl Forms {
     pub fn allowed(&self, s: &str, c: &Config) -> bool {
         !c.settings.ban || !s.chars().any(|x| self.classify(x) == Form::Simplified)
     }
-    pub fn apply(&self, input: &str, mut raw: Vec<Path>, cfg: &Config) -> Result<Results, String> {
+    pub fn apply(&self, input: &str, raw: Vec<Path>, cfg: &Config) -> Result<Results, String> {
+        self.apply_recent(input, raw, cfg, &recent::Recent::default())
+    }
+    pub(crate) fn apply_recent(
+        &self,
+        input: &str,
+        mut raw: Vec<Path>,
+        cfg: &Config,
+        recent: &recent::Recent,
+    ) -> Result<Results, String> {
         self.validate(cfg)?;
         let q = input.to_ascii_lowercase();
         let mut r = Results::default();
@@ -353,7 +406,11 @@ impl Forms {
         }
         let mut kept = vec![];
         for mut p in raw {
-            let hidden = !cfg.hidden.is_empty() && cfg.hidden.contains(&format!("{q}.{}", p.text));
+            let hidden = !cfg.hidden.is_empty()
+                && (cfg.hidden.contains(&format!("{q}.{}", p.text))
+                    || cfg
+                        .hidden
+                        .contains(&format!("{}.{q}.{}", p.provider_id, p.text)));
             if !self.allowed(&p.text, cfg) || hidden {
                 r.notes.push(format!(
                     "{}：{}",
@@ -366,6 +423,7 @@ impl Forms {
             cfg.score(&q, &mut p);
             kept.push(p)
         }
+        chinese::prefer_full_code(&q, &mut kept, &mut r.notes);
         kept.sort_by_key(|p| Reverse(p.calibrated + p.adjustment));
         let mut ids = HashMap::new();
         for p in kept {
@@ -379,19 +437,86 @@ impl Forms {
                 r.items[id].others.push(p)
             }
         }
-        r.arrange(&q, cfg, self, &ids);
+        r.arrange(&q, cfg, self, &ids, recent);
+        // 只在所有合法路徑已評分、去重及固定後限制近似補充；不截斷精確匹配。
+        let mut extras = 0;
+        r.items.retain(|c| {
+            if std::iter::once(&c.primary)
+                .chain(&c.others)
+                .any(|p| p.match_type != Match::Approximate)
+            {
+                return true;
+            }
+            extras += 1;
+            extras <= 12
+                || cfg.pins.iter().any(|(scope, key, _)| {
+                    scope.as_deref().is_none_or(|s| s == c.primary.provider_id)
+                        && key == &format!("{q}.{}", c.primary.text)
+                })
+        });
         Ok(r)
     }
 }
 impl Results {
-    fn arrange(&mut self, q: &str, cfg: &Config, forms: &Forms, ids: &HashMap<String, usize>) {
+    fn arrange(
+        &mut self,
+        q: &str,
+        cfg: &Config,
+        forms: &Forms,
+        ids: &HashMap<String, usize>,
+        recent: &recent::Recent,
+    ) {
         let n = self.items.len();
-        if n == 0 || (cfg.pins.is_empty() && n <= 5) {
+        let evidence = english::evidence(q, &self.items, &mut self.notes, cfg);
+        self.confidence = evidence
+            .iter()
+            .map(|&(i, g)| (self.items[i].primary.text.clone(), g))
+            .collect();
+        let en = evidence
+            .iter()
+            .find(|x| x.1 == Confidence::E1)
+            .or_else(|| evidence.iter().find(|x| x.1 == Confidence::E2))
+            .map(|x| x.0);
+        let direct = self.items.iter().position(|c| {
+            let p = &c.primary;
+            !q.contains('z')
+                && p.provider_id == "cangjie"
+                && p.match_type == Match::Literal
+                && p.consumed_length == q.len()
+                && p.simplified_from.is_none()
+                && p.traditional_from.is_none()
+                && p.text.chars().count() == 1
+        });
+        let zh = direct.or_else(|| {
+            en.and_then(|_| {
+                self.items.iter().position(|c| {
+                    c.primary.language == "zh"
+                        && c.primary.match_type == Match::Phrase
+                        && c.primary.consumed_length == q.len()
+                })
+            })
+        });
+        let offset = if cfg.english_first
+            && en.is_none()
+            && direct.is_none()
+            && zh.is_none()
+            && !self.items.iter().any(|c| {
+                c.primary.match_type == Match::Phrase && c.primary.consumed_length == q.len()
+            }) {
+            i64::from(cfg.english_bias)
+        } else {
+            0
+        };
+        self.notes.push(format!(
+            "RC1 english_first={} direct={direct:?} eligible={en:?} offset={offset}",
+            cfg.english_first
+        ));
+        if n == 0 {
             return;
         }
         let mut slots = vec![None; n];
         let mut fixed = HashSet::new();
-        for (key, pos) in &cfg.pins {
+        for (scope, key, pos) in &cfg.pins {
             let Some((code, text)) = key.split_once('.') else {
                 continue;
             };
@@ -399,6 +524,9 @@ impl Results {
                 continue;
             }
             if let Some(&id) = ids.get(text)
+                && scope
+                    .as_deref()
+                    .is_none_or(|id_scope| id_scope == self.items[id].primary.provider_id)
                 && (1..=n).contains(pos)
                 && slots[pos - 1].is_none()
                 && fixed.insert(id)
@@ -407,6 +535,27 @@ impl Results {
                 self.notes.push(format!("固定 {text} → {pos}"))
             } else {
                 self.notes.push(format!("固定無效或衝突 {text} → {pos}"))
+            }
+        }
+        // 先鎖定同一對路徑，再依優先語言交換；有效 pin 永遠先行。
+        let pair = match (zh, en) {
+            (Some(z), Some(e)) if direct.is_some() || cfg.english_first || z < e => {
+                if cfg.english_first {
+                    vec![e, z]
+                } else {
+                    vec![z, e]
+                }
+            }
+            (Some(z), _) if direct.is_some() => vec![z],
+            (_, Some(e)) if cfg.english_first => vec![e],
+            _ => vec![],
+        };
+        for id in pair {
+            if !fixed.contains(&id)
+                && let Some(slot) = slots.iter_mut().take(2).find(|x| x.is_none())
+            {
+                *slot = Some(id);
+                fixed.insert(id);
             }
         }
         let mut required = vec![];
@@ -432,7 +581,30 @@ impl Results {
             required.push(i)
         }
         required.sort_unstable();
-        let mut order = (0..n).filter(|i| !fixed.contains(i));
+        let mut free: Vec<_> = (0..n).filter(|i| !fixed.contains(i)).collect();
+        if !recent.is_empty() {
+            for &id in &free {
+                let p = &mut self.items[id].primary;
+                let bonus = recent.bonus(p);
+                p.adjustment += bonus;
+                if bonus != 0 {
+                    self.notes.push(format!("RC3 {} +{bonus}", p.text))
+                }
+            }
+        }
+        if offset != 0 || !recent.is_empty() {
+            for &i in &free {
+                let p = &mut self.items[i].primary;
+                if p.language == "en" {
+                    p.adjustment += offset
+                }
+            }
+            free.sort_by_key(|&i| {
+                let p = &self.items[i].primary;
+                Reverse(p.calibrated + p.adjustment)
+            })
+        }
+        let mut order = free.into_iter();
         for slot in &mut slots {
             if slot.is_none() {
                 *slot = order.next()

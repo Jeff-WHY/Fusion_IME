@@ -130,6 +130,9 @@ fn plausible(q: &str, w: &str) -> bool {
     close(q.as_bytes(), w.as_bytes(), if q.len() < 6 { 1 } else { 2 })
 }
 impl Provider for English {
+    fn family(&self) -> MethodFamily {
+        MethodFamily::Orthographic
+    }
     fn can_handle(&self, s: &str) -> bool {
         (1..=64).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_alphabetic())
     }
@@ -138,6 +141,15 @@ impl Provider for English {
             return vec![];
         }
         let q = s.to_ascii_lowercase();
+        // 未收錄且詞中有大寫的識別字不猜拼法；保留末位單一 I/l 誤按的原有查詢。
+        if !self.words.contains_key(&q)
+            && s.bytes()
+                .skip(1)
+                .take(s.len().saturating_sub(2))
+                .any(|b| b.is_ascii_uppercase())
+        {
+            return vec![];
+        }
         let mut out = vec![];
         let mut add = |w: &str, score, kind, source: &str| {
             out.push(Path {
@@ -179,6 +191,19 @@ impl Provider for English {
                 Err(e) => {
                     eprintln!("Aspell: {e}");
                     self.speller = None
+                }
+            }
+        }
+        // Aspell 可能漏掉相鄰換位及重複按鍵；保留這兩種可驗證的單步修正。
+        if self.speller.is_some() && q.len() >= 4 && !self.words.contains_key(&q) {
+            for i in 1..q.len() {
+                let mut candidate = q.clone();
+                let c = candidate.remove(i);
+                if c as u8 != q.as_bytes()[i - 1] {
+                    candidate.insert(i - 1, c)
+                }
+                if let Some(&freq) = self.words.get(&candidate) {
+                    corrections.entry(candidate).or_insert((freq, EN));
                 }
             }
         }
@@ -262,5 +287,103 @@ impl Provider for English {
             }
         }
         out
+    }
+}
+
+// 只用英文詞表證據，不讓最終調權反過來改變可信度。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Confidence {
+    E1,
+    E2,
+    E3,
+    E4,
+    E5,
+    E6,
+}
+fn edit(q: &[u8], w: &[u8]) -> (&'static str, i32) {
+    let i = q.iter().zip(w).take_while(|(a, b)| a == b).count();
+    let (a, b) = (&q[i..], &w[i..]);
+    if a.len() >= 2 && b.len() >= 2 && a[0] == b[1] && a[1] == b[0] && a[2..] == b[2..] {
+        return ("transpose", 1);
+    }
+    if !a.is_empty() && a[1..] == *b {
+        return ("extra", 2);
+    }
+    if !b.is_empty() && b[1..] == *a {
+        return ("missing", 2);
+    }
+    if !a.is_empty() && !b.is_empty() && a[1..] == b[1..] {
+        return ("replace", 5);
+    }
+    ("multiple", 9)
+}
+pub(crate) fn evidence(
+    q: &str,
+    items: &[Candidate],
+    notes: &mut Vec<String>,
+    cfg: &Config,
+) -> Vec<(usize, Confidence)> {
+    let mut classes = Vec::new();
+    let mut corrections = vec![];
+    for (i, c) in items.iter().enumerate() {
+        let p = &c.primary;
+        if p.language != "en" || p.consumed_length != q.len() {
+            continue;
+        }
+        let grade = match p.match_type {
+            Match::Literal
+                if p.score >= 1_000_000
+                    || (cfg.english_first
+                        && p.score >= 250_000
+                        && cfg.boundary_words.contains(q)) =>
+            {
+                Confidence::E1
+            }
+            Match::Literal => Confidence::E3,
+            Match::Completion => Confidence::E4,
+            Match::Correction => {
+                let (op, cost) = edit(q.as_bytes(), p.text.to_ascii_lowercase().as_bytes());
+                let strength = p.score.max(1).ilog2() as i32 - cost;
+                notes.push(format!("{} {op} cost={cost} strength={strength}", p.text));
+                corrections.push((strength, i, cost));
+                Confidence::E5
+            }
+            _ => continue,
+        };
+        classes.push((i, grade));
+    }
+    corrections.sort_unstable_by(|a, b| b.cmp(a));
+    if let Some(&(best, id, cost)) = corrections.first() {
+        let gap = corrections.get(1).map(|x| best - x.0);
+        let ok = q.len() >= 4 && best >= 18 && cost <= 2 && gap.is_none_or(|v| v >= 3);
+        if ok {
+            classes.iter_mut().find(|x| x.0 == id).unwrap().1 = Confidence::E2
+        }
+        notes.push(format!(
+            "RC-v1 margin={gap:?} min=3 strength>=18 cost<=2 len>=4 eligible={ok}"
+        ));
+    }
+    if classes.is_empty() {
+        notes.push("E6 無英文候選".into())
+    }
+    for &(i, g) in &classes {
+        notes.push(format!(
+            "{} {g:?} RC-v1 exact>=1000000 trusted_boundary={} query={q}",
+            items[i].primary.text,
+            cfg.boundary_words.contains(q)
+        ))
+    }
+    classes
+}
+
+// 不改原始詞頻或 RC 可信度。多步猜測不應因高詞頻壓過一個明確的錯鍵。
+pub(crate) fn correction_penalty(q: &str, p: &Path) -> i64 {
+    if p.provider_id == "english"
+        && p.match_type == Match::Correction
+        && edit(q.as_bytes(), p.text.to_ascii_lowercase().as_bytes()).0 == "multiple"
+    {
+        60
+    } else {
+        0
     }
 }

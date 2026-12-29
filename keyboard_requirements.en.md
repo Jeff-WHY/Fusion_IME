@@ -37,7 +37,7 @@ Commit means sending selected text to the application. Distinguish active compos
 | Prediction only | First | Space | Digit | Corresponding prediction | Prefer passthrough |
 | Neither | Normal | Normal | Normal | Unbound | Normal |
 
-- Confirmed English immediately appends one space. Never retract it before Chinese or punctuation. Chinese adds none. Confirmation itself never adds a second space; a subsequent explicit Space works normally. Raw Enter is not a selection.
+- In Verified mode, confirmed English immediately appends one space. Retain it before Chinese text; see R5 for punctuation. Chinese adds none. Confirmation itself never adds a second space; a subsequent explicit Space works normally. Raw Enter is not a selection.
 - Confirm Chinese by character or word, allowing continuous input. Optimize two to four characters first. Confirm 明天 for `abmk`, then 去 for `gi`. No sentence prediction or unseparated cross-language stream required.
 - English corrections stay suggestions until confirmed. Switch to a plain system keyboard for full bypass.
 
@@ -78,17 +78,23 @@ Minimum distinctions with Cangjie alone, no independent hit or override:
 
 With providers enabled and no overrides:
 
-1. **Composition:** Traditional, Simplified and English share five slots. Keep a primary Traditional match and its clear Simplified counterpart in the top five, direct first. No reverse expansion. Show shared forms once. Reserve at least one place for plausible exact English, completion or correction. Fill by score. Never hard-switch on length, capitalization or `z`. Do not show meaningless raw codes as English; Enter still works.
+1. **Composition:** Traditional, Simplified and English share five slots. Keep a primary Traditional match and its clear Simplified counterpart in the top five, direct first. No reverse expansion. Show shared forms once. Reserve at least one place for plausible exact English, completion or correction. Fill by score. Never hard-switch on length or lowercase `z`; uppercase follows R3. Do not show meaningless raw codes as English; Enter still works.
 2. **After a word (Q11-C):** reserve dynamically only for a plausible close-scoring prediction in the other language. Otherwise use scores. Never force cross-language generation or quotas.
 
 Expect mixed use. Prefer combined judgment > recent habits > sentence context > long-term frequency (Q12-D>C>B>A), not fixed numbers. Strong context can override history. Per-application learning remains open.
+
+### RC1–RC3 · Option C (RC-v1 trial)
+
+Protect touch typing. Chinese priority defaults to the best full-consumption direct Cangjie character, excluding prefixes, variants, corrections and wildcard matches. In English priority, trusted exact words then high-confidence corrections may lead even a direct Chinese character or phrase. A dictionary hit alone does not qualify. Q1-B is the conservative baseline; compare Q1-C for borderline exact words. Q2-B excludes ambiguous corrections from protection even with a possible English boost. See [confidence design and cases](RANKING_FEEDBACK.en.md#rc2--confidence-calculation).
+
+A standalone Shift tap toggles priority across commits, cancellations, fields and apps until the next tap or logout. No toggles on chords, repeats or interrupted taps. Preserve R3, application shortcuts, private bypass, explicit navigation and raw Enter. Apply eligibility, hard bans and valid manual pins first. With both choices eligible and slots free, exchange only the first two, not the tail. Release unused protection; RC2/RC3 rank the rest. No mandatory second/third Cangjie collision positions. Do not infer a persistent mode change from selection or prediction.
 
 ## Cangjie and `Z` (Q2–Q3, Q14–Q17, Q23–Q24, Q27–Q29)
 
 - For more than five unconfirmed letters, Cangjie may offer phrases of two or more characters, including partial phrases, but no single-character prefixes on any page. This does not force English. Reevaluate on every edit.
 
 - Accept generations 3 and 5 together and intuitive nonstandard decompositions. Derive Simplified only from direct Traditional by default. Preserve independent Traditional hits. Keep ambiguous originals without expanding every variant. Merge identical outputs with code provenance.
-- Ordinary composition may add a few low-weight mistakes even with exact hits. Strong context can promote approximate hits; be conservative for one or two keys. `anmk` is an adjacent-key error for `abmk`, not a fixed alias.
+- Ordinary composition may add a few low-weight mistakes even with exact hits. Strong context can promote approximate hits outside protected slots; be conservative for one or two keys. `anmk` is an adjacent-key error for `abmk`, not a fixed alias.
 - Prioritize shared alternate codes, variants and rare characters against Gboard coverage. Later allow personal codes in a separate manual text file. Treat configured aliases as valid. No shortcuts, editor or glyph creation required.
 - `Z` names the key; examples use `z`. Preserve literal table hits separately. In codes without literal `z`, each wildcard replaces one root anywhere, including consecutive positions. `bkzzf` has length five with positions three and four unknown. Variable lengths are low priority.
 - Known roots may also be wrong. Find exact known-position hits first, then a few labeled approximate results such as one wrong known position. Test relaxation and ranking without losing exact recall.
@@ -200,3 +206,21 @@ May precede personalization. Sizes are suggestions.
 - `voice.toggle` → record → open-source recognition → commit once at original location after completion. Provisionally no automatic English space, candidate ranking, recent memory or separate personal training. Evaluate engine personalization separately.
 - Test Cantonese, Mandarin and English code-switching in actual mixed utterances, not three isolated languages. Show status or a separate draft, never incremental application edits.
 - Ignore key repeats. Esc cancels. Stop and discard on focus change. Prompt to confirm or cancel pending composition rather than submitting it. Offer push-to-talk only with reliable release events.
+
+### D1 provisional editing rules
+
+Unbound printable ASCII (including `6` and `.`) during composition commits the original remainder after any selected fragments, then passes the key through. Backspace at the start of preedit does not delete application text. Shift+Tab and application shortcuts pass through. Password, PIN and private fields bypass the test engine.
+
+D1.1: R1 prioritizes full direct Cangjie characters over same-code two-character splits only. R2 Backspace undoes the latest partial selection at its original remainder, otherwise edits the remainder first; Esc cancels all. Callbacks wait for final confirmation. R3 any uppercase letter in the unconfirmed input permits English only, including Z. R5 only moves a verified automatic space around punctuation; preserve manual whitespace and raw Enter. Accept actual Unicode punctuation without new bindings; pair quotes, keep word-internal apostrophes. If ownership is uncertain never delete. See [examples](RANKING_FEEDBACK.en.md).
+
+R3.1: all uppercase, even one letter, keeps editable raw composition with no lookup. Space, Tab, Enter, digits and punctuation commit it and pass the key once, without learning. Mixed case stays English-only. RC1 supersedes old `anmk` ranking: 𨳨 first, 明天 second. Shift alone toggles Chinese/English priority within the running engine. R6: left-click a page slot or prediction, not hover. R5.1 optional deferred mode holds a separator until the next letter or selection. English punctuation stays attached; Chinese punctuation drops the pending space. Backspace cancels it. Movement, focus loss, shortcuts or Enter discard it when reported. No simulated deletions.
+
+R5.2 (d2.4): Verified remains the default. In Deferred, commit the word immediately and preview the separator as one preedit space with cursor 1. The first additional Space confirms it; only the next inserts another. Preserve a verified right-hand space without duplicating or stepping over it. Clear old preedit, commit, then publish new preedit. No automatic hybrid mode. Codex `method BB` on d2.3 did not reproduce in either isolated GTK version; d2.4 still needs owner testing.
+
+### F-pre-B
+
+Old `boost.code.text`, `hide.code.text` and `pin.code.text` still apply across providers. Insert a provider ID before the code to scope a rule. Filter inactive paths, derive variants, then apply hard bans and hides before scoring. A scoped hide removes only matching paths. Global and scoped boosts add once per matching path, never across duplicates. Merge by text using the best surviving path (stable ties). A scoped pin requires that winner; it cannot swap callback identity. Global and scoped pins share declaration order: first available valid placement wins, conflicts and out-of-range positions are ignored. No code-specific rules in recents or predictions.
+
+Opt-in history writes a separate `recent.tsv.v2` (plaintext, 0600 on Linux); legacy `recent.tsv` has unknown provenance, stays untouched and is not used for suggestions. No import or guessing. Unknown v2 formats disable memory without rewriting. Only explicit `clear` removes both files. `W` and `P` rows record selected text and each winning language/provider route, not codes. Multiple routes can coexist; deduplicate visible text after checking all segments. Public `zh:*` / `en:*` requires an active provider for that language. Learned composition bonuses match the exact provider and language. Private mode bypasses lookup and learning. Single-writer only; cross-application shared profiles are not implemented.
+
+Explicit navigation includes returning to the first slot. Preserve the chosen text across repeated Shift swaps until the composition changes. Unknown words with uppercase inside (excluding first and last) are not guessed as spelling corrections or completions. Exact dictionary matches retain case.

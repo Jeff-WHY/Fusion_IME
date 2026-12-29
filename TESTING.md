@@ -58,18 +58,20 @@ Linux 原始碼版執行 `./target/release/keyboard interactive --data data --co
 | `mwyl`、`mwsl` | 三代、五代均找到「面」 |
 | `wirm`、`wmgi` | 前者有「國、国」；後者首選「国」，不反補「國」 |
 | `zb`、`bkzzf` | `z` 代表一個未知字根；首五可見 `= 明 日月 (AB)`、`= 鷄 月大竹日火 (BKHAF)` |
-| `abmk`、`anmk` | 首選「明天」，後者仍保留「𨳨」 |
+| `abmk`、`anmk` | 新版 `abmk` 首選明天；`anmk` 首選𨳨，第二項明天（舊 B2.1 首選明天） |
 | `abmkgi` | 可選「明天去」及「明天」；超過五碼不列倉頡單字 |
 | `neccessay`、`neccessary`、`funciotnal` | 前兩個首選 `necessary`，第三個 `functional` |
 
 `:n` 下一頁、`:p` 上一頁、`:e` 開關後續查詢解說、`:q` 離開。`:convert` 切換繁轉簡，`:ban` 切換禁簡（未知字保留）。重開程式會重新讀取 [policy.conf](policy.conf)。
+
+新版 CLI 輸入 `:help` 看說明。忘碼用小寫 `z`；大寫 `Z` 限英文。輸入 `1`–`5` 選當頁格位，不是總排名。`:shift` 或設定改動後請看更新的頁面。`:keys` 的鍵名區分大小寫（`Down` 而非 `down`）；含無效鍵的整行不執行。`printf` 等未收錄的識別字請用 `Enter` 保留原文。
 
 ## 4. 模擬按鍵（選用）
 
 在 `輸入>` 逐行貼上，**輸入文字 `Tab` 等名稱，不是按實體 Tab**。`Esc` 先清除上一筆組字。若看到 `commit: ""`，代表沒有輸出，可略過。`commit` 是模擬上屏文字，`learn` 只代表可學習事件，不寫入歷史。
 
 ```text
-:keys Esc anmk Tab gi Space
+:keys Esc abmk Tab gi Space
 :keys Esc hello Tab world Space
 :keys Esc functoin Tab
 :keys Esc functoin Enter
@@ -80,7 +82,7 @@ Linux 原始碼版執行 `./target/release/keyboard interactive --data data --co
 
 ## 5. 回報問題
 
-ZIP 使用者請附上下載頁的執行編號、系統及測試輸入，無須 Git。以下只適用原始碼版 Bash；先用 `:q` 回到 Bash。第一行可把 `wirm` 換成出問題的碼；第二行是選用的全量驗證（本機基線共 21 項）。
+ZIP 使用者請附上下載頁的執行編號、系統及測試輸入，無須 Git。以下只適用原始碼版 Bash；先用 `:q` 回到 Bash。第一行可把 `wirm` 換成出問題的碼；第二行是選用的全量驗證（最新數量見 TODO）。
 
 ```bash
 ./target/release/keyboard query wirm --data data --config policy.conf --explain

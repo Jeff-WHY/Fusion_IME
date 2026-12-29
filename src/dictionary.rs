@@ -37,7 +37,7 @@ pub struct Dictionary {
     reverse: HashMap<char, Vec<usize>>,
     lengths: [Vec<usize>; 6],
     positions: HashMap<(usize, usize, u8), Vec<usize>>,
-    weights: HashMap<char, u64>,
+    pub(crate) weights: std::sync::Arc<HashMap<char, u64>>,
 }
 impl Dictionary {
     pub fn load(dir: &Dir) -> Result<Self, String> {
@@ -108,7 +108,7 @@ impl Dictionary {
             let (word, count) = line.split_once('\t').ok_or_else(bad)?;
             let n = count.parse().map_err(|_| bad())?;
             if let Ok(c) = word.parse::<char>() {
-                d.weights.insert(c, n);
+                std::sync::Arc::make_mut(&mut d.weights).insert(c, n);
             }
         }
         Ok(d)
@@ -178,6 +178,9 @@ fn valid(s: &str) -> bool {
     (1..=5).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_lowercase())
 }
 impl Provider for Dictionary {
+    fn family(&self) -> MethodFamily {
+        MethodFamily::Shape
+    }
     fn can_handle(&self, input: &str) -> bool {
         valid(&input.to_ascii_lowercase())
     }
@@ -219,10 +222,10 @@ impl Provider for Dictionary {
     }
 }
 impl Dictionary {
-    // 放寬一個已知位，以最短剩餘倒排表縮小範圍；只限制補充項。
+    // 放寬一個已知位，以最短剩餘倒排表縮小範圍；不在全局排序前截斷。
     pub(crate) fn approximate(&self, q: &str) -> Vec<Path> {
         let mut best = Vec::new();
-        let mut seen = HashSet::new();
+
         for (skip, _) in q.bytes().enumerate().filter(|(_, b)| *b != b'z') {
             let mut pool = &self.lengths[q.len()];
             for (i, b) in q.bytes().enumerate() {
@@ -242,7 +245,6 @@ impl Dictionary {
                     .zip(code.bytes())
                     .enumerate()
                     .all(|(i, (a, b))| a == b'z' || (a != b) == (i == skip))
-                    && seen.insert(*c)
                 {
                     best.push((
                         std::cmp::Reverse(self.weights.get(c).copied().unwrap_or(0)),
@@ -253,7 +255,6 @@ impl Dictionary {
         }
         best.sort_unstable();
         best.into_iter()
-            .take(12)
             .map(|(_, id)| {
                 let mut p = self.path(id, Match::Wildcard);
                 p.match_type = Match::Approximate;

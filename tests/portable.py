@@ -9,7 +9,7 @@ exe = folder / ('keyboard.exe' if os.name == 'nt' else 'keyboard')
 if os.name != 'nt':
     exe.chmod(0o755)
 commands = ['mwyl', 'mwsl', 'wirm', 'wmgi', 'zb', 'bkzzf', 'abmkgi', 'neccessay',
-            'neccessary', 'funciotnal', ':keys Esc anmk Tab gi Space',
+            'neccessary', 'funciotnal', ':keys Esc anmk 2 gi Space',
             ':keys Esc functoin Tab', ':keys Esc functoin Enter', ':q']
 expected = ['1. 面', '1. 面', '1. 國\n2. 国', '1. 国', '= 明 日月 (AB)',
             '= 鷄 月大竹日火 (BKHAF)', '1. 明天去', '1. necessary', '1. necessary',

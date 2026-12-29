@@ -6,7 +6,7 @@
 
 **Windows x64, no Rust required:** sign in to GitHub, open the [latest successful B2.1 run](https://github.com/Jeff-WHY/keyboard_Engine/actions/workflows/portable.yml?query=branch%3Acodex%2Ftesting-b2), and download `keyboard-Windows-x64` under **Artifacts**. Extract everything to a writable folder and double-click `Start.cmd`. It verifies/downloads seven public files (~16 MB); later `keyboard.exe` runs offline. No system keyboard or TSF installation. Linux users can download `keyboard-Linux-x64` or build below.
 
-The goal is to type Chinese and English without switching modes. Cangjie 3 and 5 share a candidate bar with English. Use `Z` for a forgotten root. This is a target design, not an installed keyboard. The Python probe only validates pinned data.
+The goal is to type Chinese and English without switching modes. Cangjie 3 and 5 share a candidate bar with English. Use lowercase `z` for a forgotten root. This is a target design, not an installed keyboard. The Python probe only validates pinned data.
 
 | Question | Read |
 |---|---|
@@ -15,6 +15,19 @@ The goal is to type Chinese and English without switching modes. Cangjie 3 and 5
 | What should the keyboard do? | [Requirements](keyboard_requirements.en.md) · [Policy](keyboard_requirements.en.md#candidate-policy-layer) · [Tests](TODO.en.md#policy-matrix) |
 | How do modules and events interact? | This page |
 | Why these tools and datasets? | [Evidence and licenses](research/README.en.md) · [Deployment and performance](research/runtime.en.md) |
+
+## Ubuntu 24.04 amd64 · local test installation
+
+Run **one** of the first two commands as the normal user from the repository with seven pinned data files and `target/ibus-keyboard-test_amd64.deb`. To rebuild the package, prepare the headers as in [D1](TODO.en.md#d1-isolated-tests), then run `desktop/package.sh`. Do not install the deb alone: the script prepares verified user data first. Only dpkg uses sudo.
+
+```bash
+./desktop/install.sh          # D1
+./desktop/install.sh memory   # D2
+```
+
+Log out and back in, then add **Keyboard Test (倉頡 3/5 + English)** under Settings → Keyboard → Input Sources → Chinese (Hong Kong). Keep a fallback keyboard. Test `wirm Space`, `zb 3`, `functoin Tab`. The engine is registered system-wide but requires per-account files in `~/.local/share/keyboard-test/`. Existing settings are preserved. No automatic switch or service restart.
+
+D2 stores up to 100 confirmed words and 200 adjacent pairs locally in plaintext `recent.tsv.v2` (0600); no raw key logs. Use only with non-sensitive test text. `hello Space Tab` tests public prediction; `F13` while idle opens recents, arrows navigate, Enter selects, Esc closes. Switch away before `./desktop/install.sh clear` (disable and erase history), or remove the GNOME input source and run `./desktop/install.sh remove` (leaves user data). Log out and back in after changes.
 
 ## Offline CLI · A1–B2.1
 
@@ -32,7 +45,7 @@ Try `mwyl`, `mwsl`, `ab`, `wirm`, `wmgi`, `zb`, `azc`, `bkzzf`, `zz`. Press Ente
 Normal lines replace the composition. `:keys` continues it; use `Esc` first to start fresh. These are simulated keys, not terminal shortcuts. `commit` is output, `pass` delegates the key, `learn` is eligibility only. No keyboard hooks or saved input.
 
 ```text
-:keys Esc anmk Tab gi Space
+:keys Esc anmk 2 gi Space
 :keys Esc functoin Tab
 :keys Esc functoin Enter
 :keys Esc hello Tab world Space
@@ -40,7 +53,7 @@ Normal lines replace the composition. `:keys` continues it; use `Esc` first to s
 :keys Esc zb Down Down Tab
 ```
 
-- `Chinese` concatenates complete Cangjie aliases for 2–4 characters, indexes essay and Hong Kong words without counting pronunciations, and offers partial prefixes for longer input. A single substitution is allowed for 3–20 letter phrase codes. Z keeps all exact hits, then adds up to 12 one-known-position errors (`≈`).
+- `Chinese` concatenates complete Cangjie aliases for 2–4 characters, indexes essay and Hong Kong words without counting pronunciations, and offers partial prefixes for longer input. A single substitution is allowed for 3–20 letter phrase codes. Z keeps all exact hits, then after global policy normally adds up to 12 one-known-position errors (`≈`).
 - `English` uses the pinned frequency list for exact and prefix search. On Linux an optional local `aspell -a` worker (US English, empty home) supplies spelling suggestions, checked against the list and bounded edits. Above five letters, single-character Cangjie prefixes are excluded. If Aspell is missing or returns no usable correction, long inputs can still match words sharing their first two letters within two edits. From eight letters, a corrected long word may also suggest up to four completions; no frequency file means Chinese only. See [local versions and limitations](TODO.en.md#b2-replay).
 - [Configuration](policy.conf): triggers `auto` / `manual` (`:trigger english`, `:trigger auto`), `:reverse` toggles unique ST generation. Calibration adds provider offsets to match bases plus rounded log₂(1+frequency) ×10 Chinese or ×5 English; derived paths cost 100. Five `weight` axes and code-only `boost` use signed integer points. `hide` and hard bans precede scoring. Merge equal text by best path, preserving evidence. `pin` uses absolute one-based positions, first declaration wins. Reserve eligible counterparts and English in remaining top-five slots. `--explain` reports path scores, rejections and changes. [Classification limits](TODO.en.md#a5-baseline) still apply.
 
@@ -135,3 +148,31 @@ These do not block 1A.1. Confirm or explicitly mark provisional before writing s
 ### Provisional 1A.2 / 1B boundaries
 
 Generate only unique mappings, never variants or reservations for wildcard hits. Empty Tab/Space or an empty number slot commits selected segments and raw remainder before passing the key through. After partial selection Enter commits the same without learning, Esc/focus loss cancels everything. Left/right edit the remainder; right at end does not navigate. Predictions are fixtures only.
+
+## D1 isolated IBus prototype
+
+[Build](desktop/build.sh) links the [Rust adapter](desktop/bridge.rs) with the [IBus class](desktop/ibus.c) in one process. Only the current five-item horizontal page crosses the synchronous boundary; the core retains all matches. The desktop constructor shares immutable results for `zzz`, `zzzz`, `zzzzz` (lowercase only), invalidated on source or configuration changes. Never cache private input. The [isolated harness](desktop/isolated.sh) uses a temporary home, private bus, built-in spelling and no system registration. [Status and tests](TODO.en.md#d1-isolated-tests).
+
+D1.1: R1 prioritizes full direct Cangjie characters over same-code two-character splits only. R2 Backspace undoes the latest partial selection at its original remainder, otherwise edits the remainder first; Esc cancels all. Callbacks wait for final confirmation. R3 any uppercase letter in the unconfirmed input permits English only, including Z. R5 only moves a verified automatic space around punctuation; preserve manual whitespace and raw Enter. Accept actual Unicode punctuation without new bindings; pair quotes, keep word-internal apostrophes. If ownership is uncertain never delete. See [examples](RANKING_FEEDBACK.en.md).
+
+[Spacing](src/spacing.rs) retains a one-shot fingerprint of expected context, not document contents. IBus must report surrounding text after commit, unchanged focus and cursor, no selection and an adjacent owned space. Otherwise pass the punctuation unchanged. The CLI does not edit external text. The desktop adapter asks for Unicode punctuation, not an ASCII-to-Chinese shortcut. Manual verification and [replay results](TODO.en.md) are separate.
+
+## RC-v1 · 2026-12-30
+
+R3.1: all uppercase, even one letter, keeps editable raw composition with no lookup. Space, Tab, Enter, digits and punctuation commit it and pass the key once, without learning. Mixed case stays English-only. RC1 supersedes old `anmk` ranking: 𨳨 first, 明天 second. Shift alone toggles Chinese/English priority within the running engine. R6: left-click a page slot or prediction, not hover. R5.2 Deferred uses a space-only preedit (cursor 1). English punctuation stays attached; Chinese punctuation drops the pending space. Backspace cancels it. Movement, focus loss, shortcuts or Enter discard it when reported. No simulated deletions.
+
+`desktop/install.sh memory deferred` opts into the experimental separator for **all** apps, `desktop/install.sh memory verified` restores the default (use `install` instead of `memory` to disable history). The word is committed immediately; the trailing space is not in copied/sent text until materialized. A space-only preedit previews the separator. Space confirms it once; a second Space inserts another. When a right-hand space is known, leave it in place without advancing the cursor. Clients that do not signal cursor moves may leave a pending separator. No guarantee for Codex until retested. Use `:shift` in the CLI, `query my --english-first --explain --data data` for ranking evidence. `trusted_word.hi=true` is a Q1-C example; `english_bias=0..20` is experimental and defaults to 0.
+
+## F-pre-A / F-pre-B
+
+[ZhResources](src/zh_lexicon.rs) shares immutable surfaces, frequency, source and [Forms](src/policy.rs) evidence by reference. The [Cangjie provider](src/chinese.rs) keeps method-specific code → row indexes. `MethodFamily` is descriptive; only the provider determines legal codes.
+
+```ini
+boost.cangjie.anmk.明天=100
+hide.cangjie.wirm.国=true
+pin.english.functoin.function=1
+```
+
+Old `boost.code.text`, `hide.code.text` and `pin.code.text` still apply across providers. Insert a provider ID before the code to scope a rule. Filter inactive paths, derive variants, then apply hard bans and hides before scoring. A scoped hide removes only matching paths. Global and scoped boosts add once per matching path, never across duplicates. Merge by text using the best surviving path (stable ties). A scoped pin requires that winner; it cannot swap callback identity. Global and scoped pins share declaration order: first available valid placement wins, conflicts and out-of-range positions are ignored. No code-specific rules in recents or predictions.
+
+Opt-in history writes a separate `recent.tsv.v2` (plaintext, 0600 on Linux); legacy `recent.tsv` has unknown provenance, stays untouched and is not used for suggestions. No import or guessing. Unknown v2 formats disable memory without rewriting. Only explicit `clear` removes both files. `W` and `P` rows record selected text and each winning language/provider route, not codes. Multiple routes can coexist; deduplicate visible text after checking all segments. Public `zh:*` / `en:*` requires an active provider for that language. Learned composition bonuses match the exact provider and language. Private mode bypasses lookup and learning. Single-writer only; cross-application shared profiles are not implemented.

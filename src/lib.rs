@@ -53,7 +53,18 @@ impl Path {
         }
     }
 }
+/// 分類僅供描述，不能代替語言、書寫系統或方案身分。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MethodFamily {
+    Shape,
+    Phonetic,
+    Orthographic,
+    Other,
+}
 pub trait Provider {
+    fn family(&self) -> MethodFamily {
+        MethodFamily::Other
+    }
     fn initialize(&mut self) {}
     fn can_handle(&self, input: &str) -> bool;
     fn query(&mut self, input: &str) -> Vec<Path>;
@@ -81,10 +92,14 @@ impl Registry {
         }
     }
     pub fn raw(&mut self, input: &str) -> Vec<Path> {
+        self.routed(input, |_| true)
+    }
+    // 暫時不查某語言並非停用，不應重設尚有部分選字的來源。
+    fn routed(&mut self, input: &str, eligible: impl Fn(usize) -> bool) -> Vec<Path> {
         let mut out = vec![];
         let n = input.chars().count();
         for (slot, (enabled, p)) in self.0.iter_mut().enumerate() {
-            if *enabled && p.can_handle(input) {
+            if *enabled && eligible(slot) && p.can_handle(input) {
                 out.extend(
                     p.query(input)
                         .into_iter()
@@ -150,3 +165,9 @@ mod english;
 pub use english::*;
 mod session;
 pub use session::*;
+mod recent;
+
+mod spacing;
+pub use spacing::*;
+mod zh_lexicon;
+pub use zh_lexicon::*;

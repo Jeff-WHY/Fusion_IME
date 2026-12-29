@@ -46,8 +46,8 @@ fn a6_partial() {
     let mut s = session();
     for q in ["abmk", "anmk"] {
         type_in(&mut s, q);
-        assert_eq!(rank(&s, "明天"), 1);
-        assert_eq!(s.results().items[0].others.len(), 1);
+        s.focus_item(rank(&s, "明天") - 1);
+        assert_eq!(s.results().items[s.highlight()].others.len(), 1);
         if q == "anmk" {
             assert!(rank(&s, "𨳨") <= 5)
         }
@@ -124,7 +124,7 @@ fn b1_keys() {
             _ => assert!(e.pass),
         }
     }
-    for (q, t) in [("Hello", "Hello "), ("WORLD", "WORLD "), ("hel", "hello ")] {
+    for (q, t) in [("Hello", "Hello "), ("hel", "hello ")] {
         type_in(&mut s, q);
         assert_eq!(s.key(Tab).commit, t);
         assert!(s.key(Space).pass)
@@ -160,7 +160,10 @@ fn p1_p4_p6_p7() {
     set(&mut s, "boost.anmk.明天=400\npin.anmk.假=1");
     for (q, n) in [("anmk", 400), ("abmk", 0)] {
         s.replace(q);
-        assert_eq!(s.results().items[0].primary.adjustment, n);
+        assert_eq!(
+            s.results().items[rank(&s, "明天") - 1].primary.adjustment,
+            n
+        );
         assert!(!list(&s).contains(&"假"))
     }
     s.replace("a");
@@ -178,6 +181,7 @@ fn p1_p4_p6_p7() {
 #[test]
 fn p5_overlap() {
     let mut a = dictionary().query("a").remove(0);
+    a.provider_id = "mock"; // P5 測未受 RC1 保障的路徑。
     let mut b = English::parse("about 1").unwrap().query("a");
     assert!(b.is_empty());
     b = English::parse("about 1").unwrap().query("ab");
@@ -300,8 +304,21 @@ fn full_replay() {
         );
         assert_eq!(s.key(Enter).commit, q);
     }
+    s.replace("phqm");
+    assert_eq!(rank(&s, "性"), 1);
+    assert!(rank(&s, "心生") > 1);
+    s.replace("cangjie");
+    s.key(Tab);
+    assert_eq!((s.selected(), s.input()), ("金門", "gjie"));
+    s.key(Letter('x'));
+    s.key(Backspace);
+    assert_eq!(s.input(), "gjie");
+    s.key(Backspace);
+    assert_eq!(s.input(), "cangjie");
+    s.key(Backspace);
+    assert_eq!(s.input(), "cangji");
     let mut totals = [0; 4];
-    for l in include_str!("../research/b2.tsv").lines() {
+    for l in include_str!("../research/rc1.tsv").lines() {
         let mut fields = l.split('\t');
         let q = fields.next().unwrap();
         let t = fields.next().unwrap();
@@ -336,7 +353,7 @@ fn full_replay() {
     }
     for (words, expected) in [
         ("abmk gi", "明天去"),
-        ("anmk gi", "明天去"),
+        ("anmk gi", "𨳨去"),
         ("hello world", "hello world "),
         ("mlwkydhml firmware llhedm", "更新firmware 版本"),
         ("functoin", "function "),
@@ -403,7 +420,7 @@ fn long_codes_exclude_single_cangjie_chars() {
     .unwrap();
     let mut zh = Chinese::new(d, "明天\t100", "...").unwrap();
     assert!(zh.query("abcde").iter().any(|p| p.text == "字"));
-    for code in ["abcdef", "ABCDEFghi"] {
+    for code in ["abcdef", "abcdefghi"] {
         let paths = zh.query(code);
         assert!(
             paths
@@ -423,4 +440,66 @@ fn long_codes_exclude_single_cangjie_chars() {
         assert_eq!(v[0].text, t);
         assert_eq!(v[1].match_type, Match::Completion)
     }
+}
+#[test]
+fn full_code_collision() {
+    let d = Dictionary::parse("[DATA]\nqrst 甲\nqr 乙\nst 丙", "漢字\t倉頡碼\t標註", "").unwrap();
+    let mut s = Session::new(forms(), Config::default()).unwrap();
+    s.add(
+        "cangjie",
+        "zh",
+        Chinese::new(d, "乙丙\t999999999", "...").unwrap(),
+    );
+    s.replace("qrst");
+    assert_eq!(rank(&s, "甲"), 1);
+    assert_eq!(rank(&s, "乙丙"), 2);
+    set(&mut s, "pin.qrst.乙丙=1");
+    assert_eq!(rank(&s, "乙丙"), 1)
+}
+#[test]
+fn undo_levels() {
+    let mut s = session();
+    s.replace("abmkabmkgi");
+    s.key(Left);
+    s.focus_item(rank(&s, "明天") - 1);
+    let n = s.highlight();
+    let rev = s.revision();
+    for _ in 0..2 {
+        assert_eq!(
+            s.select(s.revision(), rank(&s, "明天") - 1),
+            Event::default()
+        )
+    }
+    for text in ["abmkgi", "abmkabmkgi"] {
+        assert_eq!(s.key(Backspace), Event::default());
+        assert_eq!(s.input(), text)
+    }
+    assert_eq!((s.cursor(), s.highlight()), (9, n));
+    assert_eq!(s.select(rev, n), Event::default());
+    s.key(Tab);
+    s.key(Esc);
+    assert!(s.selected().is_empty());
+    assert!(s.key(Backspace).pass)
+}
+#[test]
+fn routing() {
+    let mut s = session();
+    s.replace("ab");
+    let stale = s.results().items[0].primary.clone();
+    s.key(Left);
+    s.key(Letter('Z'));
+    assert!(s.results().items.is_empty());
+    assert!(s.accept(s.revision(), vec![stale]));
+    assert!(s.results().items.is_empty());
+    s.key(Backspace);
+    assert!(list(&s).contains(&"明"));
+    for q in ["Cangjie", "iPhone", "USB", "Zb", "bkZZf", "ZZZZZ", "Hello"] {
+        s.replace(q);
+        assert!(s.results().items.iter().all(|c| c.primary.language == "en"));
+        assert_eq!(s.key(Enter).commit, q)
+    }
+    set(&mut s, "provider.english=false");
+    s.replace("Ab");
+    assert!(list(&s).is_empty());
+    assert_eq!(s.key(Enter).commit, "Ab")
 }

@@ -1,74 +1,63 @@
 use super::*;
 use std::path::Path as Dir;
-pub const HK: &str = "rime-cantonese_jyut6ping3.words.dict.yaml";
-// 四字最多二十碼。較長組字只查可消耗的前綴，原始餘碼留在工作階段。
+use std::sync::Arc;
 type Key = [u8; 20];
 struct Word {
     key: Key,
-    text: [char; 4],
-    freq: u64,
-    hk: bool,
+    row: usize,
 }
 pub struct Chinese {
     dict: Dictionary,
     words: Vec<Word>,
+    lexicon: Arc<ZhLexicon>,
 }
 impl Chinese {
     pub fn load(dir: &Dir) -> Result<Self, String> {
-        let freq = checked(dir, FREQ)?;
-        let d = Dictionary::parse(&checked(dir, CJ3)?, &checked(dir, CJ5)?, &freq)?;
-        Self::new(d, &freq, &checked(dir, HK)?)
+        Self::load_with(dir, ZhLexicon::load(dir)?)
+    }
+    pub fn load_with(dir: &Dir, lexicon: Arc<ZhLexicon>) -> Result<Self, String> {
+        let d = Dictionary::parse(&checked(dir, CJ3)?, &checked(dir, CJ5)?, "")?;
+        Ok(Self::from_lexicon(d, lexicon))
     }
     pub fn new(dict: Dictionary, freq: &str, hk: &str) -> Result<Self, String> {
-        let mut words = Vec::new();
-        for (source, data) in [(false, freq), (true, hk)] {
-            let mut rows = data.lines().enumerate();
-            if source && rows.find(|(_, s)| *s == "...").is_none() {
-                return Err(format!("{HK}: 缺資料區"));
-            }
-            for (i, row) in rows {
-                if row.is_empty() || row.starts_with('#') {
-                    continue;
-                }
-                let bad = || format!("{}:{}", if source { HK } else { FREQ }, i + 1);
-                let (s, n) = row.split_once('\t').ok_or_else(bad)?;
-                if !(2..=4).contains(&s.chars().count()) {
-                    continue;
-                }
-                let mut text = ['\0'; 4];
-                for (t, c) in text.iter_mut().zip(s.chars()) {
-                    *t = c
-                }
-                let weight = if source {
-                    1
-                } else {
-                    n.parse().map_err(|_| bad())?
-                };
-                let mut keys = vec![([0; 20], 0)];
-                for c in s.chars() {
-                    let mut next = vec![];
-                    for (code, _) in dict.codes(c).filter(|(k, _)| !k.contains('z')) {
-                        for &(mut key, pos) in &keys {
-                            key[pos..pos + code.len()].copy_from_slice(code.as_bytes());
-                            next.push((key, pos + code.len()))
-                        }
-                    }
-                    keys = next;
-                    if keys.is_empty() {
-                        break;
-                    }
-                }
-                words.extend(keys.into_iter().map(|(key, _)| Word {
-                    key,
-                    text,
-                    freq: weight,
-                    hk: source,
-                }));
-            }
+        Ok(Self::from_lexicon(
+            dict,
+            Arc::new(ZhLexicon::parse(freq, hk)?),
+        ))
+    }
+    pub fn from_lexicon(mut dict: Dictionary, lexicon: Arc<ZhLexicon>) -> Self {
+        if dict.weights.is_empty() {
+            dict.weights = lexicon.singles.clone()
         }
-        words.sort_unstable_by_key(|w| (w.key, w.text, w.hk));
-        words.dedup_by_key(|w| (w.key, w.text, w.hk));
-        Ok(Self { dict, words })
+        let mut words = vec![];
+        for (row, t) in lexicon.terms().enumerate() {
+            let s = t.text;
+            if !(2..=4).contains(&s.chars().count()) {
+                continue;
+            }
+            let mut keys = vec![([0; 20], 0)];
+            for c in s.chars() {
+                let mut next = vec![];
+                for (code, _) in dict.codes(c).filter(|(k, _)| !k.contains('z')) {
+                    for &(mut key, pos) in &keys {
+                        key[pos..pos + code.len()].copy_from_slice(code.as_bytes());
+                        next.push((key, pos + code.len()))
+                    }
+                }
+                keys = next;
+                if keys.is_empty() {
+                    break;
+                }
+            }
+            words.extend(keys.into_iter().map(|(key, _)| Word { key, row }));
+        }
+        words.sort_unstable_by_key(|w| (w.key, w.row));
+        words.dedup_by_key(|w| (w.key, w.row));
+        Self {
+            dict,
+            words,
+            lexicon,
+        }
     }
     fn single_chars(&mut self, q: &str) -> Vec<Path> {
         let mut out = self.dict.query(q);
@@ -82,21 +71,22 @@ impl Chinese {
     fn lookup(&self, key: Key, len: usize, kind: Match, out: &mut Vec<Path>) {
         let start = self.words.partition_point(|w| w.key < key);
         for w in self.words[start..].iter().take_while(|w| w.key == key) {
-            let text = w.text.iter().take_while(|&&c| c != '\0').collect();
+            let term = self.lexicon.term(w.row);
+            let text = term.text.into();
             out.push(Path {
                 text,
                 provider_id: "cangjie",
                 language: "zh",
                 script: "Hani",
                 match_type: kind,
-                score: w.freq,
+                score: term.frequency,
                 consumed_length: len,
                 comment: String::new(),
                 code: String::from_utf8(key[..len].to_vec()).unwrap(),
                 evidence: vec![],
                 traditional_from: None,
                 simplified_from: None,
-                origin: Some(if w.hk { HK } else { FREQ }.into()),
+                origin: Some(term.source.into()),
                 calibrated: 0,
                 adjustment: 0,
                 source_slot: None,
@@ -106,8 +96,11 @@ impl Chinese {
     }
 }
 impl Provider for Chinese {
+    fn family(&self) -> MethodFamily {
+        MethodFamily::Shape
+    }
     fn can_handle(&self, s: &str) -> bool {
-        !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphabetic())
+        !s.is_empty() && s.bytes().all(|b| b.is_ascii_lowercase())
     }
     fn query(&mut self, s: &str) -> Vec<Path> {
         if !self.can_handle(s) {
@@ -143,5 +136,38 @@ impl Provider for Chinese {
             }
         }
         out
+    }
+}
+
+// 方案內的碰撞只看有效原碼；保留原頻率、覆寫和其他來源的獨立校準值。
+pub(crate) fn prefer_full_code(q: &str, paths: &mut [Path], notes: &mut Vec<String>) {
+    if q.len() > 5 || q.contains('z') {
+        return;
+    }
+    let full = |p: &Path| {
+        p.provider_id == "cangjie"
+            && p.consumed_length == q.len()
+            && p.code == q
+            && p.simplified_from.is_none()
+            && p.traditional_from.is_none()
+    };
+    let Some(floor) = paths
+        .iter()
+        .filter(|p| full(p) && p.match_type == Match::Literal && p.text.chars().count() == 1)
+        .map(|p| p.calibrated)
+        .min()
+    else {
+        return;
+    };
+    for p in paths
+        .iter_mut()
+        .filter(|p| full(p) && p.match_type == Match::Phrase && p.text.chars().count() == 2)
+    {
+        let old = p.calibrated;
+        p.calibrated = old.min(floor - 1);
+        notes.push(format!(
+            "倉頡整碼單字優先：{} 切分詞 {old} → {}",
+            p.text, p.calibrated
+        ))
     }
 }

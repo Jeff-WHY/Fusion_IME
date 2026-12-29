@@ -1,5 +1,5 @@
 use super::*;
-use std::path::Path as Dir;
+use std::{path::Path as Dir, rc::Rc};
 #[derive(Default, Debug, PartialEq)]
 pub struct Event {
     pub commit: String,
@@ -21,8 +21,37 @@ pub enum Key {
     Enter,
     Esc,
     Blur,
+    Recent,
+    Shift,
+}
+#[derive(Default)]
+struct Menu {
+    texts: Vec<String>,
+    records: Vec<recent::Record>,
+}
+impl Menu {
+    fn new(records: Vec<recent::Record>) -> Self {
+        Self {
+            texts: records.iter().map(|r| r.text.clone()).collect(),
+            records,
+        }
+    }
+    fn clear(&mut self) {
+        *self = Self::default()
+    }
+}
+struct Partial {
+    route: String,
+    raw: String,
+    consumed: usize,
+    selected_len: usize,
+    cursor: usize,
+    highlight: usize,
+    navigated: bool,
+    callback: Option<(usize, u64)>,
 }
 pub struct Session {
+    undo: Vec<Partial>,
     reg: Registry,
     names: Vec<(&'static str, &'static str)>,
     forms: Forms,
@@ -32,14 +61,20 @@ pub struct Session {
     selected: String,
     cursor: usize,
     highlight: usize,
+    navigated: bool,
     revision: u64,
-    results: Results,
-    predictions: Vec<String>,
+    results: Rc<Results>,
+    wildcard_pages: Vec<(&'static str, Rc<Results>)>,
+    predictions: Menu,
+    private: bool,
+    memory: recent::Recent,
+    panel: Option<(Menu, usize)>,
 }
 impl Session {
     pub fn new(forms: Forms, cfg: Config) -> Result<Self, String> {
         forms.validate(&cfg)?;
         Ok(Self {
+            undo: vec![],
             reg: Registry::default(),
             names: vec![],
             forms,
@@ -49,17 +84,21 @@ impl Session {
             selected: String::new(),
             cursor: 0,
             highlight: 0,
+            navigated: false,
             revision: 0,
-            results: Results::default(),
-            predictions: vec![],
+            results: Rc::default(),
+            wildcard_pages: vec![],
+            predictions: Menu::default(),
+            private: false,
+            memory: recent::Recent::default(),
+            panel: None,
         })
     }
     pub fn load(d: &Dir, cfg: Config) -> Result<Self, String> {
-        let mut s = Self::new(
-            Forms::load(d, cfg.reverse || cfg.settings.ban || d.join(ST).exists())?,
-            cfg,
-        )?;
-        s.add("cangjie", "zh", Chinese::load(d)?);
+        let resources =
+            ZhResources::load(d, cfg.reverse || cfg.settings.ban || d.join(ST).exists())?;
+        let mut s = Self::new(resources.forms, cfg)?;
+        s.add("cangjie", "zh", Chinese::load_with(d, resources.lexicon)?);
         if d.join(EN).exists() {
             s.add("english", "en", English::load(d)?)
         } else {
@@ -67,7 +106,20 @@ impl Session {
         };
         Ok(s)
     }
+    // 只快取無歷史、固定來源下的公開查詢，不快取使用者輸入。
+    pub fn load_desktop(d: &Dir, cfg: Config) -> Result<Self, String> {
+        let mut session = Self::load(d, cfg)?;
+        for code in ["zzz", "zzzz", "zzzzz"] {
+            session.replace(code);
+            session
+                .wildcard_pages
+                .push((code, Rc::clone(&session.results)));
+        }
+        session.clear();
+        Ok(session)
+    }
     pub fn add(&mut self, id: &'static str, lang: &'static str, p: impl Provider + 'static) {
+        self.wildcard_pages.clear();
         self.names.push((id, lang));
         self.reg.register(p);
         self.refresh()
@@ -78,6 +130,9 @@ impl Session {
     pub fn configure(&mut self, c: Config) -> Result<(), String> {
         self.forms.validate(&c)?;
         self.reg.reset();
+        self.wildcard_pages.clear();
+        self.panel = None;
+        self.memory.boundary();
         self.cfg = c;
         self.manual = None;
         self.predictions.clear();
@@ -89,6 +144,9 @@ impl Session {
         Ok(())
     }
     pub fn trigger(&mut self, id: Option<String>) {
+        self.panel = None;
+        self.predictions.clear();
+        self.memory.boundary();
         self.manual = id;
         self.refresh()
     }
@@ -106,6 +164,7 @@ impl Session {
     }
     pub fn focus_item(&mut self, index: usize) {
         if index < self.results.items.len() {
+            self.navigated = true;
             self.highlight = index
         }
     }
@@ -124,7 +183,9 @@ impl Session {
             .any(|&(id, lang)| self.cfg.triggered(id, lang, self.manual.as_deref()))
     }
     fn clear(&mut self) {
+        self.panel = None;
         self.input.clear();
+        self.undo.clear();
         self.selected.clear();
         self.cursor = 0;
         self.manual = None;
@@ -134,35 +195,82 @@ impl Session {
     }
     pub fn replace(&mut self, s: &str) {
         self.reg.reset();
+        self.panel = None;
         self.input.clear();
+        self.undo.clear();
         self.selected.clear();
         self.predictions.clear();
-        if self.active() && s.bytes().all(|b| b.is_ascii_alphabetic()) {
+        if !self.private && self.active() && s.bytes().all(|b| b.is_ascii_alphabetic()) {
+            self.memory.prepare();
             self.input.push_str(s)
         }
         self.cursor = self.input.len();
         self.refresh()
     }
+    fn capitals(&self) -> bool {
+        !self.input.is_empty() && self.input.bytes().all(|b| b.is_ascii_uppercase())
+    }
+    pub fn click_key(&mut self, revision: u64, slot: usize) -> Option<Key> {
+        if self.revision != revision || slot >= 5 {
+            return None;
+        }
+        let key = if let Some((v, i)) = self.overlay() {
+            let n = i / 5 * 5 + slot;
+            if n >= v.len() {
+                return None;
+            }
+            if let Some((_, pos)) = &mut self.panel {
+                *pos = n;
+                Key::Enter
+            } else {
+                Key::Alt(slot + 1)
+            }
+        } else {
+            if self.highlight / 5 * 5 + slot >= self.results.items.len() {
+                return None;
+            }
+            Key::Number(slot + 1)
+        };
+        Some(key)
+    }
+    fn english_only(&self) -> bool {
+        self.input.bytes().any(|x| x.is_ascii_uppercase())
+    }
     fn refresh(&mut self) {
         self.revision += 1;
         self.highlight = 0;
-        self.results = Results::default();
+        self.navigated = false;
+        self.results = Rc::default();
+        if self.capitals() {
+            return;
+        }
+        if self.manual.is_none()
+            && let Some((_, cached)) = self
+                .wildcard_pages
+                .iter()
+                .find(|(code, _)| *code == self.input)
+        {
+            self.results = Rc::clone(cached);
+            return;
+        }
         if self.input.is_empty() {
             return;
         }
-        for (slot, &(id, lang)) in self.names.iter().enumerate() {
-            self.reg
-                .enable(slot, self.cfg.triggered(id, lang, self.manual.as_deref()))
-        }
-        let raw = self.reg.raw(&self.input);
+        let english_only = self.english_only();
+        let raw = self.reg.routed(&self.input, |slot| {
+            let (id, lang) = self.names[slot];
+            (!english_only || lang == "en") && self.cfg.triggered(id, lang, self.manual.as_deref())
+        });
         self.accept(self.revision, raw);
     }
     pub fn accept(&mut self, revision: u64, mut paths: Vec<Path>) -> bool {
-        if revision != self.revision || self.input.is_empty() {
+        if revision != self.revision || self.input.is_empty() || self.capitals() {
             return false;
         }
+        let english_only = self.english_only();
         paths.retain(|p| {
-            (1..=self.input.len()).contains(&p.consumed_length)
+            (!english_only || p.language == "en")
+                && (1..=self.input.len()).contains(&p.consumed_length)
                 && self
                     .cfg
                     .triggered(p.provider_id, p.language, self.manual.as_deref())
@@ -174,9 +282,11 @@ impl Session {
         });
         self.results = self
             .forms
-            .apply(&self.input, paths, &self.cfg)
-            .expect("設定已驗證");
+            .apply_recent(&self.input, paths, &self.cfg, &self.memory)
+            .expect("設定已驗證")
+            .into();
         self.highlight = 0;
+        self.navigated = false;
         self.revision += 1;
         true
     }
@@ -192,21 +302,45 @@ impl Session {
         if !self.forms.allowed(&text, &self.cfg) {
             return Event::default();
         }
-        if let (Some(i), Some(id)) = (p.source_slot, p.callback_id) {
-            self.reg.0[i].1.on_select(id)
-        }
-        self.input.drain(..p.consumed_length);
-        if self.input.is_empty() {
+        let route = format!("{}:{}", p.language, p.provider_id);
+        let callback = p.source_slot.zip(p.callback_id);
+        if p.consumed_length == self.input.len() {
+            for (i, id) in self.undo.iter().filter_map(|u| u.callback).chain(callback) {
+                self.reg.0[i].1.on_select(id)
+            }
+            let route = self
+                .undo
+                .iter()
+                .map(|u| u.route.as_str())
+                .chain([route.as_str()])
+                .collect::<Vec<_>>()
+                .join(",");
+            let record = recent::Record {
+                text: text.clone(),
+                route,
+            };
             if p.language == "en" {
                 text.push(' ')
             }
             self.clear();
+            self.learn(record);
             Event {
                 commit: text,
                 learn: true,
                 pass: false,
             }
         } else {
+            self.undo.push(Partial {
+                route,
+                raw: self.input.clone(),
+                consumed: p.consumed_length,
+                selected_len: self.selected.len(),
+                cursor: self.cursor,
+                highlight: self.highlight,
+                navigated: self.navigated,
+                callback,
+            });
+            self.input.drain(..p.consumed_length);
             self.selected = text;
             self.cursor = self.input.len();
             self.refresh();
@@ -214,6 +348,9 @@ impl Session {
         }
     }
     fn raw(&mut self, pass: bool) -> Event {
+        for (i, id) in self.undo.iter().filter_map(|u| u.callback) {
+            self.reg.0[i].1.on_select(id)
+        }
         let commit = format!("{}{}", self.selected, self.input);
         self.clear();
         Event {
@@ -224,22 +361,152 @@ impl Session {
     }
     // 只供離線重播的假前端注入，沒有預測模型。
     pub fn mock_predictions(&mut self, words: &[&str]) {
-        if self.input.is_empty() && self.active() {
-            self.predictions = words
+        if !self.private && self.input.is_empty() && self.active() {
+            self.predictions.clear();
+            self.predictions.texts = words
                 .iter()
                 .filter(|s| self.forms.allowed(s, &self.cfg))
                 .map(|s| s.to_string())
                 .collect()
         }
     }
+    pub fn disable_recent(&mut self) {
+        self.memory = recent::Recent::default();
+        self.panel = None;
+        self.predictions.clear();
+        self.refresh()
+    }
+    pub fn enable_recent(&mut self, path: std::path::PathBuf, essay: &str) {
+        self.clear();
+        self.memory = recent::Recent::new(path, essay)
+    }
+    pub fn overlay(&self) -> Option<(&[String], usize)> {
+        if let Some((v, i)) = &self.panel {
+            Some((&v.texts, *i))
+        } else if !self.predictions.texts.is_empty() {
+            Some((&self.predictions.texts, 0))
+        } else {
+            None
+        }
+    }
+    fn learn(&mut self, record: recent::Record) {
+        if !self.private && self.memory.path.is_some() {
+            let text = record.text.clone();
+            self.memory.confirm(record);
+            self.predictions =
+                Menu::new(
+                    self.memory
+                        .predictions(&text, &self.cfg, &self.forms, &self.names),
+                );
+        }
+    }
+    pub fn set_private(&mut self, on: bool) {
+        self.private = on;
+        self.memory.boundary();
+        self.clear()
+    }
     pub fn key(&mut self, k: Key) -> Event {
+        if self.private {
+            return Event {
+                pass: true,
+                ..Event::default()
+            };
+        }
+        use Key::*;
+        if matches!(k, Up | Down | Left | Right | Recent | Esc) {
+            self.revision += 1
+        }
+        if k == Shift {
+            let target = self
+                .navigated
+                .then(|| self.results.items[self.highlight].primary.text.clone());
+            self.cfg.english_first = !self.cfg.english_first;
+            self.refresh();
+            if let Some(t) = target
+                && let Some(i) = self.results.items.iter().position(|c| c.primary.text == t)
+            {
+                self.focus_item(i)
+            }
+            return Event::default();
+        }
+        if self.capitals() && matches!(k, Space | Tab | Enter | Number(_)) {
+            self.memory.boundary();
+            return self.raw(true);
+        }
+        if self.memory.path.is_none() {
+            return self.key_inner(k);
+        }
+        if k == Blur {
+            self.memory.boundary();
+            return self.key_inner(k);
+        }
+        if matches!(k, Letter(_) | Recent) {
+            self.memory.prepare()
+        }
+        if k == Recent && self.input.is_empty() {
+            let words = self.memory.panel(&self.cfg, &self.forms, &self.names);
+            if !words.is_empty() {
+                self.panel = Some((Menu::new(words), 0));
+                return Event::default();
+            }
+        }
+        let mut choice = None;
+        if let Some((words, i)) = &mut self.panel {
+            let last = words.records.len() - 1;
+            match k {
+                Up => *i = i.saturating_sub(1),
+                Down => *i = (*i + 1).min(last),
+                Left => *i = i.saturating_sub(5),
+                Right => *i = (*i + 5).min(last),
+                Enter => choice = Some(words.records[*i].clone()),
+                Esc => self.panel = None,
+                _ => {
+                    self.panel = None;
+                    return self.key(k);
+                }
+            }
+            if choice.is_none() {
+                return Event::default();
+            }
+        } else if self.input.is_empty() {
+            let idx = match k {
+                Tab => Some(0),
+                Alt(n @ 1..=5) => Some(n - 1),
+                _ => None,
+            };
+            choice = idx.and_then(|i| self.predictions.records.get(i).cloned())
+        }
+        let event = if let Some(record) = choice {
+            self.clear();
+            if !record.visible(&self.cfg, &self.forms, &self.names) {
+                return Event::default();
+            }
+            let mut w = record.text.clone();
+            if record.english() {
+                w.push(' ')
+            }
+            self.learn(record);
+            Event {
+                commit: w,
+                pass: false,
+                learn: true,
+            }
+        } else {
+            self.key_inner(k)
+        };
+        if !event.learn && (event.pass || matches!(k, Enter | Esc)) {
+            self.memory.boundary()
+        }
+        event
+    }
+    fn key_inner(&mut self, k: Key) -> Event {
         use Key::*;
         let pass = Event {
             pass: true,
             ..Event::default()
         };
         if matches!(k, Esc | Blur) {
-            let idle = self.input.is_empty() && self.predictions.is_empty();
+            let idle = self.input.is_empty() && self.predictions.texts.is_empty();
             self.clear();
             return Event {
                 pass: idle,
@@ -253,7 +520,7 @@ impl Session {
                 _ => 0,
             };
             if n > 0
-                && let Some(w) = self.predictions.get(n - 1)
+                && let Some(w) = self.predictions.texts.get(n - 1)
             {
                 let commit = w.clone();
                 self.clear();
@@ -274,6 +541,20 @@ impl Session {
                 self.cursor += 1;
                 self.refresh()
             }
+            Backspace
+                if self
+                    .undo
+                    .last()
+                    .is_some_and(|u| u.raw[u.consumed..] == self.input) =>
+            {
+                let u = self.undo.pop().unwrap();
+                self.input = u.raw;
+                self.selected.truncate(u.selected_len);
+                self.cursor = u.cursor;
+                self.refresh();
+                self.focus_item(u.highlight);
+                self.navigated = u.navigated;
+            }
             Backspace if self.cursor > 0 => {
                 self.cursor -= 1;
                 self.input.remove(self.cursor);
@@ -286,13 +567,12 @@ impl Session {
                     self.refresh()
                 }
             }
+            Backspace => {} // 組字首位不能退到應用程式內刪字。
             Left => self.cursor = self.cursor.saturating_sub(1),
             Right => self.cursor = (self.cursor + 1).min(self.input.len()),
-            Up => self.highlight = self.highlight.saturating_sub(1),
-            Down => {
-                self.highlight =
-                    (self.highlight + 1).min(self.results.items.len().saturating_sub(1))
-            }
+            Up => self.focus_item(self.highlight.saturating_sub(1)),
+            Down => self
+                .focus_item((self.highlight + 1).min(self.results.items.len().saturating_sub(1))),
             Enter => return self.raw(false),
             Tab | Space | Number(1..=5) => {
                 let i = if let Number(n) = k {
