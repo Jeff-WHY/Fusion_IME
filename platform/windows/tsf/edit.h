@@ -2,6 +2,7 @@
 #include "ids.h"
 #include "client.h"
 #include "keys.h"
+#include <textstor.h>
 #include <inputscope.h>
 #include <wrl/client.h>
 #include <functional>
@@ -87,7 +88,14 @@ struct Document {
     ~Document() { hide(); }
     void show(const std::wstring& label,RECT rect) {
         hide();
-        if (label.empty() || rect.bottom<=rect.top) return;
+        if (label.empty()) return;
+        if (rect.bottom<=rect.top) {
+            GUITHREADINFO ui{sizeof ui};
+            if (!GetGUIThreadInfo(GetCurrentThreadId(),&ui) || !ui.hwndCaret || ui.hwndFocus!=GetFocus()) return;
+            POINT point{ui.rcCaret.left,ui.rcCaret.bottom};
+            if (!ClientToScreen(ui.hwndCaret,&point)) return;
+            rect.left=point.x; rect.bottom=point.y;
+        }
         popup = CreateWindowExW(WS_EX_NOACTIVATE|WS_EX_TOOLWINDOW|WS_EX_TOPMOST,L"STATIC",label.c_str(),
             WS_POPUP|WS_BORDER|SS_LEFTNOWORDWRAP|SS_NOPREFIX,rect.left,rect.bottom,440,28,
             GetFocus(),nullptr,GetModuleHandleW(nullptr),nullptr);

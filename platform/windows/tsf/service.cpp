@@ -2,6 +2,7 @@
 #include "ids.h"
 #include <atomic>
 #include <new>
+#include <cctype>
 
 namespace {
 std::atomic<long> objects{0}, locks{0};
@@ -46,6 +47,10 @@ class Service final : public Object<Service, ITfTextInputProcessor>, public ITfK
     }
     bool focused(ITfContext* ctx) const {
         if (!manager || !ctx || invalidated || changing) return false;
+        ComPtr<ITfThreadMgrEx> ex;
+        DWORD flags = 0;
+        if (manager.As(&ex)!=S_OK || ex->GetActiveFlags(&flags)!=S_OK ||
+            (flags & (TF_TMF_UIELEMENTENABLEDONLY | TF_TMF_SECUREMODE))) return false;
         ComPtr<ITfDocumentMgr> focus;
         ComPtr<ITfContext> top;
         BOOL active = FALSE;
@@ -58,6 +63,11 @@ class Service final : public Object<Service, ITfTextInputProcessor>, public ITfK
         bool modified = (GetKeyState(VK_CAPITAL)&1)!=0;
         for (int k : {VK_CONTROL,VK_MENU,VK_SHIFT,VK_LWIN,VK_RWIN}) modified |= GetKeyState(k)<0;
         if (vk>255 || (vk>='A' && vk<='Z' && MapVirtualKeyW(UINT(vk),MAPVK_VK_TO_CHAR)!=vk)) return {};
+        if (doc.composition && !modified && (vk=='0' || (vk>='6' && vk<='9'))) return std::string(1,char(vk));
+        if (doc.composition && !modified && vk>=VK_OEM_1 && vk<=VK_OEM_8) {
+            UINT symbol=MapVirtualKeyW(UINT(vk),MAPVK_VK_TO_CHAR);
+            if (symbol>=33 && symbol<127 && std::ispunct(int(symbol))) return std::string(1,char(symbol));
+        }
         return ::keys::token(UINT(vk),bool(doc.composition),modified,(flags&(1L<<30))!=0);
     }
     bool handle(ITfContext* ctx,const std::string& token,BOOL* eaten) {
@@ -73,7 +83,8 @@ class Service final : public Object<Service, ITfTextInputProcessor>, public ITfK
         }) || !valid()) return false;
         if (!channel.connected() && (doc.composition || !channel.begin(until))) return false;
         ipc::Page page;
-        if (!valid() || !channel.key(token,page,until) || !valid() || page.pass) return false;
+        if (!valid() || !channel.key(token,page,until) || !valid()) return false;
+        if (page.pass && (!doc.composition || page.commit.empty() || !page.preedit.empty())) return false;
         RECT rect{};
         bool applied = SyncEdit::run(ctx,client,TF_ES_READWRITE,[&](TfEditCookie ec) -> HRESULT {
             ComPtr<ITfRange> selection,range;
@@ -93,12 +104,21 @@ class Service final : public Object<Service, ITfTextInputProcessor>, public ITfK
             const auto& text = page.preedit.empty() ? page.commit : page.preedit;
             if (!valid() || !attempt.claim(doc.epoch,true,Clock::now()<until)) return E_FAIL;
             *eaten = TRUE;
-            if (range->SetText(ec,0,text.data(),LONG(text.size()))!=S_OK || !valid()) return E_FAIL;
+            HRESULT written=range->SetText(ec,0,text.data(),LONG(text.size()));
+            if (written!=S_OK) {
+                if (written==TF_E_NOLOCK || written==TS_E_READONLY) *eaten=FALSE;
+                return E_FAIL;
+            }
+            if (!valid()) return E_FAIL;
             doc.previous = text;
             if (range->Collapse(ec,TF_ANCHOR_END)!=S_OK) return E_FAIL;
             TF_SELECTION next{range.Get(),{TF_AE_NONE,FALSE}};
             if (!valid() || ctx->SetSelection(ec,1,&next)!=S_OK || !valid()) return E_FAIL;
-            if (page.preedit.empty()) return doc.end(ec);
+            if (page.preedit.empty()) {
+                HRESULT hr=doc.end(ec);
+                if (hr==S_OK && page.pass && !invalidated) *eaten=FALSE;
+                return hr;
+            }
             ComPtr<ITfContextView> view;
             BOOL clipped = FALSE;
             if (ctx->GetActiveView(&view)==S_OK && view && view->GetTextExt(ec,range.Get(),&rect,&clipped)!=S_OK) rect = {};

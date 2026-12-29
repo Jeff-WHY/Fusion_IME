@@ -28,3 +28,14 @@ jobs:
           set RUSTUP_TOOLCHAIN=1.100.0
           cargo test --locked || exit /b 1
           call tests\pipe.cmd || exit /b 1
+      - name: Verify engineering payload from a clean extraction (no registration)
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: ./packaging/package.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Fusion-IME-Windows-x64-TSF-ENGINEERING-UNVALIDATED
+          path: platform/windows/target/engineering/
+          if-no-files-found: error
+          retention-days: 7

@@ -1,4 +1,4 @@
-#[cfg(feature = "tsf-pipe")]
+#[cfg(any(test, feature = "tsf-pipe"))]
 mod pipe;
 #[path = "../../protocol/wire.rs"]
 mod wire;

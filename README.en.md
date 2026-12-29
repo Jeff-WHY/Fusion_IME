@@ -2,9 +2,9 @@
 
 [繁體中文](README.md) · **English**
 
-**Try B2.1: [English testing guide](TESTING.en.md) · [繁中測試指南](TESTING.md)**
+**Windows x64 TSF: [Engineering acceptance guide](platform/windows/USER_GUIDE.en.md) · [繁體中文](platform/windows/USER_GUIDE.md)**
 
-**Windows x64, no Rust required:** sign in to GitHub, open the [latest successful B2.1 run](https://github.com/Jeff-WHY/keyboard_Engine/actions/workflows/portable.yml?query=branch%3Acodex%2Ftesting-b2), and download `keyboard-Windows-x64` under **Artifacts**. Extract everything to a writable folder and double-click `Start.cmd`. It verifies/downloads seven public files (~16 MB); later `keyboard.exe` runs offline. No system keyboard or TSF installation. Linux users can download `keyboard-Linux-x64` or build below.
+Physical typing and rollback are unverified. Do not install on a daily machine. See [registration-free developer checks](platform/windows/README.en.md). For Linux, see Ubuntu below.
 
 The goal is to type Chinese and English without switching modes. Cangjie 3 and 5 share a candidate bar with English. Use lowercase `z` for a forgotten root. This is a target design, not an installed keyboard. The Python probe only validates pinned data.
 

@@ -1,5 +1,6 @@
 #pragma once
 #include <windows.h>
+#include <initguid.h>
 #include <msctf.h>
 
 static_assert(sizeof(void*) == 8, "x64 only");

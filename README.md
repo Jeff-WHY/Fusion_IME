@@ -2,9 +2,9 @@
 
 **繁體中文** · [Full English README](README.en.md)
 
-**試用 B2.1：[繁中測試指南](TESTING.md) · [English testing guide](TESTING.en.md)**
+**Windows x64 TSF：[工程驗收指南](platform/windows/USER_GUIDE.md) · [English](platform/windows/USER_GUIDE.en.md)**
 
-**Windows x64 免裝 Rust：**登入 GitHub，在 [B2.1 建置列表](https://github.com/Jeff-WHY/keyboard_Engine/actions/workflows/portable.yml?query=branch%3Acodex%2Ftesting-b2) 打開最近一次成功的執行紀錄，從 **Artifacts** 下載 `keyboard-Windows-x64`。完整解壓到可寫入的資料夾，雙擊 `Start.cmd` 核對及下載七份公用字庫（約 16 MB），之後可直接雙擊 `keyboard.exe` 離線使用。不安裝系統輸入法或 TSF。Linux 也可下載 `keyboard-Linux-x64` 或按下方建置。
+系統輸入法尚未通過實體按鍵與回復驗收，請勿安裝到日常電腦。開發者見[免註冊測試](platform/windows/README.md)。Linux 使用者請看下方 Ubuntu 說明。
 
 目標是在同一候選列混打倉頡三代、五代和英文，不用切換語言。忘記字根時，用小寫 `z` 代替一個未知字根，例如 `zb` 查「明」。
 
