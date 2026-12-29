@@ -259,10 +259,10 @@ public:
 };
 }
 
-extern "C" __declspec(dllexport) HRESULT STDAPICALLTYPE DllCanUnloadNow() {
+STDAPI DllCanUnloadNow() {
     return !objects.load() && !locks.load() ? S_OK : S_FALSE;
 }
-extern "C" __declspec(dllexport) HRESULT STDAPICALLTYPE DllGetClassObject(REFCLSID id, REFIID iid, void** out) {
+STDAPI DllGetClassObject(REFCLSID id, REFIID iid, void** out) {
     if (!out) return E_POINTER;
     *out = nullptr;
     if (id != service_id) return CLASS_E_CLASSNOTAVAILABLE;
