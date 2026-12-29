@@ -1,0 +1,30 @@
+name: Windows TSF x64 registration-free checks
+on:
+  push:
+    branches: [codex/windows-tsf]
+    paths: ['platform/windows/**', '.github/workflows/tsf-native.yml', 'src/**', 'Cargo.*']
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: cmd
+        working-directory: platform/windows
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build and directly load the DLL without registration
+        run: |
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\Common7\Tools\VsDevCmd.bat" -arch=x64 || exit /b 1
+          call tests\native.cmd || exit /b 1
+      - name: Native engine and isolated named pipe
+        run: |
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\Common7\Tools\VsDevCmd.bat" -arch=x64 || exit /b 1
+          rustup toolchain install 1.100.0 --profile minimal --no-self-update || exit /b 1
+          set RUSTUP_TOOLCHAIN=1.100.0
+          cargo test --locked || exit /b 1
+          call tests\pipe.cmd || exit /b 1
