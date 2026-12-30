@@ -10,6 +10,8 @@ inline std::string token(unsigned vk, bool active, bool modified, bool repeated)
     if (vk >= 'A' && vk <= 'Z') return std::string(1,char(vk-'A'+'a'));
     if (!active) return {};
     if (vk == 8) return "Backspace";
+    if (vk == 37) return "Left";
+    if (vk == 39) return "Right";
     if (vk == 38) return "Up";
     if (vk == 40) return "Down";
     if (repeated) return {};
@@ -32,6 +34,20 @@ struct Attempt {
         if (started || current!=epoch || !sameSelection || !inTime) return false;
         started = true;
         return true;
+    }
+};
+}
+
+namespace keys {
+struct ShiftTap {
+    unsigned pending = 0;
+    void cancel() { pending=0; }
+    void down(unsigned side, bool repeated, bool chord) {
+        pending = (!pending && side && !repeated && !chord) ? side : 0;
+    }
+    bool release(unsigned side, bool chord) {
+        bool tap = side && pending==side && !chord;
+        cancel(); return tap;
     }
 };
 }

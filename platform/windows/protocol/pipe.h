@@ -49,9 +49,9 @@ struct Identity {
     }
     std::wstring name() const {
 #ifdef FUSION_PIPE_TEST
-        return L"\\\\.\\pipe\\Fusion.CI.v1." + logon;
+        return L"\\\\.\\pipe\\Fusion.Alpha.CI.v2." + logon;
 #else
-        return L"\\\\.\\pipe\\Fusion.TSF.v1." + logon;
+        return L"\\\\.\\pipe\\Fusion.Alpha.TSF.v2." + logon;
 #endif
     }
 };

@@ -7,6 +7,7 @@ namespace ipc {
 struct Page {
     std::wstring preedit, commit, label;
     bool pass = false;
+    LONG cursor = 0;
 };
 inline bool number(std::string_view s, uint64_t& result) {
     if (s.empty() || (s.size()>1 && s[0]=='0')) return false;
@@ -82,6 +83,9 @@ public:
         std::string reply;
         if (!exchange("Key\t"+id+"\t"+token,reply,until) || reply.rfind("Frame\t"+id+"\t",0)!=0) return false;
         auto f = fields(reply);
+        if (f.empty() || (f.back()!="EN" && f.back()!="ZH")) return false;
+        bool english = f.back()=="EN";
+        f.pop_back();
         uint64_t cursor, total, start, active;
         if (f.size()<16 || f.size()>26 || f.size()%2 || (f[7]!="handled" && f[7]!="pass") ||
             f[13]!=f[5] || f[14]!=f[5] || !number(f[9],cursor) || !number(f[10],total) ||
@@ -89,8 +93,11 @@ public:
             (total ? active>=total || active/5!=start/5 : active!=0) ||
             (f.size()-16)/2!=std::min<uint64_t>(5,total-start)) return false;
         Page next;
-        if (!wide(f[8],next.preedit) || !wide(f[15],next.commit) || cursor!=next.preedit.size() ||
+        if (!wide(f[8],next.preedit) || !wide(f[15],next.commit) || cursor>next.preedit.size() ||
             (!next.commit.empty() && !next.preedit.empty())) return false;
+        if (cursor<next.preedit.size() && IS_LOW_SURROGATE(next.preedit[size_t(cursor)])) return false;
+        next.cursor = LONG(cursor);
+        next.label = english ? L"EN" : L"\u4e2d";
         next.pass = f[7]=="pass";
         for (size_t i=16;i<f.size();i+=2) {
             std::wstring text;

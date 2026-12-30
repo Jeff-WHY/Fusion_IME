@@ -129,6 +129,7 @@ impl Engine {
         for (i,c) in s.results().items.iter().skip(start).take(5).enumerate() {
             out.push_str(&format!("\t{}\t{}",i+1,c.primary.text));
         }
+        out.push_str(if s.config().english_first { "\tEN" } else { "\tZH" });
         Some(out)
     }
 }

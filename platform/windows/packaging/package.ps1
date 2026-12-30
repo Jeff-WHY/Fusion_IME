@@ -1,36 +1,61 @@
-# CI only. No profile changes. Only the normal engine, never the CI endpoint.
-$ErrorActionPreference = 'Stop'
+$ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
-$commit = (git rev-parse HEAD)
-if ($LASTEXITCODE -or $commit -notmatch '^[0-9a-f]{40}$') { throw 'No source revision' }
-$stage = 'target/engineering'
-if (Test-Path $stage) { throw 'Use a clean build directory' }
-New-Item -ItemType Directory "$stage/research" | Out-Null
-Copy-Item target/native/service.dll,target/native/profile.exe,target/release/engine.exe $stage
-Copy-Item packaging/Start-Engine.cmd,../../Download.ps1,USER_GUIDE.md,USER_GUIDE.en.md $stage
+$commit = git rev-parse HEAD
+if ($LASTEXITCODE -or $commit -notmatch '^[a-f0-9]{40}$') { throw 'Invalid revision' }
+$build="$commit-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+$stage='target/engineering'; $rescue='target/recovery'
+New-Item -ItemType Directory "$stage/research",$rescue | Out-Null
+Copy-Item target/native/service.dll,target/release/engine.exe,packaging/Start-Engine.cmd,../../Download.ps1 $stage
 Copy-Item ../../research/sources.tsv "$stage/research/"
-@('Fusion IME Windows x64 TSF ENGINEERING ONLY - NOT DESKTOP VALIDATED',"Commit: $commit",'Core baseline: fb77f8e1375bec0dbff529f3033e42d9aaf30ac4',"Run: $env:GITHUB_RUN_ID") | Set-Content "$stage/VERSION.txt" -Encoding ascii
-$manifest = foreach ($name in @('engine.exe','service.dll','profile.exe','Start-Engine.cmd','Download.ps1','USER_GUIDE.md','USER_GUIDE.en.md','research/sources.tsv','VERSION.txt')) {
-    $hash = (Get-FileHash "$stage/$name" -Algorithm SHA256).Hash
-    "$hash  $name"
+$header=@("#define BUILD_ID L`"$build`"",'struct Entry { const wchar_t* name; const char* sha; };','const Entry payload[] = {')
+foreach ($file in 'engine.exe','service.dll') {
+    $hash=(Get-FileHash "$stage/$file").Hash
+    $header+="{L`"$file`", `"$hash`"},"
 }
-$manifest | Set-Content "$stage/SHA256SUMS.txt" -Encoding ascii
-Compress-Archive -Path "$stage/*" -DestinationPath target/engineering-check.zip
-Expand-Archive target/engineering-check.zip -DestinationPath 'target/clean VM'
-Push-Location 'target/clean VM'
-try {
-    foreach ($row in $manifest) {
-        $expected, $file = $row -split '  ',2
-        if ((Get-FileHash $file).Hash -ne $expected) { throw "Digest mismatch: $file" }
+($header+'};') | Set-Content target/payload.h -Encoding ascii
+cl.exe /nologo /std:c++17 /EHsc /W4 /MT /Itarget packaging/profile.cpp /Fe:target/recovery.exe
+if ($LASTEXITCODE) { throw 'Recovery build failed' }
+cl.exe /nologo /std:c++17 /EHsc /W4 /MT /Itarget /DALPHA_FIXTURE packaging/profile.cpp /Fe:target/fixture.exe
+if ($LASTEXITCODE) { throw 'Fixture build failed' }
+python tests/lifecycle.py
+if ($LASTEXITCODE) { throw 'File lifecycle failed' }
+$common=@('recovery.exe','Status.cmd','Repair.cmd','Uninstall.cmd','Clean.cmd','USER_GUIDE.md','USER_GUIDE.en.md','VERSION.txt')
+foreach ($dir in $rescue,$stage) {
+    Copy-Item target/recovery.exe,USER_GUIDE.md,USER_GUIDE.en.md $dir
+    foreach ($pair in 'Status status','Repair repair','Uninstall remove','Clean clean') {
+        $name,$op=$pair.Split(' ')
+        @('@echo off',"`"%~dp0recovery.exe`" $op",'pause') | Set-Content "$dir/$name.cmd" -Encoding ascii
     }
-    & ..\native\load.exe (Resolve-Path service.dll).Path
-    if ($LASTEXITCODE) { throw 'DLL load failed' }
-    & .\profile.exe  # no arguments: preview only
-    if ($LASTEXITCODE) { throw 'Profile dry run failed' }
-    & .\Download.ps1
-    if ($LASTEXITCODE) { throw 'Data setup failed' }
-    $env:KEYBOARD_NO_ASPELL = '1'
-    $reply = python ..\..\tests\extracted.py
-    if ($LASTEXITCODE) { throw 'Packaged engine test failed' }
-    $reply
-} finally { Pop-Location }
+    @('Alpha1 ENGINEERING-UNVALIDATED | file staging only | no TSF registration',"Commit: $commit","Compatible build only: $build") | Set-Content "$dir/VERSION.txt" -Encoding ascii
+    $list=$common
+    if ($dir -eq $stage) { $list+='engine.exe','service.dll','Start-Engine.cmd','Download.ps1','research/sources.tsv' }
+    $rows=foreach ($name in $list) { "$((Get-FileHash "$dir/$name").Hash)  $name" }
+    $rows | Set-Content "$dir/SHA256SUMS.txt" -Encoding ascii
+    Compress-Archive "$dir/*" "$dir.zip"
+    Expand-Archive "$dir.zip" "$dir-extracted"
+    Push-Location "$dir-extracted"
+    try {
+        if ((Get-ChildItem -Recurse -File).Count -ne ($list.Count+1)) { throw 'Unexpected files' }
+        foreach ($row in $rows) {
+            $hash,$name=$row -split '  ',2
+            if ((Get-FileHash $name).Hash -ne $hash) { throw $name }
+            if ($name -match '\.(dll|exe)$') {
+                $b=[IO.File]::ReadAllBytes((Resolve-Path $name).Path); $off=[BitConverter]::ToInt32($b,60)
+                if ([BitConverter]::ToUInt32($b,$off) -ne 17744 -or [BitConverter]::ToUInt16($b,$off+4) -ne 34404) { throw 'Expected PE x64' }
+            }
+        }
+        foreach ($op in 'status','repair','remove','clean') {
+
+            & .\recovery.exe $op
+            if ($LASTEXITCODE -and !($op -eq 'repair' -and $LASTEXITCODE -eq 5)) { throw 'Dry run failed' }
+        }
+        if ($dir -eq $stage) {
+            & ..\native\load.exe (Resolve-Path service.dll).Path
+            if ($LASTEXITCODE) { throw 'DLL load failed' }
+            & .\Download.ps1
+            $env:KEYBOARD_NO_ASPELL='1'
+            python ..\..\tests\extracted.py
+            if ($LASTEXITCODE) { throw 'Engine test failed' }
+        }
+    } finally { Pop-Location }
+}

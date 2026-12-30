@@ -72,6 +72,7 @@ struct Document {
     ComPtr<ITfContext> owner;
     ComPtr<ITfComposition> composition;
     std::wstring previous;
+    LONG previousCursor = 0;
     HWND popup = nullptr;
     uint64_t epoch = 1;
     bool ending = false;
@@ -102,7 +103,12 @@ struct Document {
         if (popup) ShowWindow(popup,SW_SHOWNOACTIVATE);
     }
     bool matches(TfEditCookie ec,ITfRange* selection,ComPtr<ITfRange>& range) {
-        if (!composition || composition->GetRange(&range)!=S_OK || !range || !samePoint(ec,selection,range.Get())) return false;
+        if (!composition || composition->GetRange(&range)!=S_OK || !range ) return false;
+        ComPtr<ITfRange> check;
+        LONG moved=0;
+        if (range->Clone(&check)!=S_OK || check->Collapse(ec,TF_ANCHOR_START)!=S_OK ||
+            check->ShiftEnd(ec,previousCursor,&moved,nullptr)!=S_OK || moved!=previousCursor ||
+            !samePoint(ec,selection,check.Get())) return false;
         // Inspect only the range previously written by this service.
         wchar_t buf[513]; ULONG n = 0;
         return previous.size() < 512 && range->GetText(ec,0,buf,513,&n)==S_OK &&

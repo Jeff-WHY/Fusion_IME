@@ -29,13 +29,20 @@ jobs:
           cargo test --locked || exit /b 1
           call tests\pipe.cmd || exit /b 1
       - name: Verify engineering payload from a clean extraction (no registration)
-        shell: pwsh
         env:
           PYTHONUTF8: '1'
-        run: ./packaging/package.ps1
+        run: |
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\Common7\Tools\VsDevCmd.bat" -arch=x64 || exit /b 1
+          pwsh -File packaging\package.ps1 || exit /b 1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: Fusion-IME-Windows-x64-TSF-ENGINEERING-UNVALIDATED
+          name: Fusion-IME-Windows-x64-TSF-Alpha1-Uninstaller-ENGINEERING-UNVALIDATED
+          path: platform/windows/target/recovery/
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Fusion-IME-Windows-x64-TSF-Alpha1-ENGINEERING-UNVALIDATED
           path: platform/windows/target/engineering/
           if-no-files-found: error
           retention-days: 7

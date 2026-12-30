@@ -33,9 +33,20 @@ class Service final : public Object<Service, ITfTextInputProcessor>, public ITfK
     DWORD cookie = TF_INVALID_COOKIE;
     Document doc;
     ipc::Client channel;
+    ::keys::ShiftTap shift;
+    Clock::time_point retry{};
+    static unsigned side(WPARAM vk, LPARAM flags) {
+        if (vk==VK_LSHIFT || vk==VK_RSHIFT) return UINT(vk);
+        return vk==VK_SHIFT ? MapVirtualKeyW((flags>>16)&255,MAPVK_VSC_TO_VK_EX) : 0;
+    }
+    static bool shortcut() {
+        for (int k : {VK_CONTROL,VK_MENU,VK_LWIN,VK_RWIN}) if (GetKeyState(k)<0) return true;
+        return false;
+    }
     bool busy = false;
     bool invalidated = false;
     void invalidate() noexcept {
+        shift.cancel();
         ++doc.epoch;
         invalidated = true;
         if (busy) return;
@@ -60,9 +71,11 @@ class Service final : public Object<Service, ITfTextInputProcessor>, public ITfK
     std::string eligible(ITfContext* ctx,WPARAM vk,LPARAM flags) const {
         if (!keys || !ctx || busy || changing || !ipc::image(GetCurrentProcess(),ipc::hostPath())) return {};
         if (doc.owner && doc.owner.Get()!=ctx) return {};
-        bool modified = (GetKeyState(VK_CAPITAL)&1)!=0;
-        for (int k : {VK_CONTROL,VK_MENU,VK_SHIFT,VK_LWIN,VK_RWIN}) modified |= GetKeyState(k)<0;
+        if (shortcut() || Clock::now()<retry) return {};
+        bool modified = GetKeyState(VK_SHIFT)<0;
         if (vk>255 || (vk>='A' && vk<='Z' && MapVirtualKeyW(UINT(vk),MAPVK_VK_TO_CHAR)!=vk)) return {};
+        if (vk>='A' && vk<='Z') return std::string(1,char(vk+((modified!=bool(GetKeyState(VK_CAPITAL)&1))?0:32)));
+        if (doc.composition && modified && vk==VK_OEM_MINUS && MapVirtualKeyW(UINT(vk),MAPVK_VK_TO_CHAR)=='-') return "_";
         if (doc.composition && !modified && (vk=='0' || (vk>='6' && vk<='9'))) return std::string(1,char(vk));
         if (doc.composition && !modified && vk>=VK_OEM_1 && vk<=VK_OEM_8) {
             UINT symbol=MapVirtualKeyW(UINT(vk),MAPVK_VK_TO_CHAR);
@@ -81,11 +94,19 @@ class Service final : public Object<Service, ITfTextInputProcessor>, public ITfK
             ComPtr<ITfRange> r;
             return (!doc.composition || doc.matches(ec,before.Get(),r)) ? S_OK : E_FAIL;
         }) || !valid()) return false;
-        if (!channel.connected() && (doc.composition || !channel.begin(until))) return false;
+        if (!channel.connected() && (doc.composition || !channel.begin(until))) {
+            retry=Clock::now()+250ms; return false;
+        }
         ipc::Page page;
         if (!valid() || !channel.key(token,page,until) || !valid()) return false;
         if (page.pass && (!doc.composition || page.commit.empty() || !page.preedit.empty())) return false;
         RECT rect{};
+        if (token=="Shift" && !doc.composition) {
+            if (!page.commit.empty() || !page.preedit.empty() || !channel.finish(true,until)) return false;
+            channel.close();
+            if (valid()) doc.show(page.label,rect);
+            return true;
+        }
         bool applied = SyncEdit::run(ctx,client,TF_ES_READWRITE,[&](TfEditCookie ec) -> HRESULT {
             ComPtr<ITfRange> selection,range;
             if (!valid() || !caret(ctx,ec,selection) || !samePoint(ec,selection.Get(),before.Get())) return E_FAIL;
@@ -111,6 +132,9 @@ class Service final : public Object<Service, ITfTextInputProcessor>, public ITfK
             }
             if (!valid()) return E_FAIL;
             doc.previous = text;
+            doc.previousCursor=page.cursor;
+            LONG delta=page.preedit.empty()?0:page.cursor-LONG(text.size()), moved=0;
+            if (delta && (range->ShiftEnd(ec,delta,&moved,nullptr)!=S_OK || moved!=delta)) return E_FAIL;
             if (range->Collapse(ec,TF_ANCHOR_END)!=S_OK) return E_FAIL;
             TF_SELECTION next{range.Get(),{TF_AE_NONE,FALSE}};
             if (!valid() || ctx->SetSelection(ec,1,&next)!=S_OK || !valid()) return E_FAIL;
@@ -127,7 +151,7 @@ class Service final : public Object<Service, ITfTextInputProcessor>, public ITfK
         });
         bool confirmed = channel.finish(applied && !invalidated,until);
         if (!confirmed || !applied || !valid()) return false;
-        doc.show(page.label,rect);
+        if (page.preedit.empty()) doc.hide(); else doc.show(page.label,rect);
         if (page.preedit.empty()) channel.close();
         return true;
     }
@@ -204,14 +228,26 @@ public:
     HRESULT STDMETHODCALLTYPE OnTestKeyDown(ITfContext* ctx, WPARAM vk, LPARAM flags, BOOL* e) override {
         if (!e) return E_POINTER;
         *e=FALSE;
-        try { *e=!eligible(ctx,vk,flags).empty(); } catch (...) {}
+        try {
+            // Observing a chord disarms the tap even when TSF passes the chord through.
+            if (!side(vk,flags)) shift.cancel();
+            *e=ctx && keys && !busy && (side(vk,flags) || !eligible(ctx,vk,flags).empty());
+        } catch (...) {}
         return S_OK;
     }
-    HRESULT STDMETHODCALLTYPE OnTestKeyUp(ITfContext*, WPARAM, LPARAM, BOOL* e) override { return pass(e); }
+    HRESULT STDMETHODCALLTYPE OnTestKeyUp(ITfContext* ctx, WPARAM vk, LPARAM flags, BOOL* e) override {
+        if (!e) return E_POINTER;
+        *e=ctx && shift.pending && side(vk,flags)==shift.pending; return S_OK;
+    }
     HRESULT STDMETHODCALLTYPE OnKeyDown(ITfContext* ctx, WPARAM vk, LPARAM flags, BOOL* e) override {
         if (!e) return E_POINTER;
         *e=FALSE;
         if (busy) { invalidated=true; return S_OK; }
+        if (auto s=side(vk,flags)) {
+            if (ctx && keys) shift.down(s,(flags&(1L<<30))!=0,shortcut());
+            return S_OK;
+        }
+        shift.cancel();
         bool ok=false;
         AddRef();
         try {
@@ -224,7 +260,16 @@ public:
         Release();
         return S_OK;
     }
-    HRESULT STDMETHODCALLTYPE OnKeyUp(ITfContext*, WPARAM, LPARAM, BOOL* e) override { return pass(e); }
+    HRESULT STDMETHODCALLTYPE OnKeyUp(ITfContext* ctx, WPARAM vk, LPARAM flags, BOOL* e) override {
+        if (!e) return E_POINTER;
+        *e=FALSE;
+        if (!shift.release(side(vk,flags),shortcut()) || !ctx || busy || !keys || changing || Clock::now()<retry) return S_OK;
+        AddRef(); busy=true; bool ok=false; BOOL ignored=FALSE;
+        try { ok=handle(ctx,"Shift",&ignored); } catch (...) {}
+        busy=false;
+        if (!ok || invalidated) invalidate();
+        Release(); return S_OK;
+    }
     HRESULT STDMETHODCALLTYPE OnPreservedKey(ITfContext*, REFGUID, BOOL* e) override { return pass(e); }
 };
 

@@ -82,6 +82,8 @@ class Host:
             self.edit = None
         if result[0] == 'Frame':
             assert result[13] == result[14] == str(self.request)
+            self.language = result.pop()
+            assert self.language in ("ZH","EN")
             assert len(result) <= 26 and len(result) % 2 == 0
             self.edit = list(self.tag)
             self.deadline = deadline
@@ -192,6 +194,16 @@ class Tests(unittest.TestCase):
             h.focus()
             self.assertEqual(h.type('Space')[7],'pass')
 
+    def test_alpha(self):
+        h = self.start()
+        h.type('Shift'); self.assertEqual(h.language,'EN')
+        h.focus(); h.type(*'STM32');h.type(*'GPIO_PIN','Space')
+        self.assertEqual(h.document[2],'STM32GPIO_PIN ')
+        self.assertEqual(h.language,'EN')
+        h.type('Shift'); self.assertEqual(h.language,'ZH')
+        self.assertEqual(h.type('a','b','Left')[9],'1')
+        self.assertEqual(h.type('Right')[9],'2')
+
     def test_pages(self):
         h = self.start()
         first = h.type('a')
@@ -239,6 +251,8 @@ class Tests(unittest.TestCase):
         h.type('Esc')
         self.assertEqual(h.type(*'phqm')[17],'性')
         h.focus()
+        h.type('m','y','Down','Shift','Shift','Space')
+        self.assertEqual(h.document[h.epoch],'my ')
         before = h.type('m','y')[17::2]
         self.assertEqual(h.type('Shift')[17::2],before[1::-1]+before[2:])
 
