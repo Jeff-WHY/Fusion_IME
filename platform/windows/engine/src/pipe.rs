@@ -5,7 +5,7 @@ use std::{ffi::c_void, panic::{catch_unwind, AssertUnwindSafe}, slice, str};
 type Dispatch = extern "C" fn(*mut c_void, *const u8, usize, *mut u8, usize) -> usize;
 #[cfg(feature = "tsf-pipe")]
 unsafe extern "C" {
-    fn serve_pipe(engine: *mut c_void, dispatch: Dispatch) -> i32;
+    fn serve_pipe(engine: *mut c_void, dispatch: Dispatch, lab: i32) -> i32;
 }
 
 extern "C" fn dispatch(ptr: *mut c_void, src: *const u8, n: usize, dst: *mut u8, cap: usize) -> usize {
@@ -28,7 +28,8 @@ extern "C" fn dispatch(ptr: *mut c_void, src: *const u8, n: usize, dst: *mut u8,
 
 #[cfg(feature = "tsf-pipe")]
 pub fn serve(engine: &mut Engine) -> ! {
-    let code = unsafe { serve_pipe(std::ptr::from_mut(engine).cast(), dispatch) };
+    let lab = std::env::args_os().any(|arg| arg == "--typing-lab");
+    let code = unsafe { serve_pipe(std::ptr::from_mut(engine).cast(), dispatch, lab as i32) };
     std::process::exit(code)
 }
 

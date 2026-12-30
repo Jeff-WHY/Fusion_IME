@@ -1,3 +1,4 @@
+#define FUSION_ENGINE_SERVER
 #include "../protocol/pipe.h"
 
 namespace {
@@ -60,6 +61,7 @@ int serve(void* state, Dispatch dispatch) {
     }
 }
 }
-extern "C" int serve_pipe(void* state, Dispatch dispatch) noexcept {
+extern "C" int serve_pipe(void* state, Dispatch dispatch, int labMode) noexcept {
+    ipc::lab = labMode!=0;
     try { return serve(state,dispatch); } catch (...) { return 7; }
 }

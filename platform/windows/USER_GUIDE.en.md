@@ -32,3 +32,7 @@ Keep your current keyboard and wait for a daily build. Extracting the main archi
 The engineering engine retains up to 100 words and 200 pairs in memory only by default. Stopping it clears them. No persistence. Passwords, unknown safety and unsupported fields should pass through. Use public examples only, never real passwords.
 
 **Report:** build, Windows and app versions, synthetic keys, expected/actual result and whether switching back worked. Omit accounts, paths, personal text and full logs. Engineers: see [recovery checks](RECOVERY.en.md).
+
+## Engineering typing window (not a system keyboard)
+
+Only in an approved VM, use a matched engineering package and seven verified public files in `data`. Launch `TypingLab.cmd`, wait for engine warmup and try the public examples in its two blank fields. Only this application's messages are processed. No registration or interception of other applications. Close the window and press Ctrl+C in its dedicated engine console. This does not validate Notepad or browsers.

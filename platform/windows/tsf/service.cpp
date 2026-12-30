@@ -28,6 +28,14 @@ public:
 namespace {
 class Service final : public Object<Service, ITfTextInputProcessorEx>, public ITfKeyEventSink,
                       public ITfCompositionSink, public ITfThreadMgrEventSink, public ITfTextEditSink {
+#ifdef FUSION_TYPING_LAB
+public:
+    const wchar_t* stage=L"Waiting";
+private:
+#define LAB_STAGE(s) stage = L##s
+#else
+#define LAB_STAGE(s) ((void)0)
+#endif
     ComPtr<ITfSource> watched;
     ComPtr<ITfRange> anchor;
     DWORD watchCookie=TF_INVALID_COOKIE;
@@ -116,17 +124,21 @@ class Service final : public Object<Service, ITfTextInputProcessorEx>, public IT
         bool predict=token.size()==2 && token[0]=='P';
         if (predict && !anchor) return false;
         auto valid = [&]{ return focused(ctx) && doc.epoch==attempt.epoch && Clock::now()<until; };
+        LAB_STAGE("Focus / read session denied");
         if (!valid() || !SyncEdit::run(ctx,client,TF_ES_READ,[&](TfEditCookie ec) -> HRESULT {
+            LAB_STAGE("Selection / input scope denied");
             if (!caret(ctx,ec,before) || (anchor && !samePoint(ec,before.Get(),anchor.Get()))) return E_FAIL;
             ComPtr<ITfRange> r;
             return (!doc.composition || doc.matches(ec,before.Get(),r)) ? S_OK : E_FAIL;
         }) || !valid()) return false;
+        LAB_STAGE("Lab engine unavailable");
         if (!channel.connected() && (doc.composition || !channel.begin(until))) {
             retry=Clock::now()+250ms; return false;
         }
         unwatch();
         doc.hide();
         ipc::Page page;
+        LAB_STAGE("Engine query rejected");
         if (!valid() || !channel.key(token,page,until) || !valid()) return false;
         if (page.pass && (!doc.composition || page.commit.empty() || !page.preedit.empty())) return false;
         RECT rect{};
@@ -136,9 +148,12 @@ class Service final : public Object<Service, ITfTextInputProcessorEx>, public IT
             if (valid()) doc.show(page.label,rect);
             return true;
         }
+        LAB_STAGE("Write session denied");
         bool applied = SyncEdit::run(ctx,client,TF_ES_READWRITE,[&](TfEditCookie ec) -> HRESULT {
+            LAB_STAGE("Write selection changed");
             ComPtr<ITfRange> selection,range;
             if (!valid() || !caret(ctx,ec,selection) || !samePoint(ec,selection.Get(),before.Get())) return E_FAIL;
+            LAB_STAGE("Composition mismatch or start denied");
             if (predict) {
                 if (doc.composition || page.commit.empty() || !page.preedit.empty()) return E_FAIL;
                 range=selection;
@@ -234,7 +249,9 @@ public:
         if (SUCCEEDED(hr)) {
             hr = mgr->QueryInterface(IID_PPV_ARGS(&source));
             if (hr==S_OK) hr = source->AdviseSink(__uuidof(ITfThreadMgrEventSink),static_cast<ITfThreadMgrEventSink*>(this),&cookie);
+#ifndef FUSION_TYPING_LAB
             if (hr==S_OK) hr = k->AdviseKeyEventSink(id, this, TRUE);
+#endif
             if (hr==S_OK) { manager=mgr; keys=k; client=id; }
             else {
                 if (cookie!=TF_INVALID_COOKIE) source->UnadviseSink(cookie);
@@ -250,7 +267,11 @@ public:
         changing = true;
         AddRef();
         invalidate();
+#ifdef FUSION_TYPING_LAB
+        HRESULT hr = S_OK;
+#else
         HRESULT hr = keys->UnadviseKeyEventSink(client);
+#endif
         HRESULT sink = source->UnadviseSink(cookie);
         if (SUCCEEDED(hr)) hr = sink;
         cookie=TF_INVALID_COOKIE; source.Reset(); manager.Reset();
@@ -302,6 +323,7 @@ public:
         bool ok=false;
         AddRef();
         try {
+            LAB_STAGE("Pass through");
             auto token=eligible(ctx,vk,flags);
             busy=true;
             if (!token.empty()) ok=handle(ctx,token,e);

@@ -5,7 +5,7 @@ if ($LASTEXITCODE -or $commit -notmatch '^[a-f0-9]{40}$') { throw 'Invalid revis
 $build="$commit-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
 $stage='target/engineering'; $rescue='target/recovery'
 New-Item -ItemType Directory "$stage/research",$rescue | Out-Null
-Copy-Item target/native/service.dll,target/release/engine.exe,packaging/Start-Engine.cmd,../../Download.ps1 $stage
+Copy-Item target/native/TypingLab.exe,packaging/TypingLab.cmd,target/native/service.dll,target/release/engine.exe,packaging/Start-Engine.cmd,../../Download.ps1 $stage
 Copy-Item ../../research/sources.tsv "$stage/research/"
 $header=@("#define BUILD_ID L`"$build`"",'struct Entry { const wchar_t* name; const char* sha; };','const Entry payload[] = {')
 foreach ($file in 'engine.exe','service.dll') {
@@ -28,7 +28,7 @@ foreach ($dir in $rescue,$stage) {
     }
     @('Alpha1 ENGINEERING-UNVALIDATED | file staging only | no TSF registration',"Commit: $commit","Compatible build only: $build") | Set-Content "$dir/VERSION.txt" -Encoding ascii
     $list=$common
-    if ($dir -eq $stage) { $list+='engine.exe','service.dll','Start-Engine.cmd','Download.ps1','research/sources.tsv' }
+    if ($dir -eq $stage) { $list+='TypingLab.exe','TypingLab.cmd','engine.exe','service.dll','Start-Engine.cmd','Download.ps1','research/sources.tsv' }
     $rows=foreach ($name in $list) { "$((Get-FileHash "$dir/$name").Hash)  $name" }
     $rows | Set-Content "$dir/SHA256SUMS.txt" -Encoding ascii
     Compress-Archive "$dir/*" "$dir.zip"

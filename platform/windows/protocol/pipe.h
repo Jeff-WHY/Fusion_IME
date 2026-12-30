@@ -10,6 +10,13 @@
 #include "frame.h"
 
 namespace ipc {
+#ifdef FUSION_TYPING_LAB
+inline constexpr bool lab = true;
+#elif defined(FUSION_ENGINE_SERVER)
+inline bool lab = false;
+#else
+inline constexpr bool lab = false;
+#endif
 using Clock = std::chrono::steady_clock;
 using namespace std::chrono_literals;
 struct Handle {
@@ -48,6 +55,7 @@ struct Identity {
         return true;
     }
     std::wstring name() const {
+        if (lab) return L"\\\\.\\pipe\\Fusion.Alpha.TypingLab.v1." + logon;
 #ifdef FUSION_PIPE_TEST
         return L"\\\\.\\pipe\\Fusion.Alpha.CI.v2." + logon;
 #else
@@ -67,6 +75,7 @@ inline std::wstring sibling(const wchar_t* file) {
     return slash ? std::wstring(path,slash+1) + file : std::wstring();
 }
 inline std::wstring hostPath() {
+    if (lab) return sibling(L"TypingLab.exe");
 #ifdef FUSION_PIPE_TEST
     return sibling(L"pipe_test.exe");
 #else
