@@ -1,6 +1,6 @@
 # Alpha 1 · Engineering acceptance
 
-[繁體中文](ENGINEERING.md) · [Recovery guide](USER_GUIDE.en.md) · 2026-12-30. Base `4017687`, core `fb77f8e`. The [old native run](https://github.com/Jeff-WHY/Fusion_IME/actions/runs/52610335383) excludes these changes. See the acceptance matrix for newer native automation. Desktop testing and release remain blocked.
+[繁體中文](ENGINEERING.md) · [Recovery guide](RECOVERY.en.md) · 2026-12-30. Prototype base `4017687`, D2 core `eb05237`. The [old native run](https://github.com/Jeff-WHY/Fusion_IME/actions/runs/52610335383) excludes these changes. See the acceptance matrix for newer native automation. Desktop testing and release remain blocked.
 
 [Microsoft IME requirements](https://learn.microsoft.com/en-us/windows/apps/develop/input/input-method-editors) include digital signing. No signature or verified standard-user deployment path exists. Registration writes are disabled. Recovery only handles Alpha 1 file staging, not any registered keyboard. New CLSID and pipe namespace differ from preview; no production profile yet. Only classic Notepad and explicit safe scopes qualify, not browsers. Image paths are not trusted signatures. Production mutual verification remains open.
 

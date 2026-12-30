@@ -33,6 +33,8 @@ foreach ($dir in $rescue,$stage) {
     $rows | Set-Content "$dir/SHA256SUMS.txt" -Encoding ascii
     Compress-Archive "$dir/*" "$dir.zip"
     Expand-Archive "$dir.zip" "$dir-extracted"
+    python tests/guides.py "$dir-extracted"
+    if ($LASTEXITCODE) { throw "Guide links or content differ" }
     Push-Location "$dir-extracted"
     try {
         if ((Get-ChildItem -Recurse -File).Count -ne ($list.Count+1)) { throw 'Unexpected files' }

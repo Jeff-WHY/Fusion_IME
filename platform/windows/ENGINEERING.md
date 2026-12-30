@@ -1,6 +1,6 @@
 # Alpha 1 · 工程驗收紀錄
 
-[English](ENGINEERING.en.md) · [復原指南](USER_GUIDE.md) · 2026-12-30。基線 `4017687`，核心 `fb77f8e`。[舊原生紀錄](https://github.com/Jeff-WHY/Fusion_IME/actions/runs/52610335383)不包含本輪變更。Windows 自動化證據見驗收矩陣，桌面及發放仍待驗。
+[English](ENGINEERING.en.md) · [復原指南](RECOVERY.md) · 2026-12-30。原型基線 `4017687`，D2 核心 `eb05237`。[舊原生紀錄](https://github.com/Jeff-WHY/Fusion_IME/actions/runs/52610335383)不包含本輪變更。Windows 自動化證據見驗收矩陣，桌面及發放仍待驗。
 
 [Microsoft IME 要求](https://learn.microsoft.com/en-us/windows/apps/develop/input/input-method-editors)列出數位簽署等限制。尚無簽章及已核實的普通權限部署路徑。停用所有註冊寫入。復原僅針對 Alpha 1 檔案暫存，不會移除任何已註冊輸入法。新 CLSID 與管線命名空間不同於預覽版；尚未配置正式語言設定檔。只允許傳統記事本和明確安全輸入範圍，沒有開放瀏覽器。程序路徑核對不等同可信簽署。正式雙端驗證尚缺。
 

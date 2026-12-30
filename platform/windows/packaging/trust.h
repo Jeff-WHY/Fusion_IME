@@ -18,8 +18,8 @@ static LONG verifyEmbedded(const wchar_t* path, HANDLE file) {
     data.pFile=&info;
     data.dwStateAction=WTD_STATEACTION_VERIFY;
     GUID policy=WINTRUST_ACTION_GENERIC_VERIFY_V2;
-    LONG status=WinVerifyTrust(INVALID_HANDLE_VALUE,&policy,&data);
+    LONG status=WinVerifyTrust(reinterpret_cast<HWND>(INVALID_HANDLE_VALUE),&policy,&data);
     data.dwStateAction=WTD_STATEACTION_CLOSE;
-    WinVerifyTrust(INVALID_HANDLE_VALUE,&policy,&data);
+    WinVerifyTrust(reinterpret_cast<HWND>(INVALID_HANDLE_VALUE),&policy,&data);
     return status;
 }
