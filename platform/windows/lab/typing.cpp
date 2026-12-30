@@ -31,10 +31,10 @@ LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
     return DefWindowProcW(hwnd,msg,wp,lp);
 }
 int run(HINSTANCE instance) {
-    ComPtr<ITfThreadMgr> mgr;
+    ComPtr<ITfThreadMgrEx> mgr;
     TfClientId id=0;
     if (FAILED(CoCreateInstance(CLSID_TF_ThreadMgr,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&mgr))) ||
-        FAILED(mgr->Activate(&id))) return 2;
+        FAILED(mgr->ActivateEx(&id,TF_TMAE_NOACTIVATETIP))) return 2;
     if (!LoadLibraryExW(L"msftedit.dll",nullptr,LOAD_LIBRARY_SEARCH_SYSTEM32)) return 3;
     WNDCLASSW wc{}; wc.hInstance=instance;wc.lpszClassName=L"FusionTypingLab";
     wc.lpfnWndProc=windowProc;wc.hbrBackground=GetSysColorBrush(COLOR_WINDOW);
