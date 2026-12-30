@@ -30,7 +30,7 @@ LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
     }
     return DefWindowProcW(hwnd,msg,wp,lp);
 }
-int run(HINSTANCE instance) {
+int run(HINSTANCE instance,bool isolate) {
     ComPtr<ITfThreadMgrEx> mgr;
     TfClientId id=0;
     if (FAILED(CoCreateInstance(CLSID_TF_ThreadMgr,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&mgr))) ||
@@ -66,6 +66,18 @@ int run(HINSTANCE instance) {
     if (service->Activate(mgr.Get(),serviceClient)!=S_OK) return 8;
     tip=service.Get();
     ShowWindow(window,SW_SHOW); SetFocus(editors[0]);
+    // Opt-in, this process only. Never enable/disable a keyboard in the registry.
+    ComPtr<ITfInputProcessorProfileMgr> profiles;
+    TF_INPUTPROCESSORPROFILE original{};
+    bool suspended=false;
+    if (isolate && CoCreateInstance(CLSID_TF_InputProcessorProfiles,nullptr,CLSCTX_INPROC_SERVER,
+             IID_PPV_ARGS(&profiles))==S_OK &&
+        profiles->GetActiveProfile(GUID_TFCAT_TIP_KEYBOARD,&original)==S_OK &&
+        original.dwProfileType==TF_PROFILETYPE_INPUTPROCESSOR) {
+        suspended=profiles->DeactivateProfile(original.dwProfileType,original.langid,original.clsid,
+            original.guidProfile,nullptr,TF_IPPMF_FORPROCESS)==S_OK;
+        SetWindowTextW(statusLine,suspended?L"Local lab session only; original profile restored on exit.":L"Use English passthrough mode first.");
+    }
     MSG msg{};
     while (GetMessageW(&msg,nullptr,0,0)>0) {
         bool down=msg.message==WM_KEYDOWN||msg.message==WM_SYSKEYDOWN;
@@ -83,12 +95,15 @@ int run(HINSTANCE instance) {
         }
         TranslateMessage(&msg); DispatchMessageW(&msg);
     }
-    tip=nullptr; service->Deactivate(); mgr->Deactivate();DeleteObject(font);return 0;
+    tip=nullptr; service->Deactivate();
+    if (suspended) profiles->ActivateProfile(original.dwProfileType,original.langid,original.clsid,
+        original.guidProfile,nullptr,TF_IPPMF_FORPROCESS);
+    mgr->Deactivate();DeleteObject(font);return 0;
 }
 }
-int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,LPWSTR,int) {
+int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,LPWSTR args,int) {
     if (FAILED(OleInitialize(nullptr))) return 1;
-    int rc=run(instance);
+    int rc=run(instance,wcscmp(args,L"--isolate")==0);
     if (rc) { wchar_t text[100];swprintf_s(text,L"Lab initialization failed at stage %d",rc);MessageBoxW(nullptr,text,L"Fusion",MB_OK); }
     OleUninitialize();return rc;
 }

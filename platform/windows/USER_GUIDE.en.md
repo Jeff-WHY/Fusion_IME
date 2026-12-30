@@ -38,3 +38,5 @@ The engineering engine retains up to 100 words and 200 pairs in memory only by d
 Only in an approved VM, use a matched engineering package and seven verified public files in `data`. Launch `TypingLab.cmd`, wait for engine warmup and try the public examples in its two blank fields. Only this application's messages are processed. No registration or interception of other applications. Close the window and press Ctrl+C in its dedicated engine console. This does not validate Notepad or browsers.
 
 If the existing Bopomofo IME takes the keys first, select its English passthrough mode (英 in the taskbar) before trying `ab`. The lab does not replace or disable your existing keyboard. Never enter passwords or personal text here.
+
+If Bopomofo still takes Shift, optionally use `TypingLab.cmd --isolate` in the approved VM. It requests temporary deactivation of the active text service only in this lab process, requesting restoration on exit. No keyboard list or default changes. If it fails, close the lab and check the original input method.
