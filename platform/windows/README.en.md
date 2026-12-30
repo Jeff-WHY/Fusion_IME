@@ -1,37 +1,27 @@
-# Windows x64 TSF · W2 engineering prototype
+# Alpha 1 · Engineering acceptance
 
-[繁體中文](README.md) · **English** · [Isolated desktop acceptance guide](USER_GUIDE.en.md)
+[繁體中文](README.md) · [Recovery guide](USER_GUIDE.en.md) · 2026-12-30. Base `4017687`, core `fb77f8e`. The [old native run](https://github.com/Jeff-WHY/Fusion_IME/actions/runs/52610335383) excludes these changes. Alpha 1 has not passed Windows build, desktop or distribution gates.
 
-2026-12-30. Published test branch `codex/windows-tsf-preview`, based on `fb77f8e1375bec0dbff529f3033e42d9aaf30ac4`. [Windows x64 native checks](https://github.com/Jeff-WHY/Fusion_IME/actions/runs/52609725406) passed at `632bc6d`: registration-free DLL loading, isolated named pipe, extracted engine with public data, and profile dry run. The downloaded artifact and its ten entries were verified. No real desktop acceptance or daily build.
+[Microsoft IME requirements](https://learn.microsoft.com/en-us/windows/apps/develop/input/input-method-editors) include digital signing. No signature or verified standard-user deployment path exists. Registration writes are disabled. Recovery only handles Alpha 1 file staging, not any registered keyboard. New CLSID and pipe namespace differ from preview; no production profile yet. Only classic Notepad and explicit safe scopes qualify, not browsers. Image paths are not trusted signatures. Production mutual verification remains open.
 
-## Implementation and limits
+## Evidence (all S gates still require interactive Windows testing)
 
-- `engine` uses root `keyboard`. `tsf-pipe` links `server.cpp` with MSVC. Manual `engine.exe --public data --pipe`. One local message pipe instance and one active connection, logon SID ACL, remote rejection and first-instance protection. Both peers check image path, logon SID, session and integrity. No signature verification or protection against same-account replacement of writable files; trusted VM only. `ci-pipe` uses a distinct endpoint, accepts only an adjacent `pipe_test.exe` and relaxes runner session and integrity requirements. Never package it.
-- `protocol`: four-byte little-endian length, 1–65536 UTF-8 bytes, up to 32 tab-separated fields. Hello/Ready → Focus → Key/Frame → Applied/Aborted. Generation, lease, sequence, configuration and edit IDs; five candidates per page. One engine thread owns Session. Disconnect clears composition. First message 2 s, unacknowledged edit 250 ms, idle 30 s. DLL polls in nonblocking mode with a 50 ms per-key budget outside edit locks. Not a hard host deadline; Win32/COM calls and core computation are unmeasured.
-- `tsf` targets classic system Notepad only, medium integrity, explicit `IS_DEFAULT`, collapsed selection and synchronous editing. Missing scope passes through; packaged Notepad may not work at all. Two synchronous edit sessions inspect eligibility then recheck document, focus, caret and owned range before writing. Never replay an uncertain write. Focus loss attempts to end the original composition and may retain raw code. Single nonactivating candidate window. DPI, UI-less, positioning, reentrancy, ordering and failure recovery remain unverified. Private memory disabled; ACK cannot undo existing core callbacks.
+| ID | Evidence or blocker |
+|---|---|
+| S01, S02, S03 | Staging, duplicates and faults in C++ memory model only; no registration or defaults test |
+| S04, S05 | Linux child termination and focus replay; hang and actual host crash pending |
+| S06, S07, S08 | Model file removal, repeat, interrupted retry; not system removal |
+| S09, S10, S11, S12 | Model rejects other versions and stale tools, remove before changing versions, Stable sentinel preserved; no in-place upgrades or downgrades |
+| S13, S14 | Model missing folder, locks and damaged marker; native staging test pending |
+| S15, S16, S17 | Relogin, private memory and account isolation not validated |
 
-## Replay and gates
-
-From `platform/windows`:
+Linux: 44 core, 55 full, 2 Rust adapter, 10 replay and three G++ checks passed. Release fixture 10k keys P50/P95/P99/max 0.185/0.293/0.322/0.569 ms, zero above 50 ms. Not Windows latency. Physical Shift, ordering, multi-app, startup, restart, CPU, memory and 1/5/10 hosts pending. Compare keyboards, defaults, registrations, files, processes, tasks and unrelated sentinels before/after in an approved VM. Snapshot restore is not successful removal.
 ```bash
-cargo test --locked --offline
-cargo build --release --locked --offline
+cargo test --locked --offline && cargo build --release --locked --offline
 python3 tests/replay.py --public --bench --idle
-for x in keys vectors; do g++ -std=c++17 -Wall -Wextra -Werror tests/$x.cpp -o target/$x && target/$x protocol/vectors.txt || exit 1; done
+for x in lifecycle keys vectors; do g++ -std=c++17 -Wall -Wextra -Werror tests/$x.cpp -o target/$x && target/$x protocol/vectors.txt || exit 1; done
 ```
 
-`--public` requires seven pinned public files in root `data/`. Linux covers Rust framing, callbacks and disconnect, key decisions, UTF-16 and synthetic two-process replay only. Earlier A/B reviews covered W0/W1, not this native implementation.
+From here, `--public` requires seven public files in root `data/`. Native CI pending approval; `tests/native.cmd`, `tests/pipe.cmd` and `packaging/package.ps1` are engineering checks only. `tests/lifecycle.py` uses a fixture-only build in a clean test folder without system changes. Real cleanup, corrupt records, filesystem races and retention require review.
 
-Windows x64 Native Tools Command Prompt with Rust 1.100.0, MSVC, SDK and Python. First dependency fetch needs network access:
-```bat
-cargo test --locked
-tests\native.cmd
-tests\pipe.cmd
-pwsh -File packaging\package.ps1
-```
-
-Native automation only loads the DLL directly, tests a separate pipe, extracts and checks SHA-256, the engine and no-argument `profile.exe` preview. No registration or switching. Build only an explicitly unvalidated engineering artifact from a clean directory. Actual registration, disabling, removal, rollback and physical typing in two applications require separate VM approval. Do not distribute a daily ZIP on failure or uncertainty.
-
-### 2026-12-30 · Local evidence
-
-Isolated `fb77f8e` copy: Rust 2/2, G++ key and UTF-16/envelope checks, and two-process replay 9/9 (including 61 s idle) passed. Also checked the engineering payload script’s public-data `ab`, Esc, Tab and Enter assertions with the Linux executable. Windows DLL, named pipes, registration and PowerShell packaging did not run on Linux. These results are not desktop acceptance. Production host pipe behavior, uncertain writes and rollback remain blockers.
+D2 proposal pending approval: separate RAM and persistent storage in `src/recent.rs`, reusing public continuations, examples and 100-word/200-pair limits. Optional deferred transactions in `src/session.rs` retain candidate paths, callbacks, learning and predictions until a single successful ACK. Discard on failure, timeout, raw text or focus loss. Cover duplicate ACK, rejection, filters, clear, restart, context isolation and existing eager mode in `tests/recent.rs` and `tests/intent.rs`. Preserve existing API defaults. Roll back by disabling the mode and reverting a dedicated core commit. Predictions remain off pending approval; no temporary history workaround.

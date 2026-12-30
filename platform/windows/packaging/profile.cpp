@@ -10,6 +10,7 @@
 #include <vector>
 #include <memory>
 #include "payload.h"
+#include "plan.h"
 #pragma comment(lib,"bcrypt.lib")
 #pragma comment(lib,"advapi32.lib")
 #pragma comment(lib,"shell32.lib")
@@ -135,7 +136,7 @@ static int run(int argc,wchar_t** argv) {
                 S path=bin+L"\\"+item.name;
                 std::vector<UCHAR> content;
                 if(absent(path)) {
-                    if(remove) continue;
+                    if(plan::reconcile(true,remove,plan::State::absent)==plan::Action::skip) continue;
                     if(!apply||!(stage||repair)) { ++pending;continue; }
                     wchar_t module[2048];DWORD len=GetModuleFileNameW(nullptr,module,2048);
                     if(!len||len>=2048) return 8;
@@ -147,7 +148,11 @@ static int run(int argc,wchar_t** argv) {
                        !FlushFileBuffers(destination.h)) {++pending;continue;}
                 }
                 File f;
-                if(!f.open(path,false,apply&&remove)||!f.digest(item.sha,content)||(remove&&apply&&!f.erase())) {
+                auto state=!f.open(path,false,apply&&remove)?plan::State::locked:
+                    (f.digest(item.sha,content)?plan::State::owned:plan::State::unknown);
+                auto action=plan::reconcile(true,remove,state);
+                if(action==plan::Action::pending || action==plan::Action::refuse ||
+                   (action==plan::Action::remove&&apply&&!f.erase())) {
                     wprintf(L"Pending, locked or unverified: %ls\n",item.name); ++pending;
                 }
             }

@@ -5,6 +5,8 @@ if not exist target\native mkdir target\native
 cd target\native || exit /b 1
 cl /nologo /std:c++17 /W4 /EHsc ..\..\tests\keys.cpp /Fe:keys.exe || exit /b 1
 keys.exe || exit /b 1
+cl /nologo /std:c++17 /W4 /EHsc ..\..\tests\lifecycle.cpp /Fe:lifecycle.exe || exit /b 1
+lifecycle.exe || exit /b 1
 cl /nologo /std:c++17 /W4 /EHsc ..\..\tests\vectors.cpp /Fe:vectors.exe || exit /b 1
 vectors.exe ..\..\protocol\vectors.txt || exit /b 1
 cl /nologo /std:c++17 /W4 /EHsc /LD ..\..\tsf\service.cpp uuid.lib ole32.lib oleaut32.lib advapi32.lib user32.lib /Fe:service.dll /link /DEF:..\..\tsf\service.def || exit /b 1
