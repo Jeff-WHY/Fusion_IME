@@ -22,6 +22,12 @@ int wmain(int argc, wchar_t** argv) {
     IUnknown* identity = nullptr;
     CHECK(sink->QueryInterface(IID_PPV_ARGS(&identity)) == S_OK && identity == tip);
     identity->Release();
+    ITfTextInputProcessorEx* ex = nullptr;
+    CHECK(tip->QueryInterface(IID_PPV_ARGS(&ex)) == S_OK);
+    CHECK(ex->ActivateEx(nullptr,0,TF_TMAE_SECUREMODE) == E_ACCESSDENIED);
+    CHECK(ex->ActivateEx(nullptr,0,TF_TMAE_CONSOLE) == E_ACCESSDENIED);
+    CHECK(ex->ActivateEx(nullptr,0,0) == E_INVALIDARG);
+    ex->Release();
     CHECK(tip->Activate(nullptr,0) == E_INVALIDARG);
     CHECK(tip->Deactivate() == S_OK);
     BOOL eaten = TRUE;

@@ -1,28 +1,17 @@
-# Alpha 1 · 工程驗收紀錄
+# Windows Alpha 1 · 驗收狀態
 
-[English](README.en.md) · [復原指南](USER_GUIDE.md) · 2026-12-30。基線 `4017687`，核心 `fb77f8e`。[舊原生紀錄](https://github.com/Jeff-WHY/Fusion_IME/actions/runs/52610335383)不包含本輪變更。Alpha 1 沒有通過 Windows 建置、桌面或發放關卡。
+[English](README.en.md) · [使用指南](USER_GUIDE.md) · [復原測試](RECOVERY.md) · [開發細節](ENGINEERING.md)
 
-[Microsoft IME 要求](https://learn.microsoft.com/en-us/windows/apps/develop/input/input-method-editors)列出數位簽署等限制。尚無簽章及已核實的普通權限部署路徑。停用所有註冊寫入。復原僅針對 Alpha 1 檔案暫存，不會移除任何已註冊輸入法。新 CLSID 與管線命名空間不同於預覽版；尚未配置正式語言設定檔。只允許傳統記事本和明確安全輸入範圍，沒有開放瀏覽器。程序路徑核對不等同可信簽署。正式雙端驗證尚缺。
+**不能日用。** 本頁對應 `codex/windows-tsf-preview`，不是 Linux checkout。下表的 Windows 證據來自 [99346de 原生測試](https://github.com/Jeff-WHY/Fusion_IME/actions/runs/52685526841)，不是實體試打。
 
-## 證據（所有 S 項均待 Windows 互動驗收）
+| 範圍 | 已實作 | 自動測試 | 真實 Windows 應用 | 可日用發放 |
+|---|---|---|---|---|
+| DLL、引擎、管線 | 是 | Windows Server 2022 免註冊載入及隔離端點通過 | 未驗 | 否 |
+| Shift、組字、選字、候選 | 部分 | 按鍵判斷及重播通過 | 未驗 | 否 |
+| D2 | RAM、關閉、確認後預測 | Windows 公開樣本及回呼通過 | 未驗 | 否 |
+| 獨立復原 | 只管暫存檔 | 隔離檔案測試通過 | 未驗系統解除 | 否 |
+| 簽署、安裝、升降級 | 未開放 | 不執行註冊 | 未驗 | 否 |
 
-| ID | 本輪證據或阻塞 |
-|---|---|
-| S01、S02、S03 | 暫存、重複、故障步驟僅 C++ 記憶體模型；未驗註冊或原預設 |
-| S04、S05 | Linux 子進程終止、失焦重播；掛起、真宿主崩潰待測 |
-| S06、S07、S08 | 檔案移除、重複、中斷重試模型；非系統解除 |
-| S09、S10、S11、S12 | 模型拒絕跨版、舊工具，先解除後換版，保留 Stable 哨兵；無就地升降級 |
-| S13、S14 | 模型涵蓋目錄消失、鎖檔及記錄損壞；原生暫存測試待跑 |
-| S15、S16、S17 | 缺重登入、私人記憶、帳戶隔離驗收 |
+應用清單：傳統記事本只設有候選測試路徑，封裝記事本、Chrome、Edge、辦公與聊天欄位均未通過。未能核實安全性就放行。沒有已驗收的桌面版本。
 
-Linux：核心 44 項、完整 55 項、適配 Rust 2 項、重播 10 項、G++ 三組通過。release 固定樣本一萬鍵 P50/P95/P99/最大 0.185/0.293/0.322/0.569 ms，超過 50 ms 為 0；非 Windows 延遲。實體 Shift、鍵序、跨應用、冷啟動、重啟、CPU、記憶體、1/5/10 宿主未驗。需在批准 VM 比對前後鍵盤、預設、登錄、檔案、程序、排程及無關哨兵；快照回復不算解除通過。
-
-```bash
-cargo test --locked --offline && cargo build --release --locked --offline
-python3 tests/replay.py --public --bench --idle
-for x in lifecycle keys vectors; do g++ -std=c++17 -Wall -Wextra -Werror tests/$x.cpp -o target/$x && target/$x protocol/vectors.txt || exit 1; done
-```
-
-從本目錄執行，`--public` 需根 `data/` 七份公開資料。原生 CI 待授權；`tests/native.cmd`、`tests/pipe.cmd`、`packaging/package.ps1` 僅工程檢查。`tests/lifecycle.py` 在空白測試資料夾用測試專用編譯版本，不改系統。真實清理、損壞記錄、檔案競態及資料保留仍需審查。
-
-D2：已實作選用的 prepare_edit／confirm_edit／abort_edit 及純 RAM 記憶，舊呼叫端維持即時模式。Linux 回歸：48 離線、59 完整、11 重播。預測使用獨立確認後回覆及租約內版本選取。`--memory-off` 可關閉；持久化及實體桌面仍未驗收。
+下一關：用有授權的 Windows x64 映像建立普通帳戶及快照，核對簽署與部署權限，另獲准後才測實際註冊、輸入、停止、獨立解除、重登入與復裝。不得用快照回復取代解除測試。

@@ -10,6 +10,7 @@
 #include <vector>
 #include <memory>
 #include "payload.h"
+#include "trust.h"
 #include "plan.h"
 #pragma comment(lib,"bcrypt.lib")
 #pragma comment(lib,"advapi32.lib")
@@ -70,6 +71,24 @@ static bool noRegistration() {
 }
 static int run(int argc,wchar_t** argv) {
     S op=argc>1?argv[1]:L"status";
+    if(op==L"verify" && argc==2) {
+        wchar_t module[2048]; DWORD len=GetModuleFileNameW(nullptr,module,2048);
+        if(!len || len>=2048) return 10;
+        S base(module,len); base.resize(base.find_last_of(L'\\')+1);
+        bool trusted=true;
+        for(auto& item:payload) {
+            S path=base+item.name;
+            File f; std::vector<UCHAR> bytes;
+            if(!f.open(path,false)||!f.digest(item.sha,bytes)) return 10;
+            if(!SetFilePointerEx(f.h,{},nullptr,FILE_BEGIN)) return 10;
+            LONG result=verifyEmbedded(path.c_str(),f.h);
+            wprintf(L"Authenticode %ls: 0x%08lX\n",item.name,static_cast<unsigned long>(result));
+            if(result!=ERROR_SUCCESS) trusted=false;
+        }
+        if(!trusted) return 11;
+        puts("Signature check only; registration disabled.");
+        return 0;
+    }
     bool stage=op==L"stage", repair=op==L"repair", clean=op==L"clean", remove=op==L"remove"||clean;
     if(!stage&&!repair&&!remove&&op!=L"status") return 2;
     bool apply=argc==3 && S(argv[2])==(clean?L"--confirm-clean-alpha1":L"--apply");

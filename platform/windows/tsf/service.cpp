@@ -26,7 +26,7 @@ public:
 }
 #include "edit.h"
 namespace {
-class Service final : public Object<Service, ITfTextInputProcessor>, public ITfKeyEventSink,
+class Service final : public Object<Service, ITfTextInputProcessorEx>, public ITfKeyEventSink,
                       public ITfCompositionSink, public ITfThreadMgrEventSink, public ITfTextEditSink {
     ComPtr<ITfSource> watched;
     ComPtr<ITfRange> anchor;
@@ -206,6 +206,8 @@ public:
         *out = nullptr;
         if (iid == IID_IUnknown || iid == __uuidof(ITfTextInputProcessor))
             *out = static_cast<ITfTextInputProcessor*>(this);
+        else if (iid == __uuidof(ITfTextInputProcessorEx))
+            *out = static_cast<ITfTextInputProcessorEx*>(this);
         else if (iid == __uuidof(ITfKeyEventSink))
             *out = static_cast<ITfKeyEventSink*>(this);
         else if (iid == __uuidof(ITfCompositionSink)) *out = static_cast<ITfCompositionSink*>(this);
@@ -214,6 +216,14 @@ public:
         else return E_NOINTERFACE;
         AddRef();
         return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE ActivateEx(ITfThreadMgr* mgr, TfClientId id, DWORD flags) override {
+        // TSF ignores this HRESULT: leave the service disconnected on restricted activation.
+        if (flags & (TF_TMAE_SECUREMODE | TF_TMAE_COMLESS | TF_TMAE_WOW16 | TF_TMAE_CONSOLE)) {
+            if (keys) Deactivate();
+            return E_ACCESSDENIED;
+        }
+        return Activate(mgr,id);
     }
     HRESULT STDMETHODCALLTYPE Activate(ITfThreadMgr* mgr, TfClientId id) override {
         if (!mgr || id == 0) return E_INVALIDARG;

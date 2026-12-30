@@ -1,17 +1,34 @@
-# Alpha 1 · Engineering and standalone recovery packages
+# Windows x64 user guide
 
-[繁體中文](USER_GUIDE.md) · **No desktop acceptance. Do not install or distribute for daily typing.** Registration has been removed. There is no keyboard to enable. Never use an older profile.exe or regsvr32. Both packages are engineering checks only.
+**You cannot select Fusion as a Windows keyboard yet.** Both ZIPs are engineering checks, not installers. Some Shift, selection and prediction tests pass in automation, but everyday typing is unverified.
 
-## Save recovery first
+[繁體中文](USER_GUIDE.md)
 
-1. Obtain `Alpha1-Uninstaller-ENGINEERING-UNVALIDATED` first, then `Alpha1-ENGINEERING-UNVALIDATED` from the same run. Save both to trusted offline media rather than relying on seven-day links. Verify external ZIP digests, extract separately, match commit, run and attempt in `VERSION.txt`, and check `SHA256SUMS.txt`. Never mix builds.
-2. Double-click `Status.cmd` in recovery. No network, original folder, dictionary or developer tools needed. `Repair.cmd`, `Uninstall.cmd` and `Clean.cmd` are previews only. Scope is the matching file staging area under this account's `%LOCALAPPDATA%\FusionIME-Alpha`. This is not a system uninstaller for previous previews or Stable.
-3. Only in a separately approved disposable VM: preview with `./recovery.exe stage` in PowerShell in the main folder, then use `./recovery.exe stage --apply` to stage two verified binaries. No registration, default changes or startup. Restore missing files with `./recovery.exe repair --apply` from the matching main package. Recovery cannot reconstruct missing binaries by itself.
-4. To clean up, switch back manually, close test apps normally and stop your own engine with Ctrl+C. Preview first, then run `./recovery.exe remove --apply` from standalone recovery. Clean requires `./recovery.exe clean --confirm-clean-alpha1`. Both currently remove only verified staged EXE, DLL and ownership record; no private data, settings or caches exist. Download and extraction folders are not deleted. Run Status again to check staging is absent and verify the original keyboard is unchanged.
-5. For locks close the relevant application and retry without force. Stop and report incompatible versions, missing or corrupt records, registration conflicts, residue or policy blocks. Do not manually delete registry entries, relax permissions or elevate. No in-place upgrade/downgrade. This helper does not remove older registered previews.
+## If you just want to type
 
-## Physical typing targets (not enabled)
+Keep your current keyboard and wait for a daily build. Extracting the main archive will not add Fusion to Win+Space. Do not use old registration tools, change security settings or install certificates.
 
-Future approved desktop tests require public data, manual engine start, registration and switching validation before installation steps can be offered. Do not run on daily machines. Expect `ab` to show 明, Space to commit once, Esc to cancel; `wirm` then 2 selects 国; `functoin` then Tab accepts `function `, Enter keeps raw spelling. Backspace edits/undoes; 1–5 select slots; Up/Down page, Left/Right edit. Tap either Shift to switch Chinese/EN priority, not on chords. Test `my`, `STM32`, `GPIO_PIN`. Idle controls and shortcuts should pass through. Physical keys, caret, focus, browser and office hosts remain unverified.
+## Planned daily workflow (not available yet)
 
-Engineering engine: Session by default, in RAM only (100 words, 200 pairs), with public continuations and learning after successful edit acknowledgment only. Stop the engine to clear; restart with `Start-Engine.cmd --memory-off` to disable. No persistent mode or old history import. With valid predictions visible, Tab accepts the first and Alt+1–5 a listed suggestion; idle controls otherwise pass through. Test `hello` → Space → Tab for `hello world `, and 更新 → firmware. Physical behavior is unverified. Use no private text. Report only version, Windows build, application version, public steps, error code, expected/actual result and recovery outcome. Omit account names, paths and full logs.
+1. **Prepare:** use a supported Windows x64 desktop and standard account. Save matching offline recovery first, then the main package. Check versions and digests.
+2. **Install and switch:** wait for a verified signed installer and final instructions. Keep the original keyboard and choose Fusion manually with Win+Space.
+3. **Type:** press physical `a`, `b` in blank Notepad. Expect preedit and 明. One Space should leave only 明. Repeat `ab` then Esc; no extra text should appear.
+4. **Stop:** switch back first, then stop your own engine. Never force-close other apps.
+5. **Remove and recover:** the future standalone helper should preview and remove that version. After signing in again, verify the original keyboards and defaults. Today's `Uninstaller` only manages engineering staging files. It cannot unregister a keyboard or upgrade/downgrade it.
+
+## Intended physical keys
+
+| State | Key | Expected result |
+|---|---|---|
+| Composing | Tab or Space | Accept highlight; `functoin` + Tab gives `function` plus one space |
+| Composing | Enter / Esc | Enter keeps raw `functoin`; Esc cancels |
+| Composing | Backspace / ← → | Delete or undo partial selection / move caret |
+| Candidates | ↑ ↓ / 1–5 | Move and page / choose a slot; `wirm` + 2 gives 国 |
+| Missing root | Lowercase `z` | Replace one root; `zb` finds 明 |
+| Priority | Tap either Shift | Toggle Chinese/EN priority without disabling either; chords do not toggle |
+| Predictions visible | Tab / Alt+1–5 | Accept first / specific choice; `hello` + Space + Tab gives `hello world ` |
+| Idle | Tab, digits, arrows, shortcuts | Pass through to the app |
+
+The engineering engine retains up to 100 words and 200 pairs in memory only by default. Stopping it clears them. No persistence. Passwords, unknown safety and unsupported fields should pass through. Use public examples only, never real passwords.
+
+**Report:** build, Windows and app versions, synthetic keys, expected/actual result and whether switching back worked. Omit accounts, paths, personal text and full logs. Engineers: see [recovery checks](RECOVERY.en.md).

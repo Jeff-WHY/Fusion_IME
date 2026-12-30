@@ -19,9 +19,9 @@ cl.exe /nologo /std:c++17 /EHsc /W4 /MT /Itarget /DALPHA_FIXTURE packaging/profi
 if ($LASTEXITCODE) { throw 'Fixture build failed' }
 python tests/lifecycle.py
 if ($LASTEXITCODE) { throw 'File lifecycle failed' }
-$common=@('recovery.exe','Status.cmd','Repair.cmd','Uninstall.cmd','Clean.cmd','USER_GUIDE.md','USER_GUIDE.en.md','VERSION.txt')
+$common=@('recovery.exe','Status.cmd','Repair.cmd','Uninstall.cmd','Clean.cmd','USER_GUIDE.md','USER_GUIDE.en.md','RECOVERY.md','RECOVERY.en.md','VERSION.txt')
 foreach ($dir in $rescue,$stage) {
-    Copy-Item target/recovery.exe,USER_GUIDE.md,USER_GUIDE.en.md $dir
+    Copy-Item target/recovery.exe,USER_GUIDE.md,USER_GUIDE.en.md,RECOVERY.md,RECOVERY.en.md $dir
     foreach ($pair in 'Status status','Repair repair','Uninstall remove','Clean clean') {
         $name,$op=$pair.Split(' ')
         @('@echo off',"`"%~dp0recovery.exe`" $op",'pause') | Set-Content "$dir/$name.cmd" -Encoding ascii
@@ -50,6 +50,9 @@ foreach ($dir in $rescue,$stage) {
             if ($LASTEXITCODE -and !($op -eq 'repair' -and $LASTEXITCODE -eq 5)) { throw 'Dry run failed' }
         }
         if ($dir -eq $stage) {
+            & .\recovery.exe verify
+            if ($LASTEXITCODE -ne 11) { throw 'Unsigned engineering build must fail trust preflight' }
+            Write-Host 'PASS: unsigned x64 payload rejected by offline trust preflight'
             & ..\native\load.exe (Resolve-Path service.dll).Path
             if ($LASTEXITCODE) { throw 'DLL load failed' }
             & .\Download.ps1
