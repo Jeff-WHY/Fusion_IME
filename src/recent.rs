@@ -55,6 +55,7 @@ impl Record {
 #[derive(Default)]
 pub(crate) struct Recent {
     pub path: Option<PathBuf>,
+    ram: bool,
     words: Vec<Record>,
     pairs: Vec<(Record, Record)>,
     previous: Option<Record>,
@@ -65,8 +66,18 @@ impl Recent {
     pub fn new(path: PathBuf, essay: &str) -> Self {
         let mut name = path.into_os_string();
         name.push(".v2");
+        Self::build(Some(name.into()), essay)
+    }
+    pub fn session(essay: &str) -> Self {
+        Self::build(None, essay)
+    }
+    pub fn enabled(&self) -> bool {
+        self.ram || self.path.is_some()
+    }
+    fn build(path: Option<PathBuf>, essay: &str) -> Self {
         let mut m = Self {
-            path: Some(name.into()),
+            ram: path.is_none(),
+            path,
             ..Self::default()
         };
         for line in essay.lines() {
@@ -205,12 +216,12 @@ impl Recent {
         result
     }
     pub fn confirm(&mut self, w: Record) {
-        if self.path.is_none() || !w.valid() {
+        if !self.enabled() || !w.valid() {
             self.boundary();
             return;
         }
         self.prepare();
-        if self.path.is_none() {
+        if !self.enabled() {
             return;
         }
         self.words.retain(|x| x != &w);

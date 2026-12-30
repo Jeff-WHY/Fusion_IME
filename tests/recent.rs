@@ -60,3 +60,53 @@ fn stored_and_filtered() {
     std::fs::remove_file(dir.join("recent.tsv.v2")).unwrap();
     std::fs::remove_dir(dir).unwrap()
 }
+
+#[test]
+fn ram_chinese_predictions_filter_and_reset() {
+    let mut s = sample(std::path::Path::new("unused"));
+    s.enable_session_recent("明天\t1200\n明日\t1100");
+    s.replace("a");
+    s.prepare_edit(1, |s| s.key(Space)).unwrap();
+    assert!(s.overlay().is_none());
+    assert!(s.confirm_edit(1));
+    assert_eq!(s.overlay().unwrap().0, ["天", "日"]);
+    s.prepare_edit(2, |s| s.key(Alt(2))).unwrap();
+    assert!(s.confirm_edit(2));
+    s.replace("a");
+    s.key(Space);
+    assert_eq!(s.overlay().unwrap().0[0], "日");
+    s.key(Blur);
+    assert!(s.key(Tab).pass);
+    s.replace("a");
+    s.prepare_edit(3, |s| s.key(Space)).unwrap();
+    s.configure("language.zh=false".parse().unwrap()).unwrap();
+    assert!(!s.confirm_edit(3));
+    assert!(s.overlay().is_none());
+    s.disable_recent();
+    assert!(s.key(Recent).pass);
+}
+
+#[test]
+fn session_memory_reweights_only_confirmed_pairs() {
+    let mut s = sample(std::path::Path::new("unused"));
+    s.enable_session_recent("明天\t1200\n明日\t1100");
+    for id in 1..=3 {
+        s.replace("a");
+        s.key(Space);
+        s.prepare_edit(id, |s| s.key(Alt(2))).unwrap();
+        s.abort_edit();
+    }
+    s.replace("a");
+    s.key(Space);
+    assert_eq!(s.overlay().unwrap().0[0], "天");
+    s.prepare_edit(4, |s| s.key(Alt(2))).unwrap();
+    assert!(s.confirm_edit(4));
+    s.replace("a");
+    s.key(Space);
+    assert_eq!(s.overlay().unwrap().0[0], "日");
+    s.enable_session_recent("");
+    s.replace("a");
+    s.key(Enter);
+    assert!(s.overlay().is_none());
+    assert!(s.key(Recent).pass);
+}

@@ -249,3 +249,67 @@ fn identifiers_are_not_replaced() {
     s.replace("heLLo");
     assert_eq!(s.key(Tab).commit, "heLLo ")
 }
+
+#[test]
+fn deferred_ram_ack_only() {
+    let mut s = fixture();
+    s.enable_session_recent("");
+    s.replace("hello");
+    assert_eq!(s.prepare_edit(1, |s| s.key(Space)).unwrap().commit, "hello ");
+    assert!(s.overlay().is_none());
+    assert!(!s.confirm_edit(2));
+    assert!(s.prepare_edit(2, |s| s.key(Tab)).is_none());
+    s.abort_edit();
+    assert!(!s.confirm_edit(1));
+    assert!(s.key(Recent).pass);
+    s.replace("hello");
+    s.prepare_edit(3, |s| s.key(Space)).unwrap();
+    assert!(s.confirm_edit(3));
+    assert!(!s.confirm_edit(3));
+    assert_eq!(s.overlay().unwrap().0[0], "world");
+    assert_eq!(s.prepare_edit(4, |s| s.key(Tab)).unwrap().commit, "world ");
+    s.set_private(true);
+    assert!(!s.confirm_edit(4));
+    s.set_private(false);
+    s.key(Recent);
+    assert_eq!(s.overlay().unwrap().0, ["hello"]);
+    s.enable_session_recent("");
+    assert!(s.key(Recent).pass);
+}
+
+#[test]
+fn deferred_provider_callback_once() {
+    use std::{cell::Cell, rc::Rc};
+    struct Counter(Dictionary, Rc<Cell<usize>>);
+    impl Provider for Counter {
+        fn can_handle(&self, input: &str) -> bool {
+            self.0.can_handle(input)
+        }
+        fn query(&mut self, input: &str) -> Vec<Path> {
+            let mut paths = self.0.query(input);
+            for path in &mut paths {
+                path.callback_id = Some(42);
+            }
+            paths
+        }
+        fn on_select(&mut self, id: u64) {
+            assert_eq!(id, 42);
+            self.1.set(self.1.get() + 1);
+        }
+    }
+    let calls = Rc::new(Cell::new(0));
+    let mut s = Session::new(Forms::parse("", None).unwrap(), Config::default()).unwrap();
+    let dict = Dictionary::parse("[DATA]\nab 明", "漢字\t倉頡碼\t標註", "").unwrap();
+    s.add("cangjie", "zh", Counter(dict, calls.clone()));
+    for id in 1..=2 {
+        s.replace("ab");
+        assert_eq!(s.prepare_edit(id, |s| s.key(Tab)).unwrap().commit, "明");
+        assert_eq!(calls.get(), 0);
+        if id == 1 {
+            s.abort_edit();
+        }
+    }
+    assert!(s.confirm_edit(2));
+    assert!(!s.confirm_edit(2));
+    assert_eq!(calls.get(), 1);
+}

@@ -50,7 +50,15 @@ struct Partial {
     navigated: bool,
     callback: Option<(usize, u64)>,
 }
+struct PendingEdit {
+    id: u64,
+    callbacks: Vec<(usize, u64)>,
+    record: Option<recent::Record>,
+    reset: bool,
+}
+
 pub struct Session {
+    pending: Option<PendingEdit>,
     undo: Vec<Partial>,
     reg: Registry,
     names: Vec<(&'static str, &'static str)>,
@@ -74,6 +82,7 @@ impl Session {
     pub fn new(forms: Forms, cfg: Config) -> Result<Self, String> {
         forms.validate(&cfg)?;
         Ok(Self {
+            pending: None,
             undo: vec![],
             reg: Registry::default(),
             names: vec![],
@@ -129,6 +138,7 @@ impl Session {
     }
     pub fn configure(&mut self, c: Config) -> Result<(), String> {
         self.forms.validate(&c)?;
+        self.abort_edit();
         self.reg.reset();
         self.wildcard_pages.clear();
         self.panel = None;
@@ -144,6 +154,7 @@ impl Session {
         Ok(())
     }
     pub fn trigger(&mut self, id: Option<String>) {
+        self.abort_edit();
         self.panel = None;
         self.predictions.clear();
         self.memory.boundary();
@@ -189,11 +200,16 @@ impl Session {
         self.selected.clear();
         self.cursor = 0;
         self.manual = None;
-        self.reg.reset();
+        if let Some(edit) = &mut self.pending {
+            edit.reset = true;
+        } else {
+            self.reg.reset();
+        }
         self.predictions.clear();
         self.refresh()
     }
     pub fn replace(&mut self, s: &str) {
+        self.abort_edit();
         self.reg.reset();
         self.panel = None;
         self.input.clear();
@@ -306,7 +322,11 @@ impl Session {
         let callback = p.source_slot.zip(p.callback_id);
         if p.consumed_length == self.input.len() {
             for (i, id) in self.undo.iter().filter_map(|u| u.callback).chain(callback) {
-                self.reg.0[i].1.on_select(id)
+                if let Some(edit) = &mut self.pending {
+                    edit.callbacks.push((i, id));
+                } else {
+                    self.reg.0[i].1.on_select(id)
+                }
             }
             let route = self
                 .undo
@@ -348,8 +368,10 @@ impl Session {
         }
     }
     fn raw(&mut self, pass: bool) -> Event {
-        for (i, id) in self.undo.iter().filter_map(|u| u.callback) {
-            self.reg.0[i].1.on_select(id)
+        if self.pending.is_none() {
+            for (i, id) in self.undo.iter().filter_map(|u| u.callback) {
+                self.reg.0[i].1.on_select(id)
+            }
         }
         let commit = format!("{}{}", self.selected, self.input);
         self.clear();
@@ -370,13 +392,60 @@ impl Session {
                 .collect()
         }
     }
+    /// 純記憶體模式：不建立或讀取任何歷史檔。
+    pub fn enable_session_recent(&mut self, essay: &str) {
+        self.abort_edit();
+        self.clear();
+        self.memory = recent::Recent::session(essay);
+    }
+
+    /// 僅供單筆同步事件。呼叫端驗證租約及順序，等待確認期間不得另送按鍵。
+    pub fn prepare_edit(&mut self, id: u64, apply: impl FnOnce(&mut Self) -> Event) -> Option<Event> {
+        if id == 0 || self.pending.is_some() || self.private {
+            return None;
+        }
+        self.pending = Some(PendingEdit {
+            id,
+            callbacks: Vec::new(),
+            record: None,
+            reset: false,
+        });
+        Some(apply(self))
+    }
+
+    pub fn abort_edit(&mut self) {
+        if self.pending.take().is_some() {
+            self.memory.boundary();
+            self.clear();
+        }
+    }
+
+    pub fn confirm_edit(&mut self, id: u64) -> bool {
+        if self.pending.as_ref().map(|e| e.id) != Some(id) {
+            return false;
+        }
+        let edit = self.pending.take().unwrap();
+        for (slot, callback) in edit.callbacks {
+            self.reg.0[slot].1.on_select(callback);
+        }
+        if edit.reset {
+            self.reg.reset();
+        }
+        if let Some(record) = edit.record {
+            self.learn(record);
+        }
+        true
+    }
+
     pub fn disable_recent(&mut self) {
+        self.abort_edit();
         self.memory = recent::Recent::default();
         self.panel = None;
         self.predictions.clear();
         self.refresh()
     }
     pub fn enable_recent(&mut self, path: std::path::PathBuf, essay: &str) {
+        self.abort_edit();
         self.clear();
         self.memory = recent::Recent::new(path, essay)
     }
@@ -390,7 +459,11 @@ impl Session {
         }
     }
     fn learn(&mut self, record: recent::Record) {
-        if !self.private && self.memory.path.is_some() {
+        if !self.private && self.memory.enabled() {
+            if let Some(edit) = &mut self.pending {
+                edit.record = Some(record);
+                return;
+            }
             let text = record.text.clone();
             self.memory.confirm(record);
             self.predictions =
@@ -401,11 +474,15 @@ impl Session {
         }
     }
     pub fn set_private(&mut self, on: bool) {
+        self.abort_edit();
         self.private = on;
         self.memory.boundary();
         self.clear()
     }
     pub fn key(&mut self, k: Key) -> Event {
+        if k == Key::Blur {
+            self.abort_edit();
+        }
         if self.private {
             return Event {
                 pass: true,
@@ -433,7 +510,7 @@ impl Session {
             self.memory.boundary();
             return self.raw(true);
         }
-        if self.memory.path.is_none() {
+        if !self.memory.enabled() {
             return self.key_inner(k);
         }
         if k == Blur {
