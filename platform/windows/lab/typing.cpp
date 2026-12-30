@@ -37,6 +37,9 @@ int run(HINSTANCE instance) {
         WS_CHILD|WS_VISIBLE,18,16,805,26,window,nullptr,instance,nullptr);
     statusLine=CreateWindowW(L"STATIC",L"Ready - click either field. No input is saved.",WS_CHILD|WS_VISIBLE,18,392,805,35,window,nullptr,instance,nullptr);
     HFONT font=CreateFontW(-28,0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Microsoft JhengHei UI");
+    auto tsf=LoadLibraryExW(L"msctf.dll",nullptr,LOAD_LIBRARY_SEARCH_SYSTEM32);
+    auto setScope=tsf ? reinterpret_cast<HRESULT(WINAPI*)(HWND,InputScope)>(GetProcAddress(tsf,"SetInputScope")) : nullptr;
+    if (!setScope) return 7;
     for (int i=0;i<2;i++) {
         auto h=CreateWindowExW(WS_EX_CLIENTEDGE,MSFTEDIT_CLASS,L"",WS_CHILD|WS_VISIBLE|WS_TABSTOP|ES_MULTILINE|ES_AUTOVSCROLL|ES_WANTRETURN,
             18,48+165*i,796,137,window,nullptr,instance,nullptr);
@@ -44,7 +47,7 @@ int run(HINSTANCE instance) {
         editors[i]=h;
         SendMessageW(h,EM_SETEDITSTYLE,SES_USECTF,SES_USECTF);
         SendMessageW(h,WM_SETFONT,(WPARAM)font,TRUE);
-        if (FAILED(SetInputScope(h,IS_DEFAULT))) return 7;
+        if (FAILED(setScope(h,IS_DEFAULT))) return 7;
     }
     ComPtr<Service> service;service.Attach(new Service);
     if (service->Activate(mgr.Get(),id)!=S_OK) return 8;
