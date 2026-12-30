@@ -8,7 +8,11 @@ if not exist data\OpenCC_TSCharacters.txt (
   exit /b 1
 )
 echo Fusion TSF engineering test. Switch away before stopping with Ctrl+C.
-engine.exe --public data --pipe
+if /i "%~1"=="--memory-off" (
+  engine.exe --public data --pipe --memory-off
+) else (
+  engine.exe --public data --pipe
+)
 if errorlevel 1 (
   echo Cannot start. Verify the data and check for an existing engine. Do not elevate.
   pause

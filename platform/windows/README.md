@@ -25,4 +25,4 @@ for x in lifecycle keys vectors; do g++ -std=c++17 -Wall -Wextra -Werror tests/$
 
 從本目錄執行，`--public` 需根 `data/` 七份公開資料。原生 CI 待授權；`tests/native.cmd`、`tests/pipe.cmd`、`packaging/package.ps1` 僅工程檢查。`tests/lifecycle.py` 在空白測試資料夾用測試專用編譯版本，不改系統。真實清理、損壞記錄、檔案競態及資料保留仍需審查。
 
-D2 提案待批准：`src/recent.rs` 分離 RAM 與持久儲存，重用既有公開續詞、示例及 100 詞／200 對上限。`src/session.rs` 新增可選延後交易，保留候選路徑、回呼、學習及預測至一次成功 ACK；失敗、逾時、原文或切焦捨棄。`tests/recent.rs`、`tests/intent.rs` 驗證重複 ACK、拒絕、過濾、清除、重啟、上下文隔離及原有即時模式。預設現有 API 不變，回復時關閉新模式並撤回獨立核心提交。未核准前預測維持關閉，不以暫存歷史模擬。
+D2：已實作選用的 prepare_edit／confirm_edit／abort_edit 及純 RAM 記憶，舊呼叫端維持即時模式。Linux 回歸：48 離線、59 完整、11 重播。預測使用獨立確認後回覆及租約內版本選取。`--memory-off` 可關閉；持久化及實體桌面仍未驗收。

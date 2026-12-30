@@ -34,7 +34,7 @@ inline std::vector<std::string_view> fields(std::string_view text) {
 }
 class Client {
     Handle pipe, process;
-    std::string prefix, edit;
+    std::string prefix, edit, snapshot;
     uint64_t request = 0;
     std::vector<char> buffer;
     bool exchange(const std::string& text, std::string& reply, Clock::time_point until) {
@@ -56,8 +56,10 @@ class Client {
     }
     std::string tag() { return prefix+std::to_string(++request)+"\t1"; }
 public:
+    size_t predictions = 0;
+    std::wstring menu;
     bool connected() const { return bool(pipe); }
-    void close() { pipe.reset(); process.reset(); edit.clear(); prefix.clear(); request=0; }
+    void close() { predictions=0; menu.clear(); snapshot.clear(); pipe.reset(); process.reset(); edit.clear(); prefix.clear(); request=0; }
     bool begin(Clock::time_point until) {
         close();
         Identity me;
@@ -81,7 +83,12 @@ public:
         if (!edit.empty()) return false;
         auto id = tag();
         std::string reply;
-        if (!exchange("Key\t"+id+"\t"+token,reply,until) || reply.rfind("Frame\t"+id+"\t",0)!=0) return false;
+        std::string msg="Key\t"+id+"\t"+token;
+        if (token.size()==2 && token[0]=='P') {
+            if (snapshot.empty() || token[1]<'1' || size_t(token[1]-'0')>predictions) return false;
+            msg="Predict\t"+id+"\t"+snapshot+"\t"+token[1];
+        }
+        if (!exchange(msg,reply,until) || reply.rfind("Frame\t"+id+"\t",0)!=0) return false;
         auto f = fields(reply);
         if (f.empty() || (f.back()!="EN" && f.back()!="ZH")) return false;
         bool english = f.back()=="EN";
@@ -113,7 +120,18 @@ public:
         if (edit.empty()) return false;
         auto id = tag();
         std::string reply;
-        bool ok = exchange((applied?"Applied\t":"Aborted\t")+id+"\t"+edit,reply,until) && reply=="Ok\t"+id;
+        bool ok = exchange((applied?"Applied\t":"Aborted\t")+id+"\t"+edit,reply,until);
+        predictions=0; menu.clear(); snapshot.clear();
+        if (ok && reply!="Ok\t"+id) {
+            auto f=fields(reply);
+            ok=applied && reply.rfind("Ok\t"+id+"\tPrediction\t"+edit+"\t",0)==0 && f.size()>=10 && f.size()<=14;
+            for (size_t i=9;ok && i<f.size();++i) {
+                std::wstring word;
+                ok=wide(f[i],word) && !word.empty();
+                menu+=L"  Alt+"+std::to_wstring(++predictions)+L". "+word;
+            }
+            snapshot=edit;
+        }
         edit.clear();
         if (!ok || !applied) close();
         return ok;

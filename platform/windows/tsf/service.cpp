@@ -27,7 +27,24 @@ public:
 #include "edit.h"
 namespace {
 class Service final : public Object<Service, ITfTextInputProcessor>, public ITfKeyEventSink,
-                      public ITfCompositionSink, public ITfThreadMgrEventSink {
+                      public ITfCompositionSink, public ITfThreadMgrEventSink, public ITfTextEditSink {
+    ComPtr<ITfSource> watched;
+    ComPtr<ITfRange> anchor;
+    DWORD watchCookie=TF_INVALID_COOKIE;
+    void unwatch() {
+        anchor.Reset();
+        auto old=watched;
+        watched.Reset();
+        if (old) old->UnadviseSink(watchCookie);
+        watchCookie=TF_INVALID_COOKIE;
+    }
+    bool watch(ITfContext* ctx, ITfRange* pos) {
+        ComPtr<ITfSource> src;
+        if (!pos || ctx->QueryInterface(IID_PPV_ARGS(&src))!=S_OK ||
+            src->AdviseSink(__uuidof(ITfTextEditSink),static_cast<ITfTextEditSink*>(this),&watchCookie)!=S_OK) return false;
+        watched=src; anchor=pos; doc.owner=ctx;
+        return true;
+    }
     ComPtr<ITfThreadMgr> manager;
     ComPtr<ITfSource> source;
     DWORD cookie = TF_INVALID_COOKIE;
@@ -52,6 +69,7 @@ class Service final : public Object<Service, ITfTextInputProcessor>, public ITfK
         if (busy) return;
         busy = true;
         channel.close();
+        unwatch();
         doc.abandon(client);
         busy = false;
         invalidated = false;
@@ -71,7 +89,14 @@ class Service final : public Object<Service, ITfTextInputProcessor>, public ITfK
     std::string eligible(ITfContext* ctx,WPARAM vk,LPARAM flags) const {
         if (!keys || !ctx || busy || changing || !ipc::image(GetCurrentProcess(),ipc::hostPath())) return {};
         if (doc.owner && doc.owner.Get()!=ctx) return {};
-        if (shortcut() || Clock::now()<retry) return {};
+        if (Clock::now()<retry) return {};
+        if (anchor && doc.popup && IsWindowVisible(doc.popup) && channel.predictions && !(flags&(1L<<30)) &&
+            GetKeyState(VK_CONTROL)>=0 && GetKeyState(VK_SHIFT)>=0 && GetKeyState(VK_LWIN)>=0 && GetKeyState(VK_RWIN)>=0) {
+            if (vk==VK_TAB && GetKeyState(VK_MENU)>=0) return "P1";
+            if (GetKeyState(VK_MENU)<0 && GetKeyState(VK_RMENU)>=0 && vk>='1' && vk<='5' && vk-'0'<=channel.predictions)
+                return std::string("P")+char(vk);
+        }
+        if (shortcut()) return {};
         bool modified = GetKeyState(VK_SHIFT)<0;
         if (vk>255 || (vk>='A' && vk<='Z' && MapVirtualKeyW(UINT(vk),MAPVK_VK_TO_CHAR)!=vk)) return {};
         if (vk>='A' && vk<='Z') return std::string(1,char(vk+((modified!=bool(GetKeyState(VK_CAPITAL)&1))?0:32)));
@@ -87,16 +112,20 @@ class Service final : public Object<Service, ITfTextInputProcessor>, public ITfK
         using namespace std::chrono_literals;
         auto until = Clock::now()+50ms;
         ::keys::Attempt attempt{doc.epoch};
-        ComPtr<ITfRange> before;
+        ComPtr<ITfRange> before,after;
+        bool predict=token.size()==2 && token[0]=='P';
+        if (predict && !anchor) return false;
         auto valid = [&]{ return focused(ctx) && doc.epoch==attempt.epoch && Clock::now()<until; };
         if (!valid() || !SyncEdit::run(ctx,client,TF_ES_READ,[&](TfEditCookie ec) -> HRESULT {
-            if (!caret(ctx,ec,before)) return E_FAIL;
+            if (!caret(ctx,ec,before) || (anchor && !samePoint(ec,before.Get(),anchor.Get()))) return E_FAIL;
             ComPtr<ITfRange> r;
             return (!doc.composition || doc.matches(ec,before.Get(),r)) ? S_OK : E_FAIL;
         }) || !valid()) return false;
         if (!channel.connected() && (doc.composition || !channel.begin(until))) {
             retry=Clock::now()+250ms; return false;
         }
+        unwatch();
+        doc.hide();
         ipc::Page page;
         if (!valid() || !channel.key(token,page,until) || !valid()) return false;
         if (page.pass && (!doc.composition || page.commit.empty() || !page.preedit.empty())) return false;
@@ -110,7 +139,10 @@ class Service final : public Object<Service, ITfTextInputProcessor>, public ITfK
         bool applied = SyncEdit::run(ctx,client,TF_ES_READWRITE,[&](TfEditCookie ec) -> HRESULT {
             ComPtr<ITfRange> selection,range;
             if (!valid() || !caret(ctx,ec,selection) || !samePoint(ec,selection.Get(),before.Get())) return E_FAIL;
-            if (doc.composition) {
+            if (predict) {
+                if (doc.composition || page.commit.empty() || !page.preedit.empty()) return E_FAIL;
+                range=selection;
+            } else if (doc.composition) {
                 if (!doc.matches(ec,selection.Get(),range)) return E_FAIL;
             } else {
                 ComPtr<ITfContextComposition> api;
@@ -139,7 +171,8 @@ class Service final : public Object<Service, ITfTextInputProcessor>, public ITfK
             TF_SELECTION next{range.Get(),{TF_AE_NONE,FALSE}};
             if (!valid() || ctx->SetSelection(ec,1,&next)!=S_OK || !valid()) return E_FAIL;
             if (page.preedit.empty()) {
-                HRESULT hr=doc.end(ec);
+                HRESULT hr=predict ? S_OK : doc.end(ec);
+                if (hr==S_OK && !page.commit.empty() && !page.pass) after=range;
                 if (hr==S_OK && page.pass && !invalidated) *eaten=FALSE;
                 return hr;
             }
@@ -151,8 +184,10 @@ class Service final : public Object<Service, ITfTextInputProcessor>, public ITfK
         });
         bool confirmed = channel.finish(applied && !invalidated,until);
         if (!confirmed || !applied || !valid()) return false;
-        if (page.preedit.empty()) doc.hide(); else doc.show(page.label,rect);
-        if (page.preedit.empty()) channel.close();
+        if (!page.preedit.empty()) doc.show(page.label,rect);
+        else if (after && watch(ctx,after.Get())) {
+            if (channel.predictions) doc.show(channel.menu,rect);
+        } else { doc.owner.Reset(); channel.close(); }
         return true;
     }
     ITfKeystrokeMgr* keys = nullptr;
@@ -175,6 +210,7 @@ public:
             *out = static_cast<ITfKeyEventSink*>(this);
         else if (iid == __uuidof(ITfCompositionSink)) *out = static_cast<ITfCompositionSink*>(this);
         else if (iid == __uuidof(ITfThreadMgrEventSink)) *out = static_cast<ITfThreadMgrEventSink*>(this);
+        else if (iid == __uuidof(ITfTextEditSink)) *out = static_cast<ITfTextEditSink*>(this);
         else return E_NOINTERFACE;
         AddRef();
         return S_OK;
@@ -215,6 +251,10 @@ public:
         Release();
         return hr;
     }
+    HRESULT STDMETHODCALLTYPE OnEndEdit(ITfContext*, TfEditCookie, ITfEditRecord*) override {
+        if (anchor && !busy) invalidate();
+        return S_OK;
+    }
     HRESULT STDMETHODCALLTYPE OnCompositionTerminated(TfEditCookie,ITfComposition* c) override {
         if (!doc.ending && doc.composition.Get()==c) { doc.clear(); invalidate(); }
         return S_OK;
@@ -232,6 +272,7 @@ public:
             // Observing a chord disarms the tap even when TSF passes the chord through.
             if (!side(vk,flags)) shift.cancel();
             *e=ctx && keys && !busy && (side(vk,flags) || !eligible(ctx,vk,flags).empty());
+            if (!*e && !busy && anchor && vk!=VK_MENU && vk!=VK_LMENU) invalidate();
         } catch (...) {}
         return S_OK;
     }

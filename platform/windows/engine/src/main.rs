@@ -48,6 +48,7 @@ fn number(s: &str) -> Option<u64> {
 
 impl Engine {
     fn reset(&mut self) {
+        self.session.abort_edit();
         self.spacing.key(&mut self.session, Key::Blur, None);
         self.owner = None;
         self.pending = None;
@@ -90,8 +91,20 @@ impl Engine {
             }
             ("Applied"|"Aborted", [edit]) if self.pending?.0 == number(edit)? => {
                 self.pending = None;
-                if *op == "Aborted" { self.reset(); }
-                return Some(format!("Ok\t{tag}"));
+                if *op == "Aborted" {
+                    self.reset();
+                    return Some(format!("Ok\t{tag}"));
+                }
+                if !self.session.confirm_edit(number(edit)?) { self.reset(); return None; }
+                let mut reply = format!("Ok\t{tag}");
+                if let Some((words, _)) = self.session.overlay() {
+                    reply.push_str(&format!("\tPrediction\t{edit}"));
+                    for word in words.iter().take(5) {
+                        reply.push('\t');
+                        reply.push_str(word);
+                    }
+                }
+                return Some(reply);
             }
             _ if self.pending.is_some() => return None,
             _ => (),
@@ -101,6 +114,12 @@ impl Engine {
             (v.as_bytes()[0].is_ascii_punctuation() || matches!(v.as_bytes()[0], b'0'|b'6'..=b'9')));
         let k = match (*op,args) {
             _ if printable => Key::Enter,
+            ("Predict", [rev, slot]) if number(rev)? == self.snapshot => {
+                let n = usize::try_from(number(slot)?).ok()?;
+                if n > 5 || n > s.overlay()?.0.len() { return None; }
+                Key::Alt(n)
+            }
+            ("Key", ["Tab"]) if s.input().is_empty() && s.overlay().is_some() => return None,
             ("Key", [v]) => key(v)?,
             ("Select", [rev, candidate]) if number(rev)? == self.snapshot => {
                 let slot = usize::try_from(number(candidate)?-1).ok()?;
@@ -112,13 +131,13 @@ impl Engine {
             self.reset();
             return None;
         }
-        let event = if printable {
-            let (event, delete) = self.spacing.punctuation(s, args[0].chars().next()?, None);
-            if delete { self.reset(); return None; }
-            event
-        } else {
-            self.spacing.key(s, k, None)
-        };
+        let event = s.prepare_edit(req, |s| {
+            if printable {
+                self.spacing.punctuation(s, args[0].as_bytes()[0] as char, None).0
+            } else {
+                self.spacing.key(s, k, None)
+            }
+        })?;
         self.snapshot = req;
         self.pending = Some((req,Instant::now()));
         let start = s.highlight()/5*5;
@@ -136,7 +155,7 @@ impl Engine {
 
 fn run() -> io::Result<()> {
     let invalid = io::ErrorKind::InvalidInput;
-    let session = match env::args().nth(1).as_deref() {
+    let mut session = match env::args().nth(1).as_deref() {
         Some("--fixture") => fixture(),
         Some("--public") if env::var_os("KEYBOARD_NO_ASPELL").is_some() => {
             let dir = std::path::PathBuf::from(env::args_os().nth(2).ok_or(invalid)?);
@@ -148,6 +167,13 @@ fn run() -> io::Result<()> {
         }
         _ => return Err(invalid.into()),
     }.map_err(|_| invalid)?;
+    if !env::args().any(|arg| arg == "--memory-off") {
+        let essay = if env::args().nth(1).as_deref() == Some("--public") {
+            let dir = std::path::PathBuf::from(env::args_os().nth(2).ok_or(invalid)?);
+            keyboard::checked(&dir, keyboard::FREQ).map_err(|_| invalid)?
+        } else { String::new() };
+        session.enable_session_recent(&essay);
+    }
     use std::hash::{BuildHasher, RandomState};
     // Correlation only; this is not an authentication credential.
     let generation = RandomState::new().hash_one(std::process::id()).max(1);

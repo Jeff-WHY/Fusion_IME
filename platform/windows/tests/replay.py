@@ -204,6 +204,23 @@ class Tests(unittest.TestCase):
         self.assertEqual(h.type('a','b','Left')[9],'1')
         self.assertEqual(h.type('Right')[9],'2')
 
+    def test_prediction_ack(self):
+        h = self.start()
+        h.type(*'hello')
+        frame = h.call('Key','Space')
+        self.assertEqual(frame[15],'hello ')
+        self.assertTrue(h.apply(frame,lost=True))
+        ack = h.call('Applied',frame[14])
+        self.assertEqual(ack[7:],['Prediction',frame[14],'world'])
+        self.assertEqual(h.call('Applied',frame[14]),['Reject'])
+        self.assertEqual(h.call('Predict',1,1),['Reject'])
+        self.assertEqual(h.call('Predict',frame[14],2),['Reject'])
+        self.assertTrue(h.apply(h.call('Predict',frame[14],1)))
+        self.assertEqual(h.document[1],'hello world ')
+        h.focus()
+        self.assertEqual(h.call('Predict',frame[14],1),['Reject'])
+        self.assertEqual(h.type('Tab')[7],'pass')
+
     def test_pages(self):
         h = self.start()
         first = h.type('a')

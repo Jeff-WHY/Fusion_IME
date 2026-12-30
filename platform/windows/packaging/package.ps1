@@ -56,6 +56,10 @@ foreach ($dir in $rescue,$stage) {
             $env:KEYBOARD_NO_ASPELL='1'
             python ..\..\tests\extracted.py
             if ($LASTEXITCODE) { throw 'Engine test failed' }
+            $env:D=(Resolve-Path data).Path
+            $env:RUSTUP_TOOLCHAIN='1.100.0'
+            cargo test --manifest-path ../../../../Cargo.toml --locked --offline --release -- --include-ignored
+            if ($LASTEXITCODE) { throw 'Shared core regression failed' }
         }
     } finally { Pop-Location }
 }
