@@ -28,3 +28,7 @@ for x in lifecycle keys vectors; do g++ -std=c++17 -Wall -Wextra -Werror tests/$
 D2：已實作選用的 prepare_edit／confirm_edit／abort_edit 及純 RAM 記憶，舊呼叫端維持即時模式。Linux 回歸：48 離線、59 完整、11 重播。預測使用獨立確認後回覆及租約內版本選取。`--memory-off` 可關閉；持久化及實體桌面仍未驗收。
 
 [驗收矩陣](README.md)。主包的 `recovery.exe verify` 只讀取同目錄引擎和 DLL，先比對內嵌摘要，再用 Windows Authenticode 快取離線檢查。結束碼 10 表示缺檔或不相符、11 表示不受信任；0 也不代表發行者已核准或已註冊。依 [Microsoft IME 要求](https://learn.microsoft.com/en-us/windows/apps/develop/input/input-method-editors)，未簽署包不得當成一般可安裝輸入法。
+
+## 2026-12-31 · 乾淨 Windows 11 虛擬機
+
+`d518b97` 在 Windows 11 家用版 26300.9457 的免註冊測試：`service.dll` 可直接載入，復原預覽回傳 0，未簽署檢查回傳 11。`engine.exe` 則在握手前退出 `0xC0000135`，缺少 `MSVCP140.dll`、`VCRUNTIME140.dll`、`VCRUNTIME140_1.dll`。打包改用 Rust `+crt-static` 配合 MSVC `/MT`，解壓後檢查每個 PE 的匯入表。此測試不代表能以 Win+Space 選用鍵盤。

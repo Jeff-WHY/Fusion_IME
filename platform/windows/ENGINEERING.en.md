@@ -27,3 +27,7 @@ From here, `--public` requires seven public files in root `data/`. Native CI is 
 D2: optional prepare_edit / confirm_edit / abort_edit and RAM-only memory implemented. Existing callers remain eager. Linux regression: 48 offline, 59 full, 11 replay checks. Session predictions use a separate post-ACK reply and a scoped selection revision. Off via `--memory-off`; Persistent and physical desktop gates remain blocked.
 
 [Acceptance matrix](README.en.md). Main package `recovery.exe verify` checks the adjacent engine and DLL against embedded digests and uses offline Windows Authenticode cache verification. Exit 10 means missing or mismatched files; 11 means untrusted. Even 0 does not mean publisher approval or registration. See [Microsoft IME requirements](https://learn.microsoft.com/en-us/windows/apps/develop/input/input-method-editors); unsigned packages are not ordinary installable keyboards.
+
+## 2026-12-31 · Clean Windows 11 VM
+
+Registration-free checks of `d518b97` on Windows 11 Home 26300.9457: `service.dll` loaded, recovery preview returned 0 and unsigned verification returned 11. `engine.exe` exited before handshake with `0xC0000135`; `MSVCP140.dll`, `VCRUNTIME140.dll` and `VCRUNTIME140_1.dll` were absent. Packaging now pairs Rust `+crt-static` with MSVC `/MT` and checks each extracted PE import table. This does not establish Win+Space availability.

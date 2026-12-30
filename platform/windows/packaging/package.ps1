@@ -42,6 +42,13 @@ foreach ($dir in $rescue,$stage) {
             $hash,$name=$row -split '  ',2
             if ((Get-FileHash $name).Hash -ne $hash) { throw $name }
             if ($name -match '\.(dll|exe)$') {
+                # A fresh Windows desktop does not necessarily have the VC++ redistributable.
+                $imports = & dumpbin.exe /nologo /dependents $name
+                if ($LASTEXITCODE -or !($imports -match '\.dll\s*$')) { throw "Cannot inspect $name" }
+                if ($imports -match '^\s*(MSVCP|VCRUNTIME|CONCRT|VCOMP)\d+.*\.dll\s*$') {
+                    throw "Unexpected Visual C++ runtime dependency in $name"
+                }
+                Write-Host "PASS: $name has no VC++ redistributable imports"
                 $b=[IO.File]::ReadAllBytes((Resolve-Path $name).Path); $off=[BitConverter]::ToInt32($b,60)
                 if ([BitConverter]::ToUInt32($b,$off) -ne 17744 -or [BitConverter]::ToUInt16($b,$off+4) -ne 34404) { throw 'Expected PE x64' }
             }
