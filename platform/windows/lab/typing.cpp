@@ -9,11 +9,14 @@ namespace {
 HWND editors[2]{}, statusLine;
 Service* tip=nullptr;
 static bool labPublicField(ITfContext* ctx) {
-    HWND h=GetFocus(),viewWindow=nullptr;
-    ComPtr<ITfContextView> view;
+    HWND h=GetFocus();
+    DWORD pid=0;
+    ComPtr<ITfDocumentMgr> owner;
+    ComPtr<ITfContext> top;
     return h && (h==editors[0] || h==editors[1]) && GetAncestor(h,GA_ROOT)==GetForegroundWindow() &&
         !(GetWindowLongPtrW(h,GWL_STYLE)&(ES_PASSWORD|ES_READONLY)) && !SendMessageW(h,EM_GETPASSWORDCHAR,0,0) &&
-        ctx->GetActiveView(&view)==S_OK && view && view->GetWnd(&viewWindow)==S_OK && viewWindow==h;
+        GetWindowThreadProcessId(h,&pid)==GetCurrentThreadId() && pid==GetCurrentProcessId() &&
+        ctx->GetDocumentMgr(&owner)==S_OK && owner && owner->GetTop(&top)==S_OK && top.Get()==ctx;
 }
 LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
     switch (msg) {
@@ -57,7 +60,10 @@ int run(HINSTANCE instance) {
         if (FAILED(setScope(h,IS_DEFAULT))) return 7;
     }
     ComPtr<Service> service;service.Attach(new Service);
-    if (service->Activate(mgr.Get(),id)!=S_OK) return 8;
+    ComPtr<ITfClientId> clients;
+    TfClientId serviceClient=0;
+    if (mgr.As(&clients)!=S_OK || clients->GetClientId(service_id,&serviceClient)!=S_OK || !serviceClient) return 9;
+    if (service->Activate(mgr.Get(),serviceClient)!=S_OK) return 8;
     tip=service.Get();
     ShowWindow(window,SW_SHOW); SetFocus(editors[0]);
     MSG msg{};
