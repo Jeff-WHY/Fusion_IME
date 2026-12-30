@@ -8,6 +8,13 @@
 namespace {
 HWND editors[2]{}, statusLine;
 Service* tip=nullptr;
+static bool labPublicField(ITfContext* ctx) {
+    HWND h=GetFocus(),viewWindow=nullptr;
+    ComPtr<ITfContextView> view;
+    return h && (h==editors[0] || h==editors[1]) && GetAncestor(h,GA_ROOT)==GetForegroundWindow() &&
+        !(GetWindowLongPtrW(h,GWL_STYLE)&(ES_PASSWORD|ES_READONLY)) && !SendMessageW(h,EM_GETPASSWORDCHAR,0,0) &&
+        ctx->GetActiveView(&view)==S_OK && view && view->GetWnd(&viewWindow)==S_OK && viewWindow==h;
+}
 LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
     switch (msg) {
     case WM_ACTIVATEAPP:

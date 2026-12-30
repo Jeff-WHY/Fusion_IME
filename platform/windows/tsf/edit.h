@@ -40,12 +40,25 @@ public:
     }
 };
 
+#ifdef FUSION_TYPING_LAB
+// Only this host can attest its explicitly created public demo fields.
+// Neither the declaration nor the fallback exists in the COM DLL.
+static bool labPublicField(ITfContext* ctx);
+#endif
 inline bool ordinary(ITfContext* ctx,TfEditCookie ec,ITfRange* range) {
     ComPtr<ITfReadOnlyProperty> prop;
-    if (ctx->GetAppProperty(GUID_PROP_INPUTSCOPE,&prop)!=S_OK || !prop) return false;
+    HRESULT found=ctx->GetAppProperty(GUID_PROP_INPUTSCOPE,&prop);
+#ifdef FUSION_TYPING_LAB
+    if (found==S_FALSE) return labPublicField(ctx);
+#endif
+    if (found!=S_OK || !prop) return false;
     VARIANT value; VariantInit(&value);
     ComPtr<ITfInputScope> scope;
-    if (prop->GetValue(ec,range,&value)==S_OK && value.vt==VT_UNKNOWN && value.punkVal)
+    HRESULT read=prop->GetValue(ec,range,&value);
+#ifdef FUSION_TYPING_LAB
+    if (SUCCEEDED(read) && value.vt==VT_EMPTY) return labPublicField(ctx);
+#endif
+    if (read==S_OK && value.vt==VT_UNKNOWN && value.punkVal)
         value.punkVal->QueryInterface(IID_PPV_ARGS(&scope));
     VariantClear(&value);
     if (!scope) return false;
