@@ -31,3 +31,5 @@ D2: optional prepare_edit / confirm_edit / abort_edit and RAM-only memory implem
 ## 2026-12-31 · Clean Windows 11 VM
 
 Registration-free checks of `d518b97` on Windows 11 Home 26300.9457: `service.dll` loaded, recovery preview returned 0 and unsigned verification returned 11. `engine.exe` exited before handshake with `0xC0000135`; `MSVCP140.dll`, `VCRUNTIME140.dll` and `VCRUNTIME140_1.dll` were absent. Packaging now pairs Rust `+crt-static` with MSVC `/MT` and checks each extracted PE import table. This does not establish Win+Space availability.
+
+`433f13e` passed engine startup without the VC++ runtime, standalone staged-file recovery and duplicate engine rejection in the same VM. `fa840d7` used QEMU keyboard events and actual TSF edit sessions in the dedicated RichEdit lab for `ab` candidates, Space, Esc, `wirm 2`, English Tab/Enter and `hello Space Tab`. A pause over 30 seconds lost the selection; this revision waits for blur or disconnect after acknowledgment, retaining the 250 ms pending edit timeout. This is a separate endpoint and the same editing source compiled into the lab, not a registered system DLL.

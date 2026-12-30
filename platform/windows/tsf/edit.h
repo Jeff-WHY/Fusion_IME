@@ -109,8 +109,22 @@ struct Document {
             if (!ClientToScreen(ui.hwndCaret,&point)) return;
             rect.left=point.x; rect.bottom=point.y;
         }
+        RECT bounds{0,0,0,0};
+        HDC dc=GetDC(nullptr);
+        if (dc) {
+            DrawTextW(dc,label.c_str(),int(label.size()),&bounds,DT_CALCRECT|DT_SINGLELINE|DT_NOPREFIX);
+            ReleaseDC(nullptr,dc);
+        }
+        MONITORINFO mi{sizeof mi};
+        int width=std::max(160,int(bounds.right)+28);
+        int height=std::max(28,int(bounds.bottom)+8);
+        if (GetMonitorInfoW(MonitorFromRect(&rect,MONITOR_DEFAULTTONEAREST),&mi)) {
+            width=std::min(width,int(mi.rcWork.right-mi.rcWork.left));
+            rect.left=std::clamp(rect.left,mi.rcWork.left,mi.rcWork.right-width);
+            if (rect.bottom+height>mi.rcWork.bottom) rect.bottom=std::max(mi.rcWork.top,rect.top-height);
+        }
         popup = CreateWindowExW(WS_EX_NOACTIVATE|WS_EX_TOOLWINDOW|WS_EX_TOPMOST,L"STATIC",label.c_str(),
-            WS_POPUP|WS_BORDER|SS_LEFTNOWORDWRAP|SS_NOPREFIX,rect.left,rect.bottom,440,28,
+            WS_POPUP|WS_BORDER|SS_LEFTNOWORDWRAP|SS_NOPREFIX,rect.left,rect.bottom,width,height,
             GetFocus(),nullptr,GetModuleHandleW(nullptr),nullptr);
         if (popup) ShowWindow(popup,SW_SHOWNOACTIVATE);
     }

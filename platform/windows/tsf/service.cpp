@@ -320,6 +320,7 @@ public:
             return S_OK;
         }
         shift.cancel();
+        if (anchor && (vk==VK_MENU || vk==VK_LMENU) && GetKeyState(VK_CONTROL)>=0) return S_OK;
         bool ok=false;
         AddRef();
         try {

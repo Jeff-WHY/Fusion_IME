@@ -32,3 +32,5 @@ D2：已實作選用的 prepare_edit／confirm_edit／abort_edit 及純 RAM 記�
 ## 2026-12-31 · 乾淨 Windows 11 虛擬機
 
 `d518b97` 在 Windows 11 家用版 26300.9457 的免註冊測試：`service.dll` 可直接載入，復原預覽回傳 0，未簽署檢查回傳 11。`engine.exe` 則在握手前退出 `0xC0000135`，缺少 `MSVCP140.dll`、`VCRUNTIME140.dll`、`VCRUNTIME140_1.dll`。打包改用 Rust `+crt-static` 配合 MSVC `/MT`，解壓後檢查每個 PE 的匯入表。此測試不代表能以 Win+Space 選用鍵盤。
+
+`433f13e` 已在同一部無 VC++ 套件的 VM 驗證引擎、獨立檔案復原及重複引擎拒絕。`fa840d7` 在自有 RichEdit 實驗視窗，以 QEMU 虛擬鍵盤經真實 TSF edit session 驗證 `ab` 候選、Space、Esc、`wirm 2`、英文 Tab／Enter 及 `hello Space Tab`。停留超過 30 秒會遺失選字，本輪改為等失焦或斷線，保留未確認交易 250 ms 限制。實驗程式只處理自己的兩個公開欄位，使用同源編譯的編輯邏輯、獨立端點，不是已註冊的系統 DLL。

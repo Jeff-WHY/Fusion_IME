@@ -48,12 +48,16 @@ int serve(void* state, Dispatch dispatch) {
             DWORD timeout = 2000;
             while (io(pipe.h,false,input.data(),DWORD(input.size()),count,timeout)) {
                 if (!wire::valid({input.data(),count}) || WaitForSingleObject(process.h,0)!=WAIT_TIMEOUT) break;
+                bool applied = std::string_view(input.data()+4,count-4).rfind("Applied\t",0)==0;
                 auto size = dispatch(state,input.data()+4,count-4,output.data(),output.size());
                 if (!size || size > output.size()) break;
                 std::string reply(output.data(),size);
                 auto data = pack(reply);
                 if (!wire::valid(data) || !io(pipe.h,true,data.data(),DWORD(data.size()),count,100) || count!=data.size()) break;
-                timeout = reply.rfind("Frame\t",0)==0 ? 250 : 30000;
+                // A visible, acknowledged composition belongs to the focused lab
+                // window until blur or disconnect. A pending edit still expires.
+                timeout = reply.rfind("Frame\t",0)==0 ? 250 :
+                    (applied ? INFINITE : 2000);
             }
             dispatch(state,nullptr,0,nullptr,0);
         }

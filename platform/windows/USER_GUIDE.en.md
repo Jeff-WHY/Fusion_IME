@@ -36,3 +36,5 @@ The engineering engine retains up to 100 words and 200 pairs in memory only by d
 ## Engineering typing window (not a system keyboard)
 
 Only in an approved VM, use a matched engineering package and seven verified public files in `data`. Launch `TypingLab.cmd`, wait for engine warmup and try the public examples in its two blank fields. Only this application's messages are processed. No registration or interception of other applications. Close the window and press Ctrl+C in its dedicated engine console. This does not validate Notepad or browsers.
+
+If the existing Bopomofo IME takes the keys first, select its English passthrough mode (英 in the taskbar) before trying `ab`. The lab does not replace or disable your existing keyboard. Never enter passwords or personal text here.

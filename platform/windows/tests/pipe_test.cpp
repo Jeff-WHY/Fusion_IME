@@ -20,6 +20,10 @@ int main() {
         CHECK(!client.key("a",p,deadline()));
         CHECK(client.finish(true,deadline()));
         CHECK(!client.finish(true,deadline()));
+        if (*k=='b' && client.predictions==0) {
+            static bool paused=false;
+            if (!paused) { Sleep(31000); paused=true; }
+        }
     }
     for (auto k : {"h","e","l","l","o","Space"}) {
         CHECK(client.key(k,p,deadline()));

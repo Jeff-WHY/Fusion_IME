@@ -6,6 +6,7 @@
 
 | Area | Implemented | Automated checks | Real Windows app | Daily distribution |
 |---|---|---|---|---|
+| TypingLab.exe | Two dedicated RichEdit fields | Separate endpoint | Windows 11 26300.9457 lab typing tested, not system activation | No |
 | DLL, engine, pipe | Yes | Windows Server 2022 direct loading and isolated endpoint passed | Untested | No |
 | Shift, composition, selection and candidates | Partial | Key decisions and replay passed | Untested | No |
 | D2 | RAM, off, predictions after acknowledgment | Windows public samples and callback tests passed | Untested | No |
