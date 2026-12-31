@@ -59,4 +59,4 @@ Local Ubuntu 24.04.5, GNOME Shell 46.0, Wayland, IBus `table:cangjie3`. These am
 
 - Keep 1A desktop-independent. Pin Rust and commit `Cargo.lock`. Run `cargo build --locked` and `cargo test --locked` on both releases. Record native versions and verify C/C++ ABI and linkage. Do not assume newer binaries work on older systems.
 - Version index format and source checksums. Rebuild incompatible indices from pinned data and validate before switching. Never delete separate aliases, preferences or recent history.
-- Test both real GNOME/Wayland desktops: four corners, fractional scaling (125%/150%), Tab, Alt+digits, page arrows, F13–F20, focus, whole commits and stale result rejection. Avoid X11-only APIs. Offline or container builds are not desktop acceptance.
+- Test both real GNOME/Wayland desktops: four corners, fractional scaling (125%/150%), Tab, Shift+1–5 after Chinese and Alt+digit passthrough, page arrows, F13–F20, focus, whole commits and stale result rejection. Avoid X11-only APIs. Offline or container builds are not desktop acceptance.

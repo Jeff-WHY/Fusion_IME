@@ -1,0 +1,20 @@
+# Ubuntu 24.04 · IBus d2.6
+
+[繁體中文](UBUNTU.md) · **English** · [Fusion IME](README.en.md)
+
+Use a clean `codex/testing-b2` checkout only. Prepare data per the [test guide](TESTING.en.md) and rebuild: earlier packages with the same version may lack R7. Daily desktop use is unverified.
+
+## Ubuntu 24.04 amd64 · local test installation
+
+Run **one** of the first two commands as the normal user from the repository with seven pinned data files and `target/ibus-keyboard-test_amd64.deb`. To rebuild the package, prepare the headers as in [D1](TODO.en.md#d1-isolated-tests), then run `desktop/package.sh`. Do not install the deb alone: the script prepares verified user data first. Only dpkg uses sudo.
+
+```bash
+./desktop/install.sh          # D1
+./desktop/install.sh memory   # D2
+```
+
+Log out and back in, then add **Keyboard Test (倉頡 3/5 + English)** under Settings → Keyboard → Input Sources → Chinese (Hong Kong). Keep a fallback keyboard. Test `wirm Space`, `zb 3`, `functoin Tab`. The engine is registered system-wide but requires per-account files in `~/.local/share/keyboard-test/`. Existing settings are preserved. No automatic switch or service restart.
+
+D2 stores up to 100 confirmed words and 200 adjacent pairs locally in plaintext `recent.tsv.v2` (0600); no raw key logs. Use only with non-sensitive test text. `hello Space Tab` tests public prediction; `F13` while idle opens recents, arrows navigate, Enter selects, Esc closes. Switch away before `./desktop/install.sh clear` (disable and erase history), or remove the GNOME input source and run `./desktop/install.sh remove` (leaves user data). Log out and back in after changes.
+
+**Ubuntu F13/F14:** The owner’s GTK tester showed `Tools` (191) and `Launch5` (192). Linux IBus accepts native F13 or `Tools` only at the F13 position (183 evdev / 191 XKB). With memory enabled, confirm a word, then press F13 while idle for recent confirmed words, not a keystroke log. F14 / `Launch5` remains unbound.

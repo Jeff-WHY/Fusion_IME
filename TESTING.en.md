@@ -4,9 +4,11 @@
 
 This offline prototype runs in a terminal. It does not replace your system input method. To try it, follow step 1 and type examples at `輸入>`. Use shareable samples only, never passwords or private text.
 
+Artifacts expire; use section 2 if unavailable. The CLI does not test desktop predictions or R7 field context.
+
 ## 1. Download a prebuilt ZIP (no Rust required)
 
-Sign in to GitHub. Open the [B2.1 workflow](https://github.com/Jeff-WHY/keyboard_Engine/actions/workflows/portable.yml?query=branch%3Acodex%2Ftesting-b2), choose a **successful** run for `codex/testing-b2` and scroll to **Artifacts**. Download `keyboard-Windows-x64` or `keyboard-Linux-x64`. These are test builds retained for up to 30 days. **Code → Download ZIP** contains source, not the executable.
+Sign in to GitHub. Open the [B2.1 workflow](https://github.com/Jeff-WHY/Fusion_IME/actions/workflows/portable.yml?query=branch%3Acodex%2Ftesting-b2), choose a **successful** run for `codex/testing-b2` and scroll to **Artifacts**. Download `keyboard-Windows-x64` or `keyboard-Linux-x64`. These are test builds retained for up to 30 days. **Code → Download ZIP** contains source, not the executable.
 
 ### Windows x64
 
@@ -23,7 +25,7 @@ Extract the ZIP. In the extracted folder use the Bash download block below, then
 For Linux use Bash, Git, curl, Rust 1.100 with Cargo and a linker. For Windows use the x64 MSVC Rust toolchain and C++ build tools in PowerShell. First fetch dependencies online. The small tests need no dictionaries.
 
 ```bash
-git clone --branch codex/testing-b2 --single-branch https://github.com/Jeff-WHY/keyboard_Engine.git keyboard-b2
+git clone --branch codex/testing-b2 --single-branch https://github.com/Jeff-WHY/Fusion_IME.git keyboard-b2
 cd keyboard-b2
 cargo fetch --locked
 cargo test --locked --offline

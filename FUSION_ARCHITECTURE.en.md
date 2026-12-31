@@ -6,6 +6,16 @@
 
 The owner primarily uses Cangjie and English and wants to test Cangjie and Quick independently. **The owner knows neither Pinyin nor Jyutping.** Those methods are considered for other users and future extensibility, not for automatic enablement, immediate development or pronunciation testing by the owner. See [requirements](keyboard_requirements.en.md), [current design](README.en.md) and [progress](TODO.en.md). This proposal does not change D1/D2 status.
 
+See [Git handoff](GIT_WORKFLOW.en.md) and [modules](DEVELOPMENT.en.md) for current ownership and interfaces. The following is proposed design.
+
+## D2: offline next-word prediction and optional models (2026-12-31 proposal)
+
+**D2 asks what word is likely to follow a successfully committed word, not whether a large language model (LLM) is built in.** For example, suggest `firmware` after 更新. This differs from composition ranking, R7 within-word continuation and the recent-words panel. This proposal does not change [D2 status](TODO.en.md) or existing key bindings.
+
+- **Mainline: local prediction.** Establish a cold-start baseline with licensed public word-pair statistics, then optionally use recent personal pairs to rerank plausible candidates. Control prediction display separately from recording personal history. Show nothing without a credible suggestion. Current `Recent::predictions` only reweights public candidates; Chinese word suffixes and four demo pairs do not establish general prediction quality.
+- **Extension: reserve only a prediction interface.** A self-hosted model could be connected later. No deployment, training, network port or model loading is required. Request asynchronously only after successful commit; never wait in `Provider::query`, key handling or commit. Default off; use only minimal explicitly authorized context and send nothing from private or sensitive fields. Results must pass candidate policy and may neither commit nor write learning records directly. Discard timeouts, failures and stale snapshots without moving visible choices.
+- **Acceptance:** On the same machine and held-out Chinese, English and mixed sequences, compare the public baseline, recent-pair adjustment and then the optional model. Report timely top-one and top-five hits, keystrokes saved, P99 key and commit latency, and memory separately. Suggestions arriving after the next input do not count as hits. Typing and local suggestions must still work without the model.
+
 ## One core, three ways to use it
 
 | Working name | Enabled scope | Independent checks |

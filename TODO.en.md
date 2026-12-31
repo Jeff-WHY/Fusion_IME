@@ -2,9 +2,11 @@
 
 [繁體中文](TODO.md) · **English**
 
-[TODO.md](TODO.md) is the authoritative progress log. This translation uses the same task IDs. [Product priorities](keyboard_requirements.en.md) are not implementation order. See [architecture](README.en.md).
+[TODO.md](TODO.md) is the authoritative progress log. This translation uses the same task IDs. [Product priorities](keyboard_requirements.en.md) are not implementation order. See [architecture](DEVELOPMENT.en.md).
 
-**Next: D1 physical checks for Codex, mouse and Shift.** For “continue with the next item”, take only the first unchecked task with satisfied dependencies. For a named milestone, follow dependencies through its endpoint. A documentation review does not authorize implementation, installation, deployment or desktop changes.
+**[R7](#r7) insert-only trial tested. Vocabulary and stem replacements remain open. D1 physical checks for Codex, mouse and Shift remain open.** For “continue with the next item”, take only the first unchecked task with satisfied dependencies. For a named milestone, follow dependencies through its endpoint. A documentation review does not authorize implementation, installation, deployment or desktop changes.
+
+2026-12-31 · Core `6c88c16`: clean checkout 62 offline passes, 12 skipped; `D=data` full built-in and Aspell 74 each. Stage reports below are historical; desktop commands require the Linux branch.
 
 ## Existing evidence, not engine acceptance
 
@@ -36,7 +38,7 @@ Full counts apply only to [pinned versions](research/sources.tsv). Count raw lit
 ## Phase 1A.2 → 1B · Chinese tolerance, then English
 
 - [x] **A6 · Chinese tolerance and segmentation.** Requires A5. Add HK vocabulary from `rime-cantonese_jyut6ping3.words.dict.yaml`, not Jyutping controls. Prioritize two-to-four-character words without truncating longer input. Test C6, short codes and `≈` with one wrong known position. Preserve C4 raw recall. Reserve P6 code overrides. Remeasure P99 and separate recall from top-five hits.
-- [x] **B1 · Offline key state machine.** Requires A6. Address [open decisions](README.en.md#4-open-decisions) first. Replay composition, cancellation, cursor, 5→6→7→8 and 6→5, Tab/Space/digits/Enter. Fake frontend counts commits and learning without history. Support partial selection and optional callbacks. Test composition branches of P9 and P11.
+- [x] **B1 · Offline key state machine.** Requires A6. Address [open decisions](DEVELOPMENT.en.md#4-open-decisions) first. Replay composition, cancellation, cursor, 5→6→7→8 and 6→5, Tab/Space/digits/Enter. Fake frontend counts commits and learning without history. Support partial selection and optional callbacks. Test composition branches of P9 and P11.
 - [x] **B2 · English option C and shared ranking.** Requires B1. Check library and data licenses. Integrate exact, completion, correction and case. Keep Chinese usable without English. Complete configuration, triggers, calibration, overlap deduplication, reservations and stable paging. Run [mixed cases](keyboard_requirements.en.md#prototype-acceptance-cases). Add manual weights, optional reverse generation and conditional rules. Test reverse P1, P4–P7 and P9. Freeze mixed replay baseline.
 - [x] **B2.1 · Native portable CLI.** Verify Linux PowerShell 7 and Windows x64 PowerShell 5.1/7 separately in isolated runners. Download seven pinned files, reject corrupt data, replay packaged CLI and run full tests. No Windows TSF or desktop integration. [Guide](TESTING.en.md).
 - [x] **B3 · Extension boundary.** Requires B2. Add only test provider, registration and settings. Run [mock acceptance](keyboard_requirements.en.md#mock-third-provider-acceptance) and P8. If core changes are needed, record failure, fix B2, rebuild baseline and retest independently. No Pinyin downloads.
@@ -68,7 +70,7 @@ Reuse `Provider`, `Registry` and `Path` in `src/lib.rs`. Language scopes output;
 
 ### Architecture gaps and later scope
 
-- [ ] **D2-R4 · Next word, not a D1.1 blocker.** `src/recent.rs` / `tests/recent.rs`: separate public, learned and no-credible-result (hide) cases. `hello → world` is only a demo. After English selection, Tab picks first, Alt+1–5 by position, Space and numbers stay literal. Movement and focus changes clear stale predictions. Check R5 spacing, P9–P10, clearing and restart without private history.
+- [ ] **D2-R4 · Next word, not a D1.1 blocker.** `src/recent.rs` / `tests/recent.rs`: separate public, learned and no-credible-result (hide) cases. `hello → world` is only a demo. After English selection, Tab picks first, Shift+digits preserve symbols after English, Space and numbers stay literal. Movement and focus changes clear stale predictions. Check R5 spacing, P9–P10, clearing and restart without private history.
 - [x] **F-pre · Fusion foundations.** See [fixture coverage](tests/fusion.rs) and the handoff below. Physical D1 remains open.
   - [x] **F-pre-A · Shared vocabulary.** Shared text, frequencies, provenance and form evidence, independent code indexes. Missing Cangjie codes do not remove vocabulary.
   - [x] **F-pre-B · Scoped preferences and history.** Global compatibility, scoped path filters, winner-only pins and versioned history. No legacy migration.
@@ -99,7 +101,8 @@ Separate from A-stage C1–C3. [Option C and confidence](RANKING_FEEDBACK.en.md)
 - [ ] **D1 · IBus frontend.** Requires B3. Isolate first; do not replace active keyboard. Verify focus, cancellation, horizontal layout at four corners, shortcuts, dual keyboards, recovery and [two-release compatibility](research/runtime.en.md). Start in-process, leave an IPC boundary and compare using identical events.
 - [ ] **D2 · Next word and recent memory.** Requires D1. Separate public prediction, recent pairs and panel. Test fresh and learned fixtures, restart, clearing, sensitive-field isolation, prediction keys and P9–P10. Cold-start model and license undecided.
 - [ ] **D3 · Independent dictation.** Requires D1, independent of D2. Commit once per utterance. Check cancellation, focus, no learning and voice P11. No long-term personalization prerequisite or default microphone activation.
-- [ ] **Separate later projects:** long-term personalization, manual alias file, Windows TSF, other languages, dial/HID and grammar. Before release check [redistribution](research/README.en.md#5-licensing-and-maintenance) and exclude private data.
+- [ ] **Windows TSF**: thin DLL + separate Rust engine. Lab controls are not system acceptance. See [handoff](GIT_WORKFLOW.en.md).
+- [ ] **Separate later projects:** long-term personalization, manual alias file, other languages, dial/HID and grammar. Before release check [redistribution](research/README.en.md#5-licensing-and-maintenance) and exclude private data.
 
 ## Policy matrix
 
@@ -135,13 +138,13 @@ Record reproducible commands, results and limitations before checking an item an
 | A6 | C6, short codes, HK words, partial input, C4 exact sets and one wrong known root. Chinese-only recall 9/9, top five 8/9. |
 | B1 | Simulated arrows, page boundaries, commits, focus, callbacks, stale revisions, P9/P11 composition and mock prediction keys passed. No history or voice. |
 | B2 | P1 reverse, P4–P7, P9, mixed replay and missing frequency file passed. Stop before B3. |
-| B2.1 | 2026-12-29 · [Native CI for 2e48932](https://github.com/Jeff-WHY/keyboard_Engine/actions/runs/52346289901): Ubuntu 24.04 pwsh 7.6.10, Windows Server 2022 PowerShell 5.1.20348.6016 and pwsh 7.6.11 passed independently. See below. |
+| B2.1 | 2026-12-29 · [Native CI for 2e48932](https://github.com/Jeff-WHY/Fusion_IME/actions/runs/52346289901): Ubuntu 24.04 pwsh 7.6.10, Windows Server 2022 PowerShell 5.1.20348.6016 and pwsh 7.6.11 passed independently. See below. |
 | B3 | 2026-12-29: [third provider](tests/third.rs), 4/4 including P8. Registered fixture only; no B2 edits required. Disabling restores all 30 B2 snapshots, target ranks and Tab events. |
 | D1 | In progress. Isolated tests below do not replace real dual-release and hardware checks. Option A allows D2 in parallel. |
 
 ## A5 baseline
 
-2026-12-28 · Ubuntu 24.04.5 x86_64, Ryzen 5 5500U, Rust 1.100.0, release, zero Cargo dependencies. Use Bash from the root with the five [CLI inputs](README.en.md). This machine used existing local rustfmt and Clippy 1.100 tool binaries; use matching tools on PATH.
+2026-12-28 · Ubuntu 24.04.5 x86_64, Ryzen 5 5500U, Rust 1.100.0, release, zero Cargo dependencies. Use Bash from the root with the five [CLI inputs](DEVELOPMENT.en.md). This machine used existing local rustfmt and Clippy 1.100 tool binaries; use matching tools on PATH.
 
 ```bash
 cargo fmt --check
@@ -203,7 +206,7 @@ desktop/isolated.sh /usr/bin/python3 desktop/test_recovery.py
 
 ## 2026-12-29 · Option A, D2 preview
 
-[Install](README.en.md). Run `desktop/test-install.sh` and `desktop/test-install.sh memory` in separate temporary homes with private IBus and relocated package paths. Test discovery, auto-launch, the D1 suite, public suggestions, recent selection, private field bypass and clearing; `cargo test --locked --offline --test recent` checks restart and policy changes. Not a live installation. Disabled by default for this trial. Public continuations use essay suffixes and four fixed demo pairs, not a general next-word model. Cross-language calibration, wider quality tests and physical D1 checks remain.
+[Install](DEVELOPMENT.en.md). Run `desktop/test-install.sh` and `desktop/test-install.sh memory` in separate temporary homes with private IBus and relocated package paths. Test discovery, auto-launch, the D1 suite, public suggestions, recent selection, private field bypass and clearing; `cargo test --locked --offline --test recent` checks restart and policy changes. Not a live installation. Disabled by default for this trial. Public continuations use essay suffixes and four fixed demo pairs, not a general next-word model. Cross-language calibration, wider quality tests and physical D1 checks remain.
 
 ## D1.1 · 2026-12-29 · automated acceptance only
 
@@ -247,7 +250,7 @@ desktop/gtk-test.sh --deferred
 
 ## 2026-12-30 · F-pre-A → F-pre-B
 
-Starting point: shared d2.4 worktree, not HEAD. Baseline 34 offline (10 skipped), 44 full with and without Aspell. A: 45 full built-in. Final: 41 offline (10 skipped), 51 full in each mode, fmt and Clippy passed. [38 Cangjie-only replays](examples/fusion.rs) yielded the same SHA-256 before, after A and after B, including path order, evidence, scores and consumption: `1232be04e866dcc530adf9e63d6231b053da72c63611be9155ba185112a669a3`. Non-z literal coverage 110915/110915. RC-v1 unchanged (𨳨 then 明天). F2/F4/F5 and fixture portions of F1/F3 passed; no real second method, opt-in multi-app profile or Windows acceptance. Unknown legacy history stays in place, is not read or given a provider, and does not rank or populate recents. New data in `recent.tsv.v2`; see [rules](README.en.md#f-pre-a--f-pre-b).
+Starting point: shared d2.4 worktree, not HEAD. Baseline 34 offline (10 skipped), 44 full with and without Aspell. A: 45 full built-in. Final: 41 offline (10 skipped), 51 full in each mode, fmt and Clippy passed. [38 Cangjie-only replays](examples/fusion.rs) yielded the same SHA-256 before, after A and after B, including path order, evidence, scores and consumption: `1232be04e866dcc530adf9e63d6231b053da72c63611be9155ba185112a669a3`. Non-z literal coverage 110915/110915. RC-v1 unchanged (𨳨 then 明天). F2/F4/F5 and fixture portions of F1/F3 passed; no real second method, opt-in multi-app profile or Windows acceptance. Unknown legacy history stays in place, is not read or given a provider, and does not rank or populate recents. New data in `recent.tsv.v2`; see [rules](DEVELOPMENT.en.md#f-pre-a--f-pre-b).
 
 Same machine, release, built-in spelling, one initialization each, OS cache not flushed. d2.4 / A / B: startup 984 / 1097 / 1068 ms, RSS 218952 / 225884 / 225924 KiB. Per-key P99 in ms (input/backspace, 100 cycles):
 
@@ -290,3 +293,49 @@ cargo build --locked --offline --release
 KEYBOARD_NO_ASPELL=1 python3 tests/english_replay.py
 python3 tests/english_replay.py
 ```
+
+## R7
+
+2026-12-31 · [Word continuation requirements](keyboard_requirements.en.md) · [R7a–p test matrix](RANKING_FEEDBACK.en.md#r7). Insert-only and fallback cases tested. D1 physical checks stay open.
+
+- [x] **R7.0** Capture the current baseline and reproduce suffix collisions with fixed fields, not just standalone CLI fragments. Preserve ongoing changes and the existing D2 pilot.
+- [x] **R7.1** Implement append-only Q1-C, Q2-C and evidence-gated Q2-B. Reuse R5.2 context and invalidation, English lexical evidence and global policy. Separate display/commit/learning text, maintain callback identity. Test R7a–l, n–o, especially `update + d` and `word + s`.
+- [x] **R7.2 / R7.3** Test R7p as a boundary, distinguishing insert-only edits from stem replacements. Do not delete committed text or guess unconfirmed replacement rules. Report any decisions needed.
+- [x] **R7.4** Test R7m and absent-word controls. Preserve case; lower-case `s` is not a universal English trigger. No example-specific aliases.
+- [x] **R7.V** Replay all rows with both confirmation keys. Check final text, cursor, preedit, rankings, consumed length, single commit/callback/learning and fallback. Run offline, pinned full dictionaries ± Aspell, RC1, isolated IBus and GTK Verified/Deferred, memory off/on in temporary profiles. Report per-case failures, missing vocabulary, untested clients and performance separately. No active IME changes.
+
+## 2026-12-31 · Prediction shortcuts B
+
+Steps 1–3 and Linux step 5 implemented. Compared fb77f8e with eb05237 and 1f53ec8: only the four shared session/recent and intent/recent test files differed under src/tests. Integrated RAM and delayed ACK support without switching branches. Default Chinese-only Shift slots, independent Tab and mouse selection; see [guide](DEVELOPMENT.en.md). 44 offline tests before; 53 passed, 11 skipped afterward, 64 full with and without Aspell. Format and Clippy passed. Six private IBus runs (17/5/1/2/1/1), GTK normal, memory, deferred and combined, recovery passed. First-run correction: deferred punctuation may consume `!` to commit the symbol, not a prediction. No desktop installation. Physical client labels, non-US layouts, Codex, F13–20, dual keyboards and Ubuntu 26.04 remain open. Step 4 TSF and R7 not performed.
+
+```bash
+cargo fmt --check
+cargo clippy --locked --offline --all-targets -- -D warnings
+cargo test --locked --offline
+D=data cargo test --release --locked --offline -- --include-ignored
+D=data KEYBOARD_NO_ASPELL=1 cargo test --release --locked --offline -- --include-ignored
+desktop/package.sh
+for mode in normal memory all none memory-deferred deferred; do desktop/test-install.sh "$mode" || break; done
+desktop/gtk-test.sh && desktop/gtk-test.sh --memory && desktop/gtk-test.sh --deferred && desktop/gtk-test.sh --memory-deferred
+desktop/isolated.sh /usr/bin/python3 desktop/test_recovery.py
+```
+
+### R7 verification · 2026-12-31
+
+Fixed fields reproduced 补, `in`, 沐 and standalone `ion`. GTK initially provided `quick` after the first key; requesting context on non-sensitive focus fixed `quick补` in isolation. [R7a–p results](RANKING_FEEDBACK.en.md#r7); checked boxes cover testing, not a general inflector. Pending: owner decision on rewriting committed stems; technical dictionary evidence. The model does not guess replacements or infer acronyms from capitalization alone.
+
+62 offline passes (12 skipped), 74 full each with and without Aspell; fmt/Clippy passed. Four combinations (Tab/Space × Verified/Deferred): 184 fixture confirmations; 164 true pinned joins, 20 missing-word controls. RC1 110915/110915, Cangjie-only fingerprint unchanged. Six private IBus runs 18/6/2/2/2/2 (normal/memory/deferred/memory-deferred/none/all); four independent GTK runs with and without temporary memory, both spacing modes, each 92 matrix + 4 boundary operations. No live installation, Windows, physical desktop or Codex validation.
+
+Release, built-in English: single startup 1163 → 1332 ms, RSS 225884 → 225868 KiB, `phqm` key P99 0.160 → 0.194 ms (100 cycles). IBus R7 confirmation P99 (82 per run, excludes rendering): normal 1.783 ms, memory 1.874, deferred 18.895 (above 16 ms; isolated repeats 1.347/1.567), combined 2.643. Recovery passthrough 32.9 ms, explicit restart 1.31 s. No claim of sustained latency.
+
+```bash
+cargo test --locked --offline --test r7
+D=data cargo test --release --locked --offline --test r7 -- --include-ignored --nocapture
+D=data KEYBOARD_NO_ASPELL=1 cargo test --release --locked --offline -- --include-ignored
+KEYBOARD_NO_ASPELL=1 cargo run --release --locked --offline --example d11
+desktop/fusion-test.sh
+```
+
+Run the six `test-install.sh` and four `gtk-test.sh` modes above inside the printed isolated directory.
+
+2026-12-31 · Ubuntu F13/F14: `desktop/fusion-test.sh`, then `desktop/test-install.sh memory` inside the isolated build: 6/6 passed. Injected `Tools` 183/191, release, modifiers, unrelated codes, private mode, F14 and `Launch5` 184/192. Owner hardware retest pending.

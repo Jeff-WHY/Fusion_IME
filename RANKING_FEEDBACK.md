@@ -37,7 +37,7 @@
 
 ## R4｜英文下一詞預測（D2）
 
-2026-12-29 · 已確認歸入 D2，不急於實作。英文選詞後有可信預測時顯示下一詞候選列，Tab 選第一項、Alt+1–5 選對應項，Space 和數字照常輸入。`hello → world` 是示範，不代表通用英文預測已完成。
+2026-12-29 · 已確認歸入 D2，不急於實作。英文選詞後有可信預測時顯示下一詞候選列，Tab 選第一項、Shift+數字預設只在中文後選有效格，Alt+數字放行，Space 和數字照常輸入。`hello → world` 是示範，不代表通用英文預測已完成。
 
 ## R5｜選詞後標點緊貼前詞
 
@@ -131,3 +131,32 @@ RC2 先用無歷史證據改善未保留位置；RC3 再以已確認前文、近
 ## 2026-12-30 · 試用狀態
 
 R3.1 及 RC1–3 已加入本機試用版。[新名次](research/rc1.tsv)的 `anmk` 為𨳨、明天。R6 隔離 IBus 面板第二頁第二格、預測第二格均通過。協定只傳格位，沒有快照編號；焦點及版本檢查無法辨認在新頁已顯示後才抵達的舊事件，仍需實測。R5.1 為自選實驗，不會自動辨認客戶端。使用者回報舊版 Text Editor 正常、Codex 四次失敗；F13–20 與 26.04 未試。見[結果](TODO.md)。
+
+## R7
+
+**2026-12-31 · 已實作只追加模式，缺詞及改寫限制見下。** [正式需求](keyboard_requirements.md) · [計劃](TODO.md#r7)。使用者回報：緊貼英文輸入 `ly`、`ing`、`ed`、`ion` 或 `tion` 時可能誤選「补」、獨立的 `in`、「沐」或 `ion`。每列每例都要**分別按 Tab 和 Space**。`+` 只分隔文件已有內容與新按鍵，不是實際輸入；表中結果未含另驗的尾空格。前綴不必本身是單詞。不得硬編例字。
+
+| ID | 原有片段 + 新輸入 → 預期詞形 |
+|---|---|
+| R7a | `quick + ly → quickly` · `slow + ly → slowly` |
+| R7b | `work + ing → working` · `read + ing → reading` |
+| R7c | `work + ed → worked` · `test + ed → tested` · `play + ed → played` |
+| R7d | `update + d → updated` · `create + d → created` · `like + d → liked` · `move + d → moved` · `change + d → changed` |
+| R7e | `act + ion → action` · `func + tion → function` · `sta + tion → station` |
+| R7f | `word + s → words` · `work + s → works` · `test + s → tests` · `keyboard + s → keyboards` · `user + s → users` · `update + s → updates` |
+| R7g | `box + es → boxes` · `watch + es → watches` |
+| R7h | `develop + ment → development` · `kind + ness → kindness` |
+| R7i | `fast + er → faster` · `fast + est → fastest` |
+| R7j | `read + able → readable` · `access + ible → accessible` · `use + ful → useful` · `use + less → useless` |
+| R7k | `Jeff + 's → Jeff's` · `don't` |
+| R7l | `key + board → keyboard` · `user + name → username` · `firm + ware → firmware` · `data + base → database` · `some + thing → something` · `note + book → notebook` · `electro + nic → electronic` · `config + uration → configuration` · `micro + controller → microcontroller` |
+| R7m | `LED + s → LEDs` · `MCU + s → MCUs` · `PCB + s → PCBs` · `GPIO + s → GPIOs` |
+
+- **R7d/f**：以 `e` 結尾可只加 `d`，不是再加 `ed`；仍須核對完整詞。`update + ed` 不自動改寫詞幹或認可 `updateed`。無上下文時單獨 `d`、`s` 仍照常查倉頡。R7k 驗撇號路徑，不要求字庫收錄縮寫。缺詞及工程縮寫用獨立固定樣本，另報真實詞庫缺口。
+- **R7n**：`update|` + `d` 顯示 `updated`，消耗 1 碼，空格前只插 `d`。Verified → `updated␠|`；Deferred → `updated[␠]`（組字游標 1）；Q2-B 的 Tab → `updated|`，Space → `updated␠|`。另測已有右空格、手動 Space、標點、數字／滑鼠、Enter 原文、Esc、舊選取失效及學習次數。
+- **R7o**：反例包括行首、左側中文、`word␠|`、`word[␠]`、`USB|` + `ab`（仍可選「明」）、停用英文、未知上下文、選區、移動游標／切焦、過期回呼及私密欄位。驗取消預覽後接續及一般混打 `更新firmware␠版本`。
+- **R7p**：邊界樣本：`work|s` + `er` → `workers`（R7.2，詞內不加空格）；`run + ing`、`make + ing`、`happy + ly`、`study + ed/s`（R7.3）。不可默改原有字母或當作直接接續成功；替換編輯規則未定前另記安全降級。
+
+### R7 結果 · 2026-12-31
+
+[逐例表](research/r7.tsv)共 46 組，Tab、Space 分別測試。合成詞庫有完整證據時 46 組均通過。固定字庫支援 R7a–k（`don + 't` 走撇號路徑）及 R7l 的 8/9；`micro + controller` 只插入獨立 `controller`，不是合併命中。R7m 四個複數都缺詞，普通 `s` 選「尸」。五項均列缺詞對照，不算成功。R7n–o 在 [Rust](tests/r7.rs) 及隔離桌面分測選字、間距及失效。R7p `work|s` + `er` 在 `s` 前插兩碼；不自動改寫詞幹。實測普通候選 `update + ed`、`study + ed` 為「沐」，`run/make + ing` 為 `in`，`happy + ly` 為「补」，`study + s` 為「尸」。不可視為詞形變化成功。尚未驗收 Codex。

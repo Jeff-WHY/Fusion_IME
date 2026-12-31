@@ -81,12 +81,12 @@ In 1B retrieve exact, prefix and spelling matches separately. Index English pref
 |---|---|---|
 | [librime](https://github.com/rime/librime/blob/master/src/rime_api.h) + schema/Lua | Keys, candidate traversal and selection; existing frontends | Verify local version, plugins, paging and prediction without composition. Old Lua traverses all results, risky for relaxed `zb` |
 | Custom Rime + [fcitx5-rime](https://github.com/fcitx/fcitx5-rime/blob/master/src/rimestate.cpp) | Rime results in Fcitx bar | Extra state translation. Revisit if Weasel reuse outweighs custom bindings |
-| [IBus engine](https://github.com/ibus/ibus/blob/main/src/ibusengine.h) + [LookupTable](https://github.com/ibus/ibus/blob/main/src/ibuslookuptable.h) | Orientation, movement, paging and commits; installed | First GNOME prototype. Test actual horizontal layout, placement and Alt shortcuts |
+| [IBus engine](https://github.com/ibus/ibus/blob/main/src/ibusengine.h) + [LookupTable](https://github.com/ibus/ibus/blob/main/src/ibuslookuptable.h) | Orientation, movement, paging and commits; installed | First GNOME prototype. Test actual horizontal layout, placement and Shift prediction labels |
 | [Native Fcitx 5.1.7](https://github.com/fcitx/fcitx5/blob/5.1.7/src/lib/fcitx/inputmethodengine.h) | [Candidate list](https://github.com/fcitx/fcitx5/blob/5.1.7/src/lib/fcitx/candidatelist.h): page size, global cursor and layout hints. [Classic UI](https://github.com/fcitx/fcitx5/blob/5.1.7/src/ui/classic/classicui.h): vertical switch. [Input context](https://github.com/fcitx/fcitx5/blob/5.1.7/src/lib/fcitx/inputcontext.h): full commits | Good C++ navigation control, but absent locally and switching costs extra |
 
 **Boundary:** send actions and allowed context to the core. Return composition, page, highlight and commit string. Replay via CLI first. Frontend translates, renders and commits. Python test scripts only, Rust core with native additions as needed. One Linux frontend at a time. Windows requires adaptation, not a file copy.
 
-**Later frontend acceptance:** hold `↓` through 5→6→7→8 and return with `↑`. `→` edits by default; end shortcut optional. Test Tab, Space, Enter, Alt+digits, horizontal layout, four corners, browser/terminal/editor, dual F13–F20 keyboards and focus. Keycodes need no device identity. Voice uses independent actions and whole commits. Try Fcitx 5 only if IBus fails. Dial does not determine framework.
+**Later frontend acceptance:** hold `↓` through 5→6→7→8 and return with `↑`. `→` edits by default; end shortcut optional. Test Tab, Space, Enter, Shift+1–5 after Chinese and Alt+digit passthrough, horizontal layout, four corners, browser/terminal/editor, dual F13–F20 keyboards and focus. Keycodes need no device identity. Voice uses independent actions and whole commits. Try Fcitx 5 only if IBus fails. Dial does not determine framework.
 
 ### AI maintenance and independent English integration
 

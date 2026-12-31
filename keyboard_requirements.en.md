@@ -31,15 +31,19 @@ Physical Linux keyboards first, Windows later. User priority is not dependency o
 
 Commit means sending selected text to the application. Distinguish active composition from predictions after commit.
 
-| State | Tab | Space | `1`–`5` | `Alt+1`–`Alt+5` | Enter |
+| State | Tab | Space | `1`–`5` | `Shift+1`–`Shift+5` | Enter |
 |---|---|---|---|---|---|
 | Composing with candidates | Highlight or first | Highlight or first | Page slot | Unbound | Raw input, original case |
-| Prediction only | First | Space | Digit | Corresponding prediction | Prefer passthrough |
+| Prediction only | First | Space | Digit | After Chinese only, valid slots | Prefer passthrough |
 | Neither | Normal | Normal | Normal | Unbound | Normal |
 
 - In Verified mode, confirmed English immediately appends one space. Retain it before Chinese text; see R5 for punctuation. Chinese adds none. Confirmation itself never adds a second space; a subsequent explicit Space works normally. Raw Enter is not a selection.
 - Confirm Chinese by character or word, allowing continuous input. Optimize two to four characters first. Confirm 明天 for `abmk`, then 去 for `gi`. No sentence prediction or unseparated cross-language stream required.
 - English corrections stay suggestions until confirmed. Switch to a plain system keyboard for full bypass.
+
+### Prediction shortcut policy · B
+
+Only an active post-commit prediction with no composition or recent panel qualifies. Option B uses the last successfully selected segment’s source language, not its script, current priority or the prediction language. After Chinese, Shift + main-row 1–5 selects an existing slot; after English, preserve the layout symbol and normal punctuation handling. Tab selects the first after either. Unknown source, missing slot, stale revision, focus loss, cancellation, private or unacknowledged edit: no shortcut. Physical Alt+digits belong to the application. Plain digits, Space, Enter and navigation are not prediction selection. Composition, clicks and recent-panel controls stay independent.
 
 ## Candidate policy layer
 
@@ -89,6 +93,13 @@ Protect touch typing. Chinese priority defaults to the best full-consumption dir
 
 A standalone Shift tap toggles priority across commits, cancellations, fields and apps until the next tap or logout. No toggles on chords, repeats or interrupted taps. Preserve R3, application shortcuts, private bypass, explicit navigation and raw Enter. Apply eligibility, hard bans and valid manual pins first. With both choices eligible and slots free, exchange only the first two, not the tail. Release unused protection; RC2/RC3 rank the rest. No mandatory second/third Cangjie collision positions. Do not infer a persistent mode change from selection or prediction.
 
+## R7 — English word continuation (insert-only trial, 2026-12-31)
+
+- **Q1-C:** At the start of composition, inspect only the adjacent English fragment to the left of an unselected caret at a word end. Rank credible **combined** words ahead of the normal RC1 winner even in Chinese priority, retaining valid Chinese alternatives. A suffix alone is insufficient. Keep hard bans, disabled sources, pins, R3/R3.1 on the *new input*, explicit navigation and Shift preference. No credible join → normal routing. This is editing, not R4 prediction.
+- **Q2-C:** With reliable surrounding text, follow R5/R5.2 Verified or Deferred. An actual separator on the left or a pending space preview starts a new word. Cancelling the preview with Backspace may restore adjacency. Do not duplicate or skip existing right whitespace.
+- **Q2-B fallback:** Without reliable surrounding text, only use an independently trustworthy same-field, uninterrupted engine-local word end (e.g. immediately cancelled preview). Tab appends the fragment only; Space appends it plus exactly one ordinary space. No dependable prefix → normal behavior, not a global change to Tab/Space. Never reconstruct arbitrary text from history.
+- Show the full candidate, consume and insert only the new fragment once, never reinsert or delete the prefix. Learn at most the confirmed full word when allowed; never log surrounding text. Enter sends only raw new input; Esc cancels. Recheck before selection, invalidate on focus/caret/selection, edits, reset or lost evidence. No private context access. [Cases](RANKING_FEEDBACK.en.md#r7) · [Plan](TODO.en.md#r7).
+
 ## Cangjie and `Z` (Q2–Q3, Q14–Q17, Q23–Q24, Q27–Q29)
 
 - For more than five unconfirmed letters, Cangjie may offer phrases of two or more characters, including partial phrases, but no single-character prefixes on any page. This does not force English. Reevaluate on every edit.
@@ -122,7 +133,7 @@ Default settings; see [policy matrix](TODO.en.md#policy-matrix) for toggles, con
 | 更新, `firmware`, 版本 | `更新firmware␠版本` |
 | `functoin` with `function` first | Tab → `function␠`; separate Enter run → `functoin` |
 | Five composition items | Tab/Space selects highlight, initially first. `2` selects page slot two |
-| Five predictions, separate runs | Tab selects first, `Alt+2` second, `2` a digit, Space only a space |
+| Five predictions, separate runs | Tab selects first, `Shift+2` second after Chinese, `2` a digit, Space only a space |
 | `zb` | `= 明 日月 (AB)`; label relaxed known positions `≈` |
 | `bkzzf` | `= 鷄 月大竹日火 (BKHAF)` in top five, not 雞 or 鸡 |
 | `zoom`, `size` | Keep English despite `z`. Ordinary Cangjie has no full-code hint |
@@ -189,7 +200,7 @@ Customizable layout B by default. Five per page. Repeated or held `↓` crosses 
 | State | Left/right | Up/down | Confirm or cancel |
 |---|---|---|---|
 | Composing with results | Edit; optionally right at end advances if simple | Previous/next across pages | Tab/Space highlight or first; Enter raw |
-| Predictions only | Application | Application | Clear stale predictions on movement. Keep Tab and Alt+digit rules |
+| Predictions only | Application | Application | Clear stale predictions on movement. Apply Tab and Shift+digit policy |
 | Recent panel | Previous/next page | Previous/next item | Enter confirms; Esc restores |
 | Idle | Application | Application | Pass through |
 

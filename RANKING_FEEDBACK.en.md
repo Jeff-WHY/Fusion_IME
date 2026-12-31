@@ -37,7 +37,7 @@ With default settings and no history, `phqm` must rank 性 first and retain 心�
 
 ## R4 · English next-word prediction (D2)
 
-2026-12-29 · Confirmed for D2, not urgent. After an English selection, show a next-word bar when predictions are credible. Tab selects the first; Alt+1–5 selects by position. Space and numbers remain literal. `hello → world` is a demo, not evidence of general English prediction coverage.
+2026-12-29 · Confirmed for D2, not urgent. After an English selection, show a next-word bar when predictions are credible. Tab selects the first; Shift+digits default to Chinese-confirmed slots only; Alt+digits pass through. Space and numbers remain literal. `hello → world` is a demo, not evidence of general English prediction coverage.
 
 ## R5 · Attach punctuation to the selected word
 
@@ -131,3 +131,32 @@ RC2 first improves unprotected slots without history. RC3 then uses confirmed co
 ## 2026-12-30 · Trial status
 
 R3.1 and RC1–3 are in the local trial. [New ranks](research/rc1.tsv) change `anmk` to 𨳨 then 明天. R6: isolated IBus panel events passed for second-page slot two and prediction two. The protocol carries a slot, not a snapshot ID: focus and revision checks cannot identify a delayed event arriving after a newer page is already painted. Physical testing remains necessary. R5.1 is opt-in, not automatic client detection. Owner: Text Editor OK, Codex failed four times on the previous version; F13–20 and 26.04 not tried. See [results](TODO.en.md).
+
+## R7
+
+**2026-12-31 · Insert-only mode tested; see gaps below.** [Requirements](keyboard_requirements.en.md) · [Plan](TODO.en.md#r7). Report: `ly`, `ing`, `ed`, `ion` or `tion` typed against existing English may commit 补, an independent `in`, 沐 or `ion` instead. Test every row with **Tab and Space separately**. `+` separates existing text and newly typed keys, not a literal key. The result excludes trailing spacing, checked separately. A fragment need not be a standalone word. Do not hardcode the examples.
+
+| ID | Existing + new → expected word |
+|---|---|
+| R7a | `quick + ly → quickly` · `slow + ly → slowly` |
+| R7b | `work + ing → working` · `read + ing → reading` |
+| R7c | `work + ed → worked` · `test + ed → tested` · `play + ed → played` |
+| R7d | `update + d → updated` · `create + d → created` · `like + d → liked` · `move + d → moved` · `change + d → changed` |
+| R7e | `act + ion → action` · `func + tion → function` · `sta + tion → station` |
+| R7f | `word + s → words` · `work + s → works` · `test + s → tests` · `keyboard + s → keyboards` · `user + s → users` · `update + s → updates` |
+| R7g | `box + es → boxes` · `watch + es → watches` |
+| R7h | `develop + ment → development` · `kind + ness → kindness` |
+| R7i | `fast + er → faster` · `fast + est → fastest` |
+| R7j | `read + able → readable` · `access + ible → accessible` · `use + ful → useful` · `use + less → useless` |
+| R7k | `Jeff + 's → Jeff's` · `don't` |
+| R7l | `key + board → keyboard` · `user + name → username` · `firm + ware → firmware` · `data + base → database` · `some + thing → something` · `note + book → notebook` · `electro + nic → electronic` · `config + uration → configuration` · `micro + controller → microcontroller` |
+| R7m | `LED + s → LEDs` · `MCU + s → MCUs` · `PCB + s → PCBs` · `GPIO + s → GPIOs` |
+
+- **R7d/f:** A final `e` can take `d`, not an extra `ed`. Require combined-word evidence. `update + ed` must not auto-rewrite the stem or validate `updateed`. Single `d` and `s` must retain normal Cangjie behavior without context. R7k checks the apostrophe path, not a requirement to put contractions into the dictionary. Use independent fixtures for missing words and abbreviations; report real-dictionary misses separately.
+- **R7n:** `update|` + `d` shows `updated`, consumes 1 and inserts `d` only before spacing. Verified → `updated␠|`; Deferred → `updated[␠]` (preedit cursor 1); Q2-B → `updated|` with Tab or `updated␠|` with Space. Also test an existing right space, manual Space, punctuation, number/click, raw Enter, Esc, invalidated selection and learning counts.
+- **R7o:** Negative controls: line start, Chinese left context, `word␠|`, `word[␠]`, `USB|` + `ab` (明 remains selectable), disabled English, unknown context, selection, cursor/focus change, stale callbacks and private fields. Check preview cancellation → continuation and normal mixed input `更新firmware␠版本`.
+- **R7p:** Boundary fixtures: `work|s` + `er` → `workers` (R7.2, no space inside); `run + ing`, `make + ing`, `happy + ly`, `study + ed/s` (R7.3). Do not silently rewrite existing letters or treat these as simple append successes. Record safe fallback separately until replacement editing is specified.
+
+### R7 results · 2026-12-31
+
+[Matrix](research/r7.tsv): 46 splits, Tab and Space separately. With fixed synthetic evidence all 46 pass. The pinned vocabulary supports R7a–k (including `don + 't` via the apostrophe path) and 8/9 R7l; `micro + controller` inserts standalone `controller`, not a joined match. All four R7m plurals lack lexical evidence: ordinary `s` selects 尸. Those five misses are negative controls, not successful continuations. R7n–o: selection/spacing and invalidation tests in [Rust](tests/r7.rs) and isolated desktop. R7p `work|s` + `er` inserts two letters before `s`; no automatic stem replacement. Actual ordinary choices for `update + ed`, `study + ed` are 沐; `run/make + ing` → `in`; `happy + ly` → 补; `study + s` → 尸. Do not treat them as successful inflections. No Codex acceptance.
