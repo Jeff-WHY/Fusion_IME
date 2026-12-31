@@ -8,6 +8,7 @@ pub enum Match {
     Typo,
     Completion,
     Correction,
+    Continuation,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Evidence {
@@ -64,6 +65,10 @@ pub enum MethodFamily {
 pub trait Provider {
     fn family(&self) -> MethodFamily {
         MethodFamily::Other
+    }
+    /// 只回傳經詞庫核實的完整詞；不可把欄位內容傳給拼字服務。
+    fn continuation(&self, _left: &str, _part: &str, _right: &str) -> Option<Path> {
+        None
     }
     fn initialize(&mut self) {}
     fn can_handle(&self, input: &str) -> bool;
@@ -171,6 +176,7 @@ mod spacing;
 pub use spacing::*;
 mod zh_lexicon;
 pub use zh_lexicon::*;
-
 mod prediction;
 pub use prediction::*;
+
+mod continuation;

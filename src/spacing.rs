@@ -9,7 +9,7 @@ pub struct Context<'a> {
     pub focus: u64,
 }
 impl<'a> Context<'a> {
-    fn split(self) -> Option<(&'a str, &'a str)> {
+    pub(crate) fn split(self) -> Option<(&'a str, &'a str)> {
         if self.cursor != self.anchor {
             return None;
         }
@@ -21,7 +21,7 @@ impl<'a> Context<'a> {
             .nth(self.cursor)?;
         Some(self.text.split_at(i))
     }
-    fn stamp(self, insert: &str, delete: bool) -> Option<[u8; 32]> {
+    pub(crate) fn stamp(self, insert: &str, delete: bool) -> Option<[u8; 32]> {
         let (l, r) = self.split()?;
         let l = if delete { l.strip_suffix(' ')? } else { l };
         Some(
@@ -58,6 +58,7 @@ impl Separator {
 }
 #[derive(Default)]
 pub struct Spacing {
+    tail: crate::continuation::Tail,
     separator: Separator,
     owned: Option<[u8; 32]>,
     quotes: Vec<char>,
@@ -71,21 +72,39 @@ impl Spacing {
         *self = Self::default()
     }
     pub fn observe(&mut self, ctx: Context<'_>) {
+        self.tail.observe(ctx);
         if self.owned.is_some() && ctx.stamp("", false) != self.owned {
             self.invalidate()
         }
     }
     pub fn key(&mut self, s: &mut Session, key: Key, ctx: Option<Context<'_>>) -> Event {
-        if key == Key::Shift {
+        if s.is_private() {
+            self.invalidate();
             return s.key(key);
+        }
+        if key == Key::Shift {
+            let join = self.tail.resolve(key, s.input().is_empty(), false, ctx);
+            return s.field_key(key, join);
         }
         let separator = std::mem::take(&mut self.separator);
         let pending = separator != Separator::None;
         if separator == Separator::Preview && key == Key::Backspace {
+            let word = self
+                .tail
+                .preview_word
+                .take()
+                .filter(|(r, _)| *r == s.revision())
+                .map(|(_, word)| word);
             s.key(Key::Esc);
             self.invalidate();
+            if ctx.is_none() {
+                self.tail.cancel_preview(word)
+            }
             return Event::default();
         }
+        let empty = s.input().is_empty();
+        let join = self.tail.resolve(key, empty, pending, ctx);
+        let fallback = ctx.is_none() && join.is_some();
         if matches!(
             key,
             Key::Blur
@@ -97,7 +116,12 @@ impl Spacing {
                 | Key::Backspace
                 | Key::Enter
         ) {
-            self.invalidate()
+            self.owned = None;
+            self.quotes.clear();
+            self.contraction = false;
+            if empty || matches!(key, Key::Blur | Key::Esc | Key::Enter) {
+                self.tail = Default::default()
+            }
         }
         // 原文撇號後的英文尾碼不另起一個倉頡組字。
         if self.contraction && matches!(key, Key::Letter(_)) && s.input().is_empty() {
@@ -107,10 +131,29 @@ impl Spacing {
             };
         }
         self.contraction = false;
-        let mut e = s.key(key);
+        let selection = match key {
+            Key::Tab | Key::Space => Some(s.highlight()),
+            Key::Number(n @ 1..=5) => Some(s.highlight() / 5 * 5 + n - 1),
+            _ => None,
+        };
+        let merged = selection
+            .and_then(|i| s.results().items.get(i))
+            .filter(|c| c.primary.match_type == crate::Match::Continuation)
+            .map(|c| c.primary.text.clone());
+        let mut e = s.field_key(key, join);
+        if s.input().is_empty() {
+            self.tail.end()
+        }
+        if fallback && merged.is_some() && e.learn {
+            return e;
+        }
         if s.config().deferred {
             if e.learn && e.commit.ends_with(' ') {
                 e.commit.pop();
+                if ctx.is_none() {
+                    self.tail.preview_word =
+                        Some((s.revision(), merged.unwrap_or_else(|| e.commit.clone())))
+                }
                 self.separator = Separator::after(ctx);
             }
             if pending && key == Key::Space && !e.learn {
@@ -143,6 +186,26 @@ impl Spacing {
         ch: char,
         ctx: Option<Context<'_>>,
     ) -> (Event, bool) {
+        if s.is_private() {
+            self.invalidate();
+            return (
+                Event {
+                    pass: true,
+                    ..Event::default()
+                },
+                false,
+            );
+        }
+        if ch == '\''
+            && s.input().is_empty()
+            && self.separator == Separator::None
+            && self.quotes.last() != Some(&ch)
+            && ctx.and_then(crate::continuation::Join::at).is_some()
+            && s.english_active()
+        {
+            return (self.key(s, Key::Letter(ch), ctx), false);
+        }
+        self.tail = Default::default();
         self.contraction = matches!(ch, '\'' | '’')
             && !s.input().is_empty()
             && s.selected().is_empty()

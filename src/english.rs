@@ -130,6 +130,46 @@ fn plausible(q: &str, w: &str) -> bool {
     close(q.as_bytes(), w.as_bytes(), if q.len() < 6 { 1 } else { 2 })
 }
 impl Provider for English {
+    fn continuation(&self, left: &str, part: &str, right: &str) -> Option<Path> {
+        if left.is_empty()
+            || part.is_empty()
+            || !part.bytes().all(|b| b.is_ascii_alphabetic() || b == b'\'')
+            || left.len() + part.len() + right.len() > 64
+        {
+            return None;
+        }
+        let text = format!("{left}{part}{right}");
+        let normalized = text.to_ascii_lowercase();
+        let (score, origin) = if let Some(&n) = self.words.get(&normalized).filter(|n| **n > 0) {
+            (n, EN)
+        } else if right.is_empty()
+            && (part == "'s" || (part == "'t" && left.ends_with(['n', 'N'])))
+            && self.words.contains_key(&left.to_ascii_lowercase())
+        {
+            (1, "English apostrophe")
+        } else {
+            return None;
+        };
+        Some(Path {
+            text,
+            provider_id: "english",
+            language: "en",
+            script: "Latn",
+            match_type: Match::Continuation,
+            score,
+            consumed_length: part.len(),
+            comment: String::new(),
+            code: part.into(),
+            evidence: vec![],
+            traditional_from: None,
+            simplified_from: None,
+            origin: Some(origin.into()),
+            calibrated: 0,
+            adjustment: 0,
+            source_slot: None,
+            callback_id: None,
+        })
+    }
     fn family(&self) -> MethodFamily {
         MethodFamily::Orthographic
     }
@@ -363,7 +403,11 @@ pub(crate) fn evidence(
             "RC-v1 margin={gap:?} min=3 strength>=18 cost<=2 len>=4 eligible={ok}"
         ));
     }
-    if classes.is_empty() {
+    if classes.is_empty()
+        && !items
+            .iter()
+            .any(|c| c.primary.match_type == Match::Continuation)
+    {
         notes.push("E6 無英文候選".into())
     }
     for &(i, g) in &classes {

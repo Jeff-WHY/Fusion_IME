@@ -60,6 +60,8 @@ struct PendingEdit {
 }
 
 pub struct Session {
+    joined_results: bool,
+    join: Option<continuation::Join>,
     applying: bool,
     pending: Option<PendingEdit>,
     undo: Vec<Partial>,
@@ -85,6 +87,8 @@ impl Session {
     pub fn new(forms: Forms, cfg: Config) -> Result<Self, String> {
         forms.validate(&cfg)?;
         Ok(Self {
+            joined_results: false,
+            join: None,
             applying: false,
             pending: None,
             undo: vec![],
@@ -292,6 +296,30 @@ impl Session {
         };
         Some(key)
     }
+    pub(crate) fn field_key(&mut self, k: Key, join: Option<continuation::Join>) -> Event {
+        if self.private || (self.pending.is_some() && !self.applying) {
+            return self.key(k);
+        }
+        let stale = join.is_none() && self.joined_results;
+        if stale && !matches!(k, Key::Blur | Key::Esc | Key::Enter) {
+            self.refresh();
+            if matches!(k, Key::Tab | Key::Space | Key::Number(_)) {
+                return Event::default();
+            }
+        }
+        self.join = join;
+        let e = self.key(k);
+        self.join = None;
+        e
+    }
+    pub(crate) fn english_active(&self) -> bool {
+        self.names
+            .iter()
+            .any(|&(id, lang)| lang == "en" && self.cfg.triggered(id, lang, self.manual.as_deref()))
+    }
+    pub(crate) fn is_private(&self) -> bool {
+        self.private
+    }
     fn english_only(&self) -> bool {
         self.input.bytes().any(|x| x.is_ascii_uppercase())
     }
@@ -299,11 +327,13 @@ impl Session {
         self.revision += 1;
         self.highlight = 0;
         self.navigated = false;
+        self.joined_results = false;
         self.results = Rc::default();
         if self.capitals() {
             return;
         }
-        if self.manual.is_none()
+        if self.join.is_none()
+            && self.manual.is_none()
             && let Some((_, cached)) = self
                 .wildcard_pages
                 .iter()
@@ -316,19 +346,45 @@ impl Session {
             return;
         }
         let english_only = self.english_only();
-        let raw = self.reg.routed(&self.input, |slot| {
+        let mut raw = self.reg.routed(&self.input, |slot| {
             let (id, lang) = self.names[slot];
             (!english_only || lang == "en") && self.cfg.triggered(id, lang, self.manual.as_deref())
         });
+        if self.selected.is_empty()
+            && let Some(j) = &self.join
+        {
+            for (slot, (enabled, p)) in self.reg.0.iter().enumerate() {
+                let (id, lang) = self.names[slot];
+                if *enabled
+                    && lang == "en"
+                    && self.cfg.triggered(id, lang, self.manual.as_deref())
+                    && let Some(mut hit) = p.continuation(&j.left, &self.input, &j.right)
+                {
+                    hit.source_slot = Some(slot);
+                    raw.push(hit)
+                }
+            }
+        }
         self.accept(self.revision, raw);
     }
     pub fn accept(&mut self, revision: u64, mut paths: Vec<Path>) -> bool {
-        if revision != self.revision || self.input.is_empty() || self.capitals() {
+        if self.pending.is_some() && !self.applying
+            || revision != self.revision
+            || self.input.is_empty()
+            || self.capitals()
+        {
             return false;
         }
         let english_only = self.english_only();
         paths.retain(|p| {
-            (!english_only || p.language == "en")
+            (p.match_type != Match::Continuation
+                || (p.language == "en"
+                    && p.consumed_length == self.input.len()
+                    && self
+                        .join
+                        .as_ref()
+                        .is_some_and(|j| j.merged(&self.input) == p.text)))
+                && (!english_only || p.language == "en")
                 && (1..=self.input.len()).contains(&p.consumed_length)
                 && self
                     .cfg
@@ -339,6 +395,7 @@ impl Session {
                         .is_some_and(|&(id, _)| id == p.provider_id)
                 })
         });
+        self.joined_results = paths.iter().any(|p| p.match_type == Match::Continuation);
         self.results = self
             .forms
             .apply_recent(&self.input, paths, &self.cfg, &self.memory)
@@ -362,6 +419,15 @@ impl Session {
             return Event::default();
         }
         let route = format!("{}:{}", p.language, p.provider_id);
+        let joining = p.match_type == Match::Continuation;
+        if joining
+            && self
+                .join
+                .as_ref()
+                .is_none_or(|j| j.merged(&self.input) != p.text)
+        {
+            return Event::default();
+        }
         let callback = p.source_slot.zip(p.callback_id);
         if p.consumed_length == self.input.len() {
             for (i, id) in self.undo.iter().filter_map(|u| u.callback).chain(callback) {
@@ -382,7 +448,10 @@ impl Session {
                 text: text.clone(),
                 route,
             };
-            if p.language == "en" {
+            if joining {
+                text = self.input.clone()
+            }
+            if p.language == "en" && (!joining || self.join.as_ref().is_some_and(|j| j.space)) {
                 text.push(' ')
             }
             self.clear();
@@ -678,7 +747,7 @@ impl Session {
             }
         }
         match k {
-            Letter(c) if c.is_ascii_alphabetic() => {
+            Letter(c) if c.is_ascii_alphabetic() || (c == '\'' && self.join.is_some()) => {
                 self.input.insert(self.cursor, c);
                 self.cursor += 1;
                 self.refresh()

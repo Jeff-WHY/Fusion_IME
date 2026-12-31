@@ -329,6 +329,7 @@ impl Config {
                 Match::Typo if q.len() <= 3 => 500,
                 Match::Typo => 680,
                 Match::Correction => 570,
+                Match::Continuation => 1100,
                 Match::Completion => 490,
                 Match::Approximate => 300,
             }
@@ -553,6 +554,17 @@ impl Results {
             } else {
                 self.notes.push(format!("固定無效或衝突 {text} → {pos}"))
             }
+        }
+        // Q1-C：只在首格未被有效 pin 佔用時，讓合併詞領先完整倉頡碼。
+        if slots[0].is_none()
+            && let Some(id) = self
+                .items
+                .iter()
+                .position(|c| c.primary.match_type == Match::Continuation)
+            && fixed.insert(id)
+        {
+            slots[0] = Some(id);
+            self.notes.push("R7：已核實英文接續".into())
         }
         // 先鎖定同一對路徑，再依優先語言交換；有效 pin 永遠先行。
         let pair = match (zh, en) {
