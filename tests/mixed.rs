@@ -119,7 +119,7 @@ fn b1_keys() {
         s.mock_predictions(&["甲", "乙", "丙", "丁", "戊"]);
         let e = s.key(k);
         match k {
-            Tab => assert_eq!(e.commit, "甲"),
+            Tab => assert!(e.pass), // 無來源的替身不攔截 Tab
             Alt(2) => assert_eq!(e.commit, "乙"),
             _ => assert!(e.pass),
         }

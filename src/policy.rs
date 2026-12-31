@@ -168,6 +168,7 @@ pub struct Results {
 }
 #[derive(Clone, Debug, PartialEq)]
 pub struct Config {
+    pub prediction: PredictionPolicy,
     pub settings: Settings,
     pub deferred: bool,
     pub boundary_words: HashSet<String>,
@@ -184,6 +185,7 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Self {
+            prediction: PredictionPolicy::default(),
             settings: Settings::default(),
             boundary_words: HashSet::new(),
             english_bias: 0,
@@ -220,6 +222,21 @@ impl std::str::FromStr for Config {
                 return Err(bad());
             }
             match parts.as_slice() {
+                ["prediction", "shortcut_scope"] => {
+                    c.prediction.scope = match v {
+                        "chinese_only" => ShortcutScope::ChineseOnly,
+                        "all_languages" => ShortcutScope::AllLanguages,
+                        _ => return Err(bad()),
+                    }
+                }
+                ["prediction", "shortcut"] => {
+                    c.prediction.shortcut = match v {
+                        "shift" => PredictionShortcut::Shift,
+                        "none" => PredictionShortcut::None,
+                        _ => return Err(bad()),
+                    }
+                }
+                ["prediction", "tab"] => c.prediction.tab = flag()?,
                 ["trusted_word", word] if word.bytes().all(|x| x.is_ascii_lowercase()) => {
                     if flag()? {
                         c.boundary_words.insert(word.to_string());

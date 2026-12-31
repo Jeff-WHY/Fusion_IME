@@ -176,11 +176,12 @@ fn context_tail() {
 #[test]
 fn pending_prediction() {
     let mut s = fixture();
+    s.enable_session_recent("");
     s.configure("deferred_space=true".parse().unwrap()).unwrap();
     let mut a = Spacing::default();
     s.replace("hello");
     a.key(&mut s, Tab, None);
-    s.mock_predictions(&["world "]);
+    assert_eq!(s.overlay().unwrap().0[0], "world");
     assert_eq!(a.key(&mut s, Tab, None).commit, " world");
     let e = a.key(&mut s, Space, None);
     assert!(!e.pass);
@@ -255,7 +256,10 @@ fn deferred_ram_ack_only() {
     let mut s = fixture();
     s.enable_session_recent("");
     s.replace("hello");
-    assert_eq!(s.prepare_edit(1, |s| s.key(Space)).unwrap().commit, "hello ");
+    assert_eq!(
+        s.prepare_edit(1, |s| s.key(Space)).unwrap().commit,
+        "hello "
+    );
     assert!(s.overlay().is_none());
     assert!(!s.confirm_edit(2));
     assert!(s.prepare_edit(2, |s| s.key(Tab)).is_none());

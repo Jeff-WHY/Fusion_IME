@@ -171,3 +171,6 @@ mod spacing;
 pub use spacing::*;
 mod zh_lexicon;
 pub use zh_lexicon::*;
+
+mod prediction;
+pub use prediction::*;

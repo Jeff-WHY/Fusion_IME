@@ -26,12 +26,14 @@ pub enum Key {
 }
 #[derive(Default)]
 struct Menu {
+    source: Option<String>,
     texts: Vec<String>,
     records: Vec<recent::Record>,
 }
 impl Menu {
     fn new(records: Vec<recent::Record>) -> Self {
         Self {
+            source: None,
             texts: records.iter().map(|r| r.text.clone()).collect(),
             records,
         }
@@ -58,6 +60,7 @@ struct PendingEdit {
 }
 
 pub struct Session {
+    applying: bool,
     pending: Option<PendingEdit>,
     undo: Vec<Partial>,
     reg: Registry,
@@ -82,6 +85,7 @@ impl Session {
     pub fn new(forms: Forms, cfg: Config) -> Result<Self, String> {
         forms.validate(&cfg)?;
         Ok(Self {
+            applying: false,
             pending: None,
             undo: vec![],
             reg: Registry::default(),
@@ -226,8 +230,47 @@ impl Session {
     fn capitals(&self) -> bool {
         !self.input.is_empty() && self.input.bytes().all(|b| b.is_ascii_uppercase())
     }
+    pub fn prediction_snapshot(&self) -> Option<PredictionSnapshot<'_>> {
+        if self.private
+            || self.pending.is_some() && !self.applying
+            || self.panel.is_some()
+            || !self.input.is_empty()
+            || self.predictions.texts.is_empty()
+        {
+            return None;
+        }
+        let source = self.predictions.source.as_deref();
+        let policy = self.cfg.prediction;
+        let allowed =
+            source == Some("zh") || source.is_some() && policy.scope == ShortcutScope::AllLanguages;
+        Some(PredictionSnapshot {
+            revision: self.revision,
+            source_language: source,
+            slots: self.predictions.texts.len().min(5),
+            shortcut: if allowed {
+                policy.shortcut
+            } else {
+                PredictionShortcut::None
+            },
+            tab: policy.tab && source.is_some(),
+        })
+    }
+    /// 一起算的格位；Alt 是相容舊接口的內部代號，不是實體 Alt 鍵。
+    pub fn prediction_key(&self, revision: u64, slot: usize) -> Option<Key> {
+        let snapshot = self.prediction_snapshot()?;
+        (snapshot.revision == revision && (1..=snapshot.slots).contains(&slot))
+            .then_some(Key::Alt(slot))
+    }
+    pub fn select_prediction(&mut self, revision: u64, slot: usize) -> Option<Event> {
+        let key = self.prediction_key(revision, slot)?;
+        Some(self.key(key))
+    }
     pub fn click_key(&mut self, revision: u64, slot: usize) -> Option<Key> {
-        if self.revision != revision || slot >= 5 {
+        if self.private
+            || self.pending.is_some() && !self.applying
+            || self.revision != revision
+            || slot >= 5
+        {
             return None;
         }
         let key = if let Some((v, i)) = self.overlay() {
@@ -239,7 +282,7 @@ impl Session {
                 *pos = n;
                 Key::Enter
             } else {
-                Key::Alt(slot + 1)
+                self.prediction_key(revision, slot + 1)?
             }
         } else {
             if self.highlight / 5 * 5 + slot >= self.results.items.len() {
@@ -307,7 +350,7 @@ impl Session {
         true
     }
     pub fn select(&mut self, revision: u64, index: usize) -> Event {
-        if revision != self.revision {
+        if self.pending.is_some() && !self.applying || revision != self.revision {
             return Event::default();
         }
         let Some(c) = self.results.items.get(index) else {
@@ -368,8 +411,10 @@ impl Session {
         }
     }
     fn raw(&mut self, pass: bool) -> Event {
-        if self.pending.is_none() {
-            for (i, id) in self.undo.iter().filter_map(|u| u.callback) {
+        for (i, id) in self.undo.iter().filter_map(|u| u.callback) {
+            if let Some(edit) = &mut self.pending {
+                edit.callbacks.push((i, id))
+            } else {
                 self.reg.0[i].1.on_select(id)
             }
         }
@@ -384,6 +429,7 @@ impl Session {
     // 只供離線重播的假前端注入，沒有預測模型。
     pub fn mock_predictions(&mut self, words: &[&str]) {
         if !self.private && self.input.is_empty() && self.active() {
+            self.revision += 1;
             self.predictions.clear();
             self.predictions.texts = words
                 .iter()
@@ -400,7 +446,11 @@ impl Session {
     }
 
     /// 僅供單筆同步事件。呼叫端驗證租約及順序，等待確認期間不得另送按鍵。
-    pub fn prepare_edit(&mut self, id: u64, apply: impl FnOnce(&mut Self) -> Event) -> Option<Event> {
+    pub fn prepare_edit(
+        &mut self,
+        id: u64,
+        apply: impl FnOnce(&mut Self) -> Event,
+    ) -> Option<Event> {
         if id == 0 || self.pending.is_some() || self.private {
             return None;
         }
@@ -410,7 +460,10 @@ impl Session {
             record: None,
             reset: false,
         });
-        Some(apply(self))
+        self.applying = true;
+        let event = apply(self);
+        self.applying = false;
+        Some(event)
     }
 
     pub fn abort_edit(&mut self) {
@@ -464,6 +517,7 @@ impl Session {
                 edit.record = Some(record);
                 return;
             }
+            let source = record.last_language().map(str::to_owned);
             let text = record.text.clone();
             self.memory.confirm(record);
             self.predictions =
@@ -471,6 +525,8 @@ impl Session {
                     self.memory
                         .predictions(&text, &self.cfg, &self.forms, &self.names),
                 );
+            self.predictions.source = source;
+            self.revision += 1;
         }
     }
     pub fn set_private(&mut self, on: bool) {
@@ -480,16 +536,25 @@ impl Session {
         self.clear()
     }
     pub fn key(&mut self, k: Key) -> Event {
-        if k == Key::Blur {
+        if k == Key::Blur || (k == Key::Esc && !self.applying) {
             self.abort_edit();
         }
-        if self.private {
+        if self.private || self.pending.is_some() && !self.applying {
             return Event {
                 pass: true,
                 ..Event::default()
             };
         }
         use Key::*;
+        if k == Tab && self.prediction_snapshot().is_some_and(|p| !p.tab) {
+            self.predictions.clear();
+            self.memory.boundary();
+            self.revision += 1;
+            return Event {
+                pass: true,
+                ..Event::default()
+            };
+        }
         if matches!(k, Up | Down | Left | Right | Recent | Esc) {
             self.revision += 1
         }

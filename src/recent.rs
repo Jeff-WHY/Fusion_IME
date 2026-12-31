@@ -38,6 +38,13 @@ impl Record {
                 })
             })
     }
+    pub fn last_language(&self) -> Option<&str> {
+        self.route
+            .rsplit(',')
+            .next()?
+            .split_once(':')
+            .map(|(lang, _)| lang)
+    }
     pub fn english(&self) -> bool {
         self.route
             .rsplit(',')
