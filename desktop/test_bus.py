@@ -62,25 +62,28 @@ class BusCases(unittest.TestCase):
 
     def lookup(self, _, table, visible):
         self.orientation = table.get_orientation()
+        self.labels=[table.get_label(i).get_text() if table.get_label(i) else None for i in range(table.get_number_of_candidates())]
         size = table.get_page_size() or 5
         start = table.get_cursor_pos() // size * size
         end = min(start + size, table.get_number_of_candidates())
         self.page = [table.get_candidate(i).get_text() for i in range(start, end)] if visible else []
 
-    def key(self, name, handled=True, state=0, group='一般'):
+    def key(self, name, handled=True, state=0, group='一般',code=0):
         step = f'{self.id()} {group} {name} state={int(state)}'
         value = IBus.unicode_to_keyval(name) if len(name) == 1 else getattr(IBus, 'KEY_' + name)
         signal.alarm(5)
         start = time.perf_counter_ns()
-        result = ctx.process_key_event(value, 0, state)
+        result = ctx.process_key_event(value, code, state)
         drain()
         ms = (time.perf_counter_ns() - start) / 1e6
         signal.alarm(15)
         samples[group].append(ms)
+        if name=='Tab' and not state:
+            ctx.process_key_event(value,code,IBus.ModifierType.RELEASE_MASK)
         self.assertEqual(result, handled, step)
         self.assertLess(ms, 5000, step)
 
-    def type_text(self, text, group='一般'):
+    def type_text(self, text, group='一般',code=0):
         for c in text:
             self.key(c, group=group)
         self.assertEqual(self.preedit, text)
@@ -101,6 +104,18 @@ class BusCases(unittest.TestCase):
         self.assertEqual(self.page[0], 'world')
         self.key('Tab')
         self.assertEqual(self.commits, ['hello ', 'world '])
+        # Ubuntu: GTK/XKB 191、192；IBus 常用 evdev 183、184。
+        m = IBus.ModifierType
+        for code in (183, 191):
+            self.key('Tools', code=code)
+            self.key('Tools', False, m.RELEASE_MASK, code=code)
+            self.assertEqual(self.page[:2], ['world', 'hello'])
+            self.key('Escape')
+            self.key('Tools', False, m.SHIFT_MASK, code=code)
+            self.key('Tools', False, m.CONTROL_MASK, code=code)
+        for name, code in [('Tools', 171), ('Tools', 0), ('Launch5', 184), ('Launch5', 192), ('F14', 0)]:
+            self.key(name, False, code=code)
+        self.assertEqual(self.commits, ['hello ', 'world '])
         self.key('F13')
         self.assertEqual(self.page[:2], ['world','hello'])
         self.key('Down')
@@ -111,10 +126,60 @@ class BusCases(unittest.TestCase):
         self.assertIn(b'hello\tworld',saved)
         ctx.set_content_type(IBus.InputPurpose.PASSWORD,0)
         self.key('F13',False)
+        self.key('Tools', False, code=183)
         self.key('a',False)
         self.assertEqual(self.page,[])
         self.assertEqual(path.read_bytes(), saved)
         ctx.set_content_type(IBus.InputPurpose.FREE_FORM,0)
+
+    @unittest.skipUnless(os.getenv('PRED_TEST'), '預測模式專項')
+    def test_prediction(self):
+        m=IBus.ModifierType
+        mode=os.environ['PRED_TEST']
+        def shift_digit(ch,code,handled,repeat=False):
+            self.key('Shift_R',False)
+            self.key(ch,handled,m.SHIFT_MASK,code=code)
+            if repeat:self.key(ch,True,m.SHIFT_MASK,code=code)
+            self.key(ch,False,m.SHIFT_MASK|m.RELEASE_MASK,code=code)
+            self.key('Shift_R',False,m.RELEASE_MASK)
+        def start(q):
+            ctx.reset();ctx.get_engine();drain();self.commits.clear()
+            self.type_text(q);self.key('space');self.assertTrue(self.page)
+        for q,word,zh in [('ab','天',True),('mlwkydhml','firmware',True),('hello','world',False),('firmware','版本',False)]:
+            start(q)
+            self.assertIn(word,self.page)
+            slot=self.page.index(word)+1
+            select=mode!='none' and (zh or mode=='all')
+            self.assertEqual('Shift' in self.labels[slot-1],select)
+            self.assertEqual('Tab' in self.labels[0],mode!='none')
+            symbol='!@#$%'[slot-1]
+            smart=mode=='memory-deferred' and not zh and symbol=='!'
+            shift_digit(symbol,slot+1,select or smart,repeat=select)
+            self.assertEqual(len(self.commits),1+int(select or smart))
+            if smart:self.assertEqual(self.commits[-1],'!')
+            if select:self.assertEqual(self.commits[-1].strip(),word)
+        if mode!='none':
+            for slot in range(1,6):
+                start('ab');word=self.page[slot-1]
+                shift_digit('!@#$%'[slot-1],slot+1,True)
+                self.assertEqual(self.commits,['明',word])
+            start('ab');shift_digit('1',2,True);self.assertEqual(self.commits,['明','天'])
+        start('ab')
+        if mode!='none':
+            for _ in range(2): self.assertTrue(ctx.process_key_event(IBus.KEY_Tab,15,0))
+            ctx.process_key_event(IBus.KEY_Tab,15,m.RELEASE_MASK);drain()
+            self.assertEqual(self.commits,['明','天'])
+        start('ab');self.key('2',False,m.MOD1_MASK,code=3)
+        self.key('Tab',False,m.SHIFT_MASK);self.key('Left',False,m.SHIFT_MASK)
+        self.key('S',False,m.CONTROL_MASK|m.SHIFT_MASK)
+        self.key('@',False,m.MOD5_MASK|m.SHIFT_MASK,code=3)
+        self.key('1',False,m.SUPER_MASK,code=2)
+        self.assertEqual(self.commits,['明'])
+        self.assertEqual(self.page,[])
+        start('hello');self.key('Tab',mode!='none');self.assertEqual(len(self.commits),1+int(mode!='none'))
+        start('firmware');shift_digit('%',6,False);self.assertEqual(len(self.commits),1)
+        start('ab');self.key('1',False,code=2);self.assertEqual(self.commits,['明'])
+        start('ab');self.key('Escape');shift_digit('!',2,False);self.assertEqual(self.commits,['明'])
 
     def test_mouse(self):
         panel = IBus.PanelService.new(bus.get_connection())
@@ -147,6 +212,58 @@ class BusCases(unittest.TestCase):
             self.assertGreaterEqual(len(self.page),2)
             recent=self.page[1]; click(1); self.assertEqual(self.commits,[recent])
 
+        self.commits.clear()
+        ctx.set_capabilities(cap.FOCUS|cap.PREEDIT_TEXT|cap.SURROUNDING_TEXT)
+        ctx.set_surrounding_text(IBus.Text.new_from_string('update'),6,6)
+        self.type_text('d');time.sleep(.04);drain()
+        self.assertEqual(self.page[0],'updated')
+        click(0); self.assertEqual(self.commits,['d '])
+
+    def test_r7(self):
+        from pathlib import Path
+        base=IBus.Capabilite
+        caps=base.FOCUS|base.PREEDIT_TEXT|base.LOOKUP_TABLE|base.AUXILIARY_TEXT
+        self.addCleanup(ctx.set_capabilities,caps)
+        ctx.set_capabilities(caps|base.SURROUNDING_TEXT)
+        deferred=(Path.home()/'.local/share/keyboard-test/deferred-space').exists()
+        deletes=[]
+        self.addCleanup(ctx.disconnect,ctx.connect('delete-surrounding-text',lambda _,off,n:deletes.append((off,n))))
+        cases=Path('research/r7.tsv').read_text().splitlines()
+        hits=0
+        for row in cases:
+            case,left,new,word=row.split('\t')
+            for action in ('Tab','space'):
+                ctx.reset();ctx.get_engine();drain();self.commits.clear()
+                field=action+' '+left
+                ctx.set_surrounding_text(IBus.Text.new_from_string(field),len(field),len(field))
+                self.type_text(new,'R7 input')
+                if case=='R7m' or word=='microcontroller':
+                    self.assertNotIn(word,self.page)
+                    self.key(action, group='R7 missing')
+                    continue
+                self.assertEqual(self.page[0],word,row)
+                self.key(action,group='R7 confirm')
+                self.assertEqual(self.commits,[new+('' if deferred else ' ')],row)
+                self.assertEqual(self.preedit,' ' if deferred else '')
+                if deferred:self.assertEqual(self.cursor,1)
+                hits+=1
+        self.assertEqual(hits,82)
+        self.assertFalse(deletes)
+        ctx.reset();ctx.get_engine();drain();self.commits.clear()
+        ctx.set_surrounding_text(IBus.Text.new_from_string('update'),6,6)
+        self.type_text('d');self.assertEqual(self.page[0],'updated')
+        ctx.set_surrounding_text(IBus.Text.new_from_string('update'),6,0)
+        self.key('Tab');self.assertFalse(self.commits);self.assertNotIn('updated',self.page)
+        self.key('Escape')
+        if deferred:
+            ctx.set_capabilities(caps)
+            for action in ('Tab','space'):
+                self.commits.clear();self.type_text('update');self.key('space');self.key('BackSpace')
+                self.key('d');self.assertEqual(self.page[0],'updated');self.key(action)
+                self.assertEqual(self.commits,['update','d' if action=='Tab' else 'd '])
+                self.assertEqual(self.preedit,'')
+        print('R7: 82 joined, 10 absent')
+
     def test_priority(self):
         m=IBus.ModifierType
         self.type_text('my'); self.assertEqual(self.page[:2],['下','my'])
@@ -162,6 +279,11 @@ class BusCases(unittest.TestCase):
         for _ in range(2):
             self.key('Shift_L',False);self.key('Shift_L',False,m.RELEASE_MASK)
         self.key('space');self.cleared('my ');self.commits.clear()
+        self.key('Shift_R',False);time.sleep(.55);self.key('Shift_R',False,m.RELEASE_MASK)
+        self.type_text('my');self.assertEqual(self.page[0],'下');self.key('Escape')
+        self.key('Shift_L',False);ctx.focus_out();ctx.focus_in();ctx.get_engine();drain()
+        self.key('Shift_L',False,m.RELEASE_MASK)
+        self.type_text('my');self.assertEqual(self.page[0],'下');self.key('Escape')
         self.type_text('H');self.assertEqual(self.page,[])
         self.key('e');self.assertTrue(self.page);self.key('BackSpace');self.assertEqual(self.page,[])
         self.key('Escape');self.type_text('USB');self.assertEqual(self.page,[]);self.key('space',False);self.cleared('USB')

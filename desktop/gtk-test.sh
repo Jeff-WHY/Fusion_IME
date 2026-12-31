@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [[ ${1:-} != --inside ]]; then
-    [[ $# == 0 || ${1:-} == --deferred || ${1:-} == --memory || ( $# == 1 && $1 == --probe ) ]] || exit 2
+    [[ $# == 0 || ${1:-} == --memory-deferred || ${1:-} == --deferred || ${1:-} == --memory || ( $# == 1 && $1 == --probe ) ]] || exit 2
     root=$(mktemp -d /tmp/kbd-gtk.XXXXXXXX)
     trap 'rm -rf -- "$root"' EXIT
     # 不載入桌面服務目錄，避免 Shell 自動啟動行事曆等服務。
@@ -42,5 +42,10 @@ cmd=(/usr/bin/python3 -I "$PWD/desktop/test_gtk.py" "$WAYLAND_DISPLAY")
 if [[ ${1:-} == --probe ]]; then
     "${cmd[@]}" --probe
 else
-    if [[ ${1:-} == --deferred ]]; then desktop/test-install.sh gtk-deferred "${cmd[@]}"; elif [[ ${1:-} == --memory ]]; then desktop/test-install.sh gtk "${cmd[@]}"; else desktop/isolated.sh "${cmd[@]}"; fi
+    case ${1:-} in
+        --deferred) desktop/test-install.sh gtk-deferred "${cmd[@]}";;
+        --memory-deferred) desktop/test-install.sh gtk-memory-deferred "${cmd[@]}";;
+        --memory) desktop/test-install.sh gtk "${cmd[@]}";;
+        *) desktop/isolated.sh "${cmd[@]}";;
+    esac
 fi

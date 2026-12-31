@@ -11,8 +11,19 @@ if [[ ${1:-} != --private ]]; then
 fi
 [[ $KEYBOARD_ISOLATED == 1 && $HOME == /tmp/keyboard-test.???????? && $IBUS_ADDRESS == "unix:path=$HOME/ibus.sock" ]]
 desktop/install.sh prepare
-if [[ ${2:-} == deferred || ${2:-} == gtk-deferred ]]; then touch "$HOME/.local/share/keyboard-test/deferred-space";fi
-if [[ ${2:-} == memory || ${2:-} == gtk ]]; then touch "$HOME/.local/share/keyboard-test/enable-recent";fi
+if [[ ${2:-} == deferred || ${2:-} == gtk-deferred || ${2:-} == gtk-memory-deferred ]]; then touch "$HOME/.local/share/keyboard-test/deferred-space";fi
+if [[ ${2:-} == gtk || ${2:-} == gtk-memory-deferred ]]; then touch "$HOME/.local/share/keyboard-test/enable-recent";fi
+case ${2:-} in
+  memory|all|none|memory-deferred)
+    base="$HOME/.local/share/keyboard-test"
+    touch "$base/enable-recent"
+    export PRED_TEST="$2"
+    case $2 in
+      all) sed -i 's/shortcut_scope=chinese_only/shortcut_scope=all_languages/' "$base/policy.conf";;
+      none) sed -i 's/shortcut=shift/shortcut=none/;s/prediction.tab=true/prediction.tab=false/' "$base/policy.conf";;
+      memory-deferred) touch "$base/deferred-space";;
+    esac;;
+esac
 dpkg-deb -x target/ibus-keyboard-test_amd64.deb "$HOME/pkg"
 export IBUS_COMPONENT_PATH="$HOME/pkg/usr/share/ibus/component"
 sed -i "s|/usr/libexec/|$HOME/pkg/usr/libexec/|g" "$HOME/pkg/usr/share/ibus/component/keyboard-test.xml" "$HOME/pkg/usr/libexec/keyboard-test"
@@ -22,12 +33,16 @@ for i in {1..100}; do [[ -S $HOME/ibus.sock ]] && break; sleep .05; done
 ibus list-engine | grep keyboard-test
 /usr/bin/python3 -c 'from gi import require_version; require_version("IBus","1.0"); from gi.repository import IBus; IBus.init(); bus=IBus.Bus.new(); assert bus.set_global_engine("keyboard-test")'
 ibus engine
-if [[ ${2:-} == gtk-deferred ]];then shift 2; DEFER_TEST=1 timeout 40 "$@"
+if [[ ${2:-} == gtk-deferred || ${2:-} == gtk-memory-deferred ]];then shift 2; DEFER_TEST=1 timeout 40 "$@"
 elif [[ ${2:-} == gtk ]];then shift 2; timeout 40 "$@"
 elif [[ ${2:-} == deferred ]];then
-    DEFER_TEST=1 timeout 30 /usr/bin/python3 desktop/test_bus.py BusCases.test_deferred
+    DEFER_TEST=1 timeout 30 /usr/bin/python3 desktop/test_bus.py BusCases.test_deferred BusCases.test_r7
+elif [[ ${2:-} == none ]];then
+    timeout 30 /usr/bin/python3 desktop/test_bus.py BusCases.test_prediction BusCases.test_mouse
+elif [[ ${2:-} == all || ${2:-} == memory-deferred ]];then
+    timeout 30 /usr/bin/python3 desktop/test_bus.py BusCases.test_prediction BusCases.test_r7
 elif [[ ${2:-} == memory ]];then
-    timeout 30 /usr/bin/python3 desktop/test_bus.py BusCases.test_recent BusCases.test_mouse BusCases.test_revision BusCases.test_punctuation
+    timeout 30 /usr/bin/python3 desktop/test_bus.py BusCases.test_recent BusCases.test_prediction BusCases.test_mouse BusCases.test_revision BusCases.test_punctuation BusCases.test_r7
     desktop/install.sh clear
     [[ ! -e $HOME/.local/share/keyboard-test/recent.tsv.v2 ]]
 else

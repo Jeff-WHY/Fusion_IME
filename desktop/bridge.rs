@@ -18,6 +18,7 @@ unsafe extern "C" {
         items: *const *const c_char,
         count: u32,
         highlight: u32,
+        hints: u32,
     );
 }
 // engine 只在 C 的同步回呼中有效；所有文字由 render 複製，沒有跨界釋放。
@@ -44,8 +45,18 @@ extern "C" fn dispatch(
             })
     };
     if key == 266 {
-        SPACE.with_borrow_mut(|a| a.invalidate());
-        return 0;
+        let preview = SPACE.with_borrow_mut(|a| {
+            let preview = a.preview();
+            a.invalidate();
+            preview
+        });
+        let prediction = CORE.with_borrow(|cell| {
+            cell.as_ref()
+                .is_some_and(|s| s.prediction_snapshot().is_some())
+        });
+        if !prediction && !preview {
+            return 0;
+        }
     }
     if key == 267 {
         if let Some(c) = ctx {
@@ -55,6 +66,7 @@ extern "C" fn dispatch(
     }
 
     let k = match key {
+        266 => Key::Esc,
         0 => Key::Blur,
         8 => Key::Backspace,
         9 => Key::Tab,
@@ -65,7 +77,8 @@ extern "C" fn dispatch(
         268 => Key::Shift,
         270..=274 => Key::Recent,
         260 => Key::Recent,
-        261..=265 => Key::Alt((key - 260) as usize),
+        261..=265 => Key::Recent,
+        275 => Key::Enter,
         256 => Key::Left,
         257 => Key::Right,
         258 => Key::Up,
@@ -84,7 +97,14 @@ extern "C" fn dispatch(
                 }
             })
         }
-        let k = if (270..=274).contains(&key) {
+        let k = if (261..=265).contains(&key) {
+            let (owner, revision) = DISPLAYED.with_borrow(|d| *d)?;
+            let slot = (key - 260) as usize;
+            if owner != engine as u64 || !s.prediction_snapshot()?.permits_number(slot) {
+                return None;
+            }
+            s.prediction_key(revision, slot)?
+        } else if (270..=274).contains(&key) {
             let (owner, rev) = DISPLAYED.take()?;
             if owner != engine as u64 {
                 return None;
@@ -136,9 +156,12 @@ extern "C" fn dispatch(
             )
         };
         DISPLAYED.set((!items.is_empty()).then_some((engine as u64, s.revision())));
-        Some((event, delete, preedit, cursor, items, highlight))
+        let hints = s.prediction_snapshot().map_or(0, |p| {
+            1 | if p.tab { 2 } else { 0 } | if p.permits_number(1) { 4 } else { 0 }
+        });
+        Some((event, delete, preedit, cursor, items, highlight, hints))
     });
-    let Some((event, delete, preedit, cursor, items, highlight)) = frame else {
+    let Some((event, delete, preedit, cursor, items, highlight, hints)) = frame else {
         return 0;
     };
     let commit = CString::new(event.commit).unwrap();
@@ -154,9 +177,10 @@ extern "C" fn dispatch(
             ptrs.as_ptr(),
             ptrs.len() as u32,
             highlight as u32,
+            hints,
         )
     };
-    i32::from(!event.pass)
+    i32::from(key != 266 && !event.pass)
 }
 fn main() -> Result<(), String> {
     let mode = std::env::args().nth(1);

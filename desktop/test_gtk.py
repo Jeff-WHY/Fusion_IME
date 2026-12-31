@@ -168,6 +168,33 @@ def run(display, probe):
         bus = IBus.Bus.new()
         wait_for('keyboard-test', lambda: (engine := bus.get_global_engine())
                  and engine.get_name() == 'keyboard-test' and bus.current_input_context())
+        # 只用合成欄位；先等待 GTK 傳送新游標位置及周邊文字。
+        deferred=bool(os.getenv('DEFER_TEST'))
+        def seed(text,at):
+            focus(b);a.set_text(text);focus(a);a.set_position(at)
+            end=time.monotonic()+.025
+            while time.monotonic()<end:
+                if not GLib.MainContext.default().iteration(False): time.sleep(.001)
+        for row in Path('research/r7.tsv').read_text().splitlines():
+            case,left,part,word=row.split('\t')
+            for action in ('Tab','space'):
+                seed(left,len(left))
+                for i,ch in enumerate(part,1):
+                    key('quote' if ch=="'" else ch)
+                    check(a,left,part[:i],row)
+                key(action)
+                expected=(left+'尸' if case=='R7m' else word)
+                english=case!='R7m'
+                expected+=' ' if english and not deferred else ''
+                check(a,expected,' ' if english and deferred else '',row+' '+action)
+                assert a.get_position()==len(expected),row
+        for action in ('Tab','space'):
+            seed('works',4);compose(a,'er');key(action);check(a,'workers','','R7p')
+            assert a.get_position()==6
+            seed('update next',6);compose(a,'d');key(action);check(a,'updated next','','right space')
+            assert a.get_position()==7
+        seed('',0)
+        print('GTK R7 a-m, n, p: 96 operations including missing-word controls')
         if os.getenv('DEFER_TEST'):
             compose(a,'method'); key('space')
             check(a,'method',' ','method preview')
@@ -186,6 +213,15 @@ def run(display, probe):
             key('B');check(a,'hello, worldmethod ','B','manual B');key('space');check(a,'hello, worldmethod B ','','manual B commit')
             a.set_text('a keyboard');a.set_position(1)
             compose(a,'new');key('Tab');check(a,'anew keyboard','','existing space')
+            if (Path.home()/'.local/share/keyboard-test/enable-recent').is_file():
+                a.set_text('');a.set_position(-1)
+                commit(a,'ab','space','明')
+                send('Shift',True);key('1');send('Shift',False)
+                check(a,'明天','','deferred prediction')
+                compose(a,'hello');key('space');check(a,'明天hello',' ','preview')
+                send('Shift',True);key('1');send('Shift',False)
+                check(a,'明天hello!',' ','deferred punctuation')
+                print('Deferred Shift prediction and ! OK')
             window.destroy();remote('Stop');return
         commit(a, 'WiRm', 'Return', 'WiRm')
         commit(a, 'functoin', 'Return', 'functoin')
@@ -280,6 +316,19 @@ def run(display, probe):
         commit(a,'my','space','下')
         key('Shift');commit(a,'my','space','my ')
         key('Shift');commit(a,'my','space','下')
+        if (Path.home()/'.local/share/keyboard-test/enable-recent').is_file():
+            def chord(name):
+                send('Shift',True);key(name);send('Shift',False)
+            prefix=a.get_text()
+            commit(a,'ab','space','明');chord('1');check(a,prefix+'明天','','Shift+1')
+            prefix=a.get_text()
+            commit(a,'mlwkydhml','space','更新');chord('1');check(a,prefix+'更新firmware ','','cross-language')
+            for word,name,symbol in [('hello','1','!'),('firmware','2','@')]:
+                prefix=a.get_text();commit(a,word,'space',word+' ');chord(name)
+                expected=word+'!'+' ' if name=='1' else word+' '+symbol
+                check(a,prefix+expected,'','English symbol')
+            commit(a,'my','space','下')
+            print('Shift shortcuts and original symbols OK')
         print('R5 GTK punctuation, cursor, manual whitespace OK')
     window.destroy()
     remote('Stop')
