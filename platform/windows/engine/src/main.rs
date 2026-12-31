@@ -184,7 +184,7 @@ fn run() -> io::Result<()> {
         let essay = if env::args().nth(1).as_deref() == Some("--public") {
             let dir = std::path::PathBuf::from(env::args_os().nth(2).ok_or(invalid)?);
             keyboard::checked(&dir, keyboard::FREQ).map_err(|_| invalid)?
-        } else { String::new() };
+        } else { "明天\t58000".to_owned() };
         session.enable_session_recent(&essay);
     }
     use std::hash::{BuildHasher, RandomState};

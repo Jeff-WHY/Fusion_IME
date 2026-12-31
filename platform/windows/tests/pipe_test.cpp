@@ -34,7 +34,13 @@ int main() {
     CHECK(client.key("T1",p,deadline()) && p.commit==L"world ");
     CHECK(client.finish(true,deadline()));
     CHECK(!client.key("P1",p,deadline()));
-    puts("PASS: separate post-ACK prediction selected once");
+    for (auto k : {"a","b","Space"}) {
+        CHECK(client.key(k,p,deadline()) && client.finish(true,deadline()));
+    }
+    CHECK(client.shiftMask && client.menu.find(L"Shift+1")!=std::wstring::npos);
+    CHECK(client.key("P1",p,deadline()) && p.commit==L"\u5929");
+    CHECK(client.finish(true,deadline()));
+    puts("PASS: shift-v2 Chinese Shift and English Tab over native pipe");
     CHECK(client.key("a",p,deadline()));
     CHECK(client.finish(false,deadline()));
     CHECK(!client.connected());

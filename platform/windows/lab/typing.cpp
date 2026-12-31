@@ -3,11 +3,14 @@
 #define FUSION_TYPING_LAB
 #include "../tsf/service.cpp"
 #include <richedit.h>
+#include <imm.h>
+#pragma comment(lib,"imm32.lib")
 #include <cstdio>
 
 namespace {
 HWND editors[2]{}, statusLine;
 Service* tip=nullptr;
+HIMC prior[2]{};
 // Configure only our own two public document contexts. Do not change the
 // user's active language profile or keyboard list, even temporarily.
 static bool isolateField(ITfThreadMgr* mgr,TfClientId id) {
@@ -37,6 +40,12 @@ LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         break;
     case WM_COMMAND:
         if (HIWORD(wp)==EN_KILLFOCUS && tip) tip->OnSetFocus(FALSE);
+        break;
+    case WM_CLOSE:
+        for (int i : {0,1}) {
+            if (prior[i]) ImmAssociateContext(editors[i],prior[i]);
+            prior[i]=nullptr;
+        }
         break;
     case WM_DESTROY: PostQuitMessage(0);return 0;
     }
@@ -83,11 +92,14 @@ int run(HINSTANCE instance,bool isolate) {
         for (int i : {1,0}) {
             SetFocus(editors[i]);
             if (GetFocus()!=editors[i] || !isolateField(mgr.Get(),id)) ok=false;
+            prior[i]=ImmAssociateContext(editors[i],nullptr);
         }
         SetWindowTextW(statusLine,ok?L"Lab fields configured. Test ab and Shift before use.":L"Field isolation unavailable. Use an English keyboard.");
     }
     MSG msg{};
     while (GetMessageW(&msg,nullptr,0,0)>0) {
+        if ((msg.message==WM_LBUTTONDOWN || msg.message==WM_RBUTTONDOWN) &&
+            (msg.hwnd==editors[0] || msg.hwnd==editors[1])) tip->OnSetFocus(FALSE);
         bool down=msg.message==WM_KEYDOWN||msg.message==WM_SYSKEYDOWN;
         bool up=msg.message==WM_KEYUP||msg.message==WM_SYSKEYUP;
         if ((down||up) && (msg.hwnd==editors[0]||msg.hwnd==editors[1]) && msg.hwnd==GetFocus() && GetForegroundWindow()==window) {
