@@ -2,6 +2,8 @@
 
 [Home](README.en.md) · [繁體中文](DEVELOPMENT.md)
 
+Historical Linux snapshot and architecture. Use [Windows laptop handoff](WINDOWS_HANDOFF.en.md) for native Windows, not the Ubuntu commands below.
+
 | Question | Read |
 |---|---|
 | How should an agent start and report? | [Agent instructions](AGENTS.en.md) |
@@ -95,7 +97,7 @@ flowchart TD
     K -->|eligible selections only| L[Recent memory and prediction]
     L -->|predictions| G
     G -->|credible| P[Next words]
-    P -->|Tab or Alt plus digit| T
+    P -->|Tab or valid Shift digit after Chinese| T
 ```
 
 Branches do not require threads. 1A queries Chinese only; 1B adds English, mocks and offline replay. See [TODO](TODO.en.md) for desktop, real memory and voice stages.

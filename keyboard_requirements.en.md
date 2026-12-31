@@ -2,6 +2,8 @@
 
 [繁體中文](keyboard_requirements.md) · **English**
 
+Windows target, not desktop evidence: after a confirmed final Chinese segment only, Shift+1–5 selects occupied prediction slots. English, unknown sources and empty slots pass through; Alt+digits always pass. Tab is independent. See [Windows laptop handoff](WINDOWS_HANDOFF.en.md).
+
 2026-12-28 · Interviews Q1–Q33 and revisions complete · [Progress](TODO.en.md) · [Architecture](README.en.md)
 
 Compare everyday Cangjie use against Gboard. Rank with keys, context and habits without a language switch. **It must work well on a new device or for someone with no history.** These requirements override the [historical Rime draft](rime_cangjie_en_guide.en.md). See [research](research/README.en.md): build our own shared core but keep frontends and English replaceable.
@@ -14,7 +16,7 @@ Compare everyday Cangjie use against Gboard. Rank with keys, context and habits 
 
 ## Delivery priorities (Q1, Q22)
 
-Physical Linux keyboards first, Windows later. User priority is not dependency order.
+Linux came first; Windows now runs in parallel. User priority is not dependency order.
 
 | Rank | Original option | Feature | Scope |
 |---|---|---|---|
@@ -31,10 +33,10 @@ Physical Linux keyboards first, Windows later. User priority is not dependency o
 
 Commit means sending selected text to the application. Distinguish active composition from predictions after commit.
 
-| State | Tab | Space | `1`–`5` | `Alt+1`–`Alt+5` | Enter |
+| State | Tab | Space | `1`–`5` | `Shift+1`–`Shift+5` | Enter |
 |---|---|---|---|---|---|
 | Composing with candidates | Highlight or first | Highlight or first | Page slot | Unbound | Raw input, original case |
-| Prediction only | First | Space | Digit | Corresponding prediction | Prefer passthrough |
+| Prediction only | First | Space | Digit | Valid slot after Chinese only | Prefer passthrough |
 | Neither | Normal | Normal | Normal | Unbound | Normal |
 
 - In Verified mode, confirmed English immediately appends one space. Retain it before Chinese text; see R5 for punctuation. Chinese adds none. Confirmation itself never adds a second space; a subsequent explicit Space works normally. Raw Enter is not a selection.
@@ -122,7 +124,7 @@ Default settings; see [policy matrix](TODO.en.md#policy-matrix) for toggles, con
 | 更新, `firmware`, 版本 | `更新firmware␠版本` |
 | `functoin` with `function` first | Tab → `function␠`; separate Enter run → `functoin` |
 | Five composition items | Tab/Space selects highlight, initially first. `2` selects page slot two |
-| Five predictions, separate runs | Tab selects first, `Alt+2` second, `2` a digit, Space only a space |
+| Five predictions after Chinese, separate runs | Tab selects first, `Shift+2` second, `2` a digit, Space only a space |
 | `zb` | `= 明 日月 (AB)`; label relaxed known positions `≈` |
 | `bkzzf` | `= 鷄 月大竹日火 (BKHAF)` in top five, not 雞 or 鸡 |
 | `zoom`, `size` | Keep English despite `z`. Ordinary Cangjie has no full-code hint |
@@ -189,7 +191,7 @@ Customizable layout B by default. Five per page. Repeated or held `↓` crosses 
 | State | Left/right | Up/down | Confirm or cancel |
 |---|---|---|---|
 | Composing with results | Edit; optionally right at end advances if simple | Previous/next across pages | Tab/Space highlight or first; Enter raw |
-| Predictions only | Application | Application | Clear stale predictions on movement. Keep Tab and Alt+digit rules |
+| Predictions only | Application | Application | Clear stale predictions on movement. Respect Tab and Shift+digit permissions |
 | Recent panel | Previous/next page | Previous/next item | Enter confirms; Esc restores |
 | Idle | Application | Application | Pass through |
 

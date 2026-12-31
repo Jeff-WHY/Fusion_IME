@@ -2,13 +2,15 @@
 
 **繁體中文** · [English](README.en.md)
 
+**[Windows 筆電交接](WINDOWS_HANDOFF.md)** · `codex/windows-tsf-preview`
+
 倉頡三代、五代和英文共用一列候選。忘了一個字根？用小寫 `z` 代替，例如 `zb` 找「明」。
 
 ## 現在能用嗎？
 
 | 平台 | 目前狀態 | 從這裏開始 |
 |---|---|---|
-| Windows x64 | **還不能安裝鍵盤。** Windows Server 2022 只驗過元件，未驗過應用程式內打字。 | [Windows 指南](platform/windows/USER_GUIDE.md) |
+| Windows x64 | **還不能安裝鍵盤。** 僅有 Server 2022 元件測試與 Windows 11 專用實驗窗。 | [Windows 指南](platform/windows/USER_GUIDE.md) |
 | Ubuntu 24.04 amd64 | 有對應字庫及本機測試包的使用者可試用 IBus 版。 | [安裝與移除](DEVELOPMENT.md#ubuntu-2404-amd64--本機試用安裝) |
 
 Windows 兩個工程包都不會註冊輸入法。記事本、Edge、Chrome 和辦公程式尚未通過桌面驗收。安裝及獨立復原都驗證完成後，才會在這裏提供配對下載。

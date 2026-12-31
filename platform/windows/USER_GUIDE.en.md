@@ -26,7 +26,7 @@ Keep your current keyboard and wait for a daily build. Extracting the main archi
 | Candidates | ↑ ↓ / 1–5 | Move and page / choose a slot; `wirm` + 2 gives 国 |
 | Missing root | Lowercase `z` | Replace one root; `zb` finds 明 |
 | Priority | Tap either Shift | Toggle Chinese/EN priority without disabling either; chords do not toggle |
-| Predictions visible | Tab / Shift+1–5 | Accept first / specific choice; `hello` + Space + Tab gives `hello world ` |
+| Predictions visible | Tab / Shift+1–5 | Tab accepts first; Shift selects valid slots after Chinese; `hello` + Space + Tab gives `hello world ` |
 | Idle | Tab, digits, arrows, shortcuts | Pass through to the app |
 
 The engineering engine retains up to 100 words and 200 pairs in memory only by default. Stopping it clears them. No persistence. Passwords, unknown safety and unsupported fields should pass through. Use public examples only, never real passwords.
@@ -35,11 +35,11 @@ The engineering engine retains up to 100 words and 200 pairs in memory only by d
 
 ## Engineering typing window (not a system keyboard)
 
-Only in an approved VM, use a matched engineering package and seven verified public files in `data`. Launch `TypingLab.cmd`, wait for engine warmup and try the public examples in its two blank fields. Only this application's messages are processed. No registration or interception of other applications. Close the window and press Ctrl+C in its dedicated engine console. This does not validate Notepad or browsers.
+Only in an explicitly approved test environment, extract the whole matching main ZIP to a new writable folder. From that folder run `pwsh -NoProfile -File .\Download.ps1` if permitted to download seven verified public files into `data`. Otherwise use previously verified matching data. Do not change execution policy. Launch `TypingLab.cmd`, wait for engine warmup and try the public examples in its two blank fields. Only this application's messages are processed. No registration or interception of other applications. Close the window and press Ctrl+C in its dedicated engine console. This does not validate Notepad or browsers.
 
 If the existing Bopomofo IME takes the keys first, select its English passthrough mode (英 in the taskbar) before trying `ab`. The lab does not replace or disable your existing keyboard. Never enter passwords or personal text here.
 
-In the VM, `TypingLab.cmd --isolate` requests keyboard isolation on the two lab text contexts only. It does not change the selected system profile. Verify actual output rather than relying on the status bar.
+In an approved lab, `TypingLab.cmd --isolate` requests keyboard isolation on the two lab text contexts only. It does not change the selected system profile. Verify actual output rather than relying on the status bar.
 
 ## Prediction keys
 

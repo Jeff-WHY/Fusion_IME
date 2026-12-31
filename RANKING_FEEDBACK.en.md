@@ -2,6 +2,8 @@
 
 [繁體中文](RANKING_FEEDBACK.md) · **English**
 
+Historical reports and targets, not Windows acceptance. Alt in R6 denotes an application shortcut conflict, not a binding.
+
 ## R1 · `phqm` should rank 性 first, ahead of 心生
 
 2026-12-29 · Reported behavior before D1.1; now fixed and replayed.
@@ -37,7 +39,7 @@ With default settings and no history, `phqm` must rank 性 first and retain 心�
 
 ## R4 · English next-word prediction (D2)
 
-2026-12-29 · Confirmed for D2, not urgent. After an English selection, show a next-word bar when predictions are credible. Tab selects the first; Alt+1–5 selects by position. Space and numbers remain literal. `hello → world` is a demo, not evidence of general English prediction coverage.
+2026-12-29 · Confirmed for D2, not urgent. After an English selection, show a next-word bar when predictions are credible. Tab selects the first; English keeps symbols, Chinese permits Shift+1–5 on valid slots. Space and numbers remain literal. `hello → world` is a demo, not evidence of general English prediction coverage.
 
 ## R5 · Attach punctuation to the selected word
 

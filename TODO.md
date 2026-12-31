@@ -2,9 +2,11 @@
 
 **繁體中文** · [English](TODO.en.md)
 
-進度只在本頁維護。產品優先級見[需求](keyboard_requirements.md)，不等於實作次序。設計見[架構與流程](README.md)。
+**Windows 下一項：**[Windows 筆電交接](WINDOWS_HANDOFF.md)，先以乾淨副本驗證，再查 Shift 和首鍵錯序。以下 Linux 紀錄只代表本分支繼承的快照。
 
-**下一項：D1 實機驗收，重測 Codex、滑鼠及 Shift。** 使用者要求「繼續下一項」時只取第一個依賴已完成的未勾選項。若明確指定里程碑，按依賴順序做到該里程碑終點。文件審查不代表授權開始實作、安裝、部署或改變桌面。
+進度只在本頁維護。產品優先級見[需求](keyboard_requirements.md)，不等於實作次序。設計見[架構與流程](DEVELOPMENT.md)。
+
+**Linux 下一項：D1 實機驗收，重測 Codex、滑鼠及 Shift。** 使用者要求「繼續下一項」時只取第一個依賴已完成的未勾選項。若明確指定里程碑，按依賴順序做到該里程碑終點。文件審查不代表授權開始實作、安裝、部署或改變桌面。
 
 ## 已有證據（非引擎驗收）
 
@@ -68,7 +70,7 @@
 
 ### 架構缺口與後續邊界
 
-- [ ] **D2-R4｜下一詞，非 D1.1 阻塞。** `src/recent.rs`／`tests/recent.rs`：分開測公共、已學習及無可信結果（不顯示）。`hello → world` 僅示範。選英文後 Tab 選第一、Alt+1–5 選對應項，Space／數字照常輸入；移動及切焦清除舊預測。驗 R5 空格、P9–P10、清除及重啟，不讀私人歷史。
+- [ ] **D2-R4｜下一詞，非 D1.1 阻塞。** `src/recent.rs`／`tests/recent.rs`：分開測公共、已學習及無可信結果（不顯示）。`hello → world` 僅示範。預設 Tab 選第一、中文後 Shift+1–5 選有效格、Alt+數字直通，Space／數字照常輸入；移動及切焦清除舊預測。驗 R5 空格、P9–P10、清除及重啟，不讀私人歷史。
 - [x] **F-pre｜Fusion 基礎。** 見[測試替身](tests/fusion.rs)及頁尾交接。D1 實機仍待驗。
   - [x] **F-pre-A｜共用詞庫。** 共用詞面、頻率、來源及字形證據，各方案獨立建碼索引，缺倉頡碼不刪共用詞。
   - [x] **F-pre-B｜分離偏好及歷史可見性。** 舊全局設定相容、按來源過濾、固定勝出路徑、歷史另存版本檔，不遷移舊檔。
@@ -99,7 +101,7 @@ printf ':keys cangjie Tab Backspace\n:q\n' | target/release/keyboard interactive
 - [ ] **D1｜IBus 前端。** 依賴 B3。先隔離測試，不替換現用鍵盤。驗收焦點與取消、橫排四角、快捷鍵、雙鍵盤、故障復原及[雙版本相容性](research/runtime.md)。先同進程；保留 IPC 切換點，實際比較時用同一事件集。
 - [ ] **D2｜下一詞與短期記憶。** 依賴 D1。區分公共預測、近期詞對及最近詞面板，分別跑無歷史與已學習樣本；驗證重啟、清除、敏感欄位不讀寫、預測鍵位及 P9–P10。真正的無歷史下一詞模型及授權待選。
 - [ ] **D3｜獨立聽寫。** 依賴 D1，與 D2 無相依。整句一次提交，驗證取消、切焦點、不寫入記憶及 P11 語音分支。無須等長期個人化，不預設啟動麥克風。
-- [ ] **延後且各自立項**：長期個人化、手動別碼檔、Windows TSF、其他語言、旋鈕／HID、文法檢查。發布前逐項檢查[再分發條件](research/README.md#5-授權與維護)及排除私人資料。
+- [ ] **延後且各自立項**：長期個人化、手動別碼檔、其他語言、旋鈕／HID、文法檢查。發布前逐項檢查[再分發條件](research/README.md#5-授權與維護)及排除私人資料。
 
 ## 候選策略驗收矩陣
 
@@ -135,7 +137,7 @@ printf ':keys cangjie Tab Backspace\n:q\n' | target/release/keyboard interactive
 | A6 | C6、短碼、香港詞、部分選字、C4 精確集合及已知位錯一碼。純中文召回 9/9，首五 8/9。 |
 | B1 | 模擬方向鍵、跨頁、提交、失焦、回呼、舊版失效、P9／P11 組字及假預測按鍵通過。無歷史或語音。 |
 | B2 | P1 反向、P4–P7、P9、中英重播及缺英文詞頻檔通過。停在 B3 前。 |
-| B2.1 | 2026-12-29 · [2e48932 原生 CI](https://github.com/Jeff-WHY/keyboard_Engine/actions/runs/52346289901)：Ubuntu 24.04 pwsh 7.6.10、Windows Server 2022 PowerShell 5.1.20348.6016 及 pwsh 7.6.11 分別通過。詳見下方。 |
+| B2.1 | 2026-12-29 · [2e48932 原生 CI](https://github.com/Jeff-WHY/Fusion_IME/actions/runs/52346289901)：Ubuntu 24.04 pwsh 7.6.10、Windows Server 2022 PowerShell 5.1.20348.6016 及 pwsh 7.6.11 分別通過。詳見下方。 |
 | B3 | 2026-12-29：[第三來源](tests/third.rs) 4/4 含 P8，只新增測試替身與註冊設定，不需改 B2。停用後 30 組 B2 快照、目標排名與 Tab 事件一致。 |
 | D1 | 進行中。下方隔離測試不能取代雙版本實機及硬件驗收；方案 A 已允許 D2 並行。 |
 
@@ -179,7 +181,7 @@ cargo run --locked --offline --release --example mixed -- data
 
 ## B2.1 可攜命令列
 
-首次準備見[測試指南](TESTING.md)，離線 Cargo 指令前先 `cargo fetch --locked`。在 `codex/testing-b2` 重跑[工作流程](.github/workflows/portable.yml)可重現三個一次性工作。各用獨立解壓目錄、臨時家目錄及快取，路徑含中文和空格。`tests/download.py` 以各原生 PowerShell 的 `-NoProfile -NonInteractive -File` 測七檔下載、獨立核對 SHA-256、重跑不覆寫、損壞檔保留及下載失敗清理。`tests/portable.py` 驗證 13 組查詢及按鍵重播，Windows 另測缺檔時 `Start.cmd` 自動補回。三個工作均以無 Aspell 模式通過全量 21 項，本機 Linux 有／無 Aspell 也通過。已核對 ZIP 內容及 GitHub 摘要。未用 Wine，未測 TSF、桌面雙擊、SmartScreen 或受管理裝置政策。A5／B2 量測早於 RustCrypto 依賴與內建糾錯改動。
+首次準備見[測試指南](TESTING.md)，離線 Cargo 指令前先 `cargo fetch --locked`。當時 `codex/testing-b2` 的[工作流程](.github/workflows/portable.yml)執行三個一次性工作。各用獨立解壓目錄、臨時家目錄及快取，路徑含中文和空格。`tests/download.py` 以各原生 PowerShell 的 `-NoProfile -NonInteractive -File` 測七檔下載、獨立核對 SHA-256、重跑不覆寫、損壞檔保留及下載失敗清理。`tests/portable.py` 驗證 13 組查詢及按鍵重播，Windows 另測缺檔時 `Start.cmd` 自動補回。三個工作均以無 Aspell 模式通過全量 21 項，本機 Linux 有／無 Aspell 也通過。已核對 ZIP 內容及 GitHub 摘要。未用 Wine，未測 TSF、桌面雙擊、SmartScreen 或受管理裝置政策。A5／B2 量測早於 RustCrypto 依賴與內建糾錯改動。
 
 ## D1 隔離測試
 
@@ -247,7 +249,7 @@ desktop/gtk-test.sh --deferred
 
 ## 2026-12-30 · F-pre-A → F-pre-B
 
-從共享 d2.4 工作樹而非 HEAD 起步。基線離線 34 過（10 略），有／無 Aspell 全量各 44。A 內建全量 45。最終離線 41 過（10 略）、兩種全量各 51，fmt、Clippy 通過。[38 組倉頡單開重播](examples/fusion.rs)在修改前、A 後、B 後的順序、證據、分數及消耗長度摘要一致：`1232be04e866dcc530adf9e63d6231b053da72c63611be9155ba185112a669a3`。非 z 整碼覆蓋 110915/110915。RC-v1 不變（𨳨、明天）。F2/F4/F5 及 F1/F3 可用小樣本部分通過，不代表真實第二方案、自選跨應用共用設定檔或 Windows 驗收。舊歷史原地保留，不讀取、不推測來源、不參與排序或最近詞。新檔 `recent.tsv.v2`，見[規則](README.md#f-pre-a--f-pre-b)。
+從共享 d2.4 工作樹而非 HEAD 起步。基線離線 34 過（10 略），有／無 Aspell 全量各 44。A 內建全量 45。最終離線 41 過（10 略）、兩種全量各 51，fmt、Clippy 通過。[38 組倉頡單開重播](examples/fusion.rs)在修改前、A 後、B 後的順序、證據、分數及消耗長度摘要一致：`1232be04e866dcc530adf9e63d6231b053da72c63611be9155ba185112a669a3`。非 z 整碼覆蓋 110915/110915。RC-v1 不變（𨳨、明天）。F2/F4/F5 及 F1/F3 可用小樣本部分通過，不代表真實第二方案、自選跨應用共用設定檔或 Windows 驗收。舊歷史原地保留，不讀取、不推測來源、不參與排序或最近詞。新檔 `recent.tsv.v2`，見[規則](DEVELOPMENT.md#f-pre-a--f-pre-b)。
 
 同機 release、內建糾錯，各啟動一次，未清系統快取。d2.4／A／B：啟動 984／1097／1068 ms，RSS 218952／225884／225924 KiB。每鍵 P99 毫秒（輸入／退格，各 100 輪）：
 
@@ -290,3 +292,7 @@ cargo build --locked --offline --release
 KEYBOARD_NO_ASPELL=1 python3 tests/english_replay.py
 python3 tests/english_replay.py
 ```
+
+## 2026-12-31 · Windows 筆電交接
+
+Windows 筆電接手唯一 TSF 寫入權。乾淨 `e3b4d6d` 副本在 Linux 通過 49 項離線（11 項略過）、60 項完整、2 項適配、11 項重播。本次交接未啟動 VM 或測試安裝版。共用核心重疊仍待解決。[交接步驟與首輪提示詞](WINDOWS_HANDOFF.md)。

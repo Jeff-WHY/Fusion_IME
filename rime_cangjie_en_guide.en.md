@@ -2,7 +2,7 @@
 
 [繁體中文](rime_cangjie_en_guide.md) · **English**
 
-> **Historical proposal only. Do not install or redeploy from this page.** Start with [architecture](README.en.md), [requirements](keyboard_requirements.en.md) and [tasks](TODO.en.md). The current Rust design combines generations 3 and 5 with independent English and does not require Rime. Hard routing by length or case, assumptions about `z` and some examples below conflict with observed data. Zero latency and portability claims are unverified.
+> **Historical proposal only. Do not install or redeploy from this page.** Start with [architecture](DEVELOPMENT.en.md), [requirements](keyboard_requirements.en.md) and [tasks](TODO.en.md). The current Rust design combines generations 3 and 5 with independent English and does not require Rime. Hard routing by length or case, assumptions about `z` and some examples below conflict with observed data. Zero latency and portability claims are unverified.
 
 This early Rime Input Method Engine proposal aimed for mixed Cangjie 5 wildcard lookup and English correction with initial-capital restoration, without manual switching, on Linux first and Windows later.
 

@@ -2,6 +2,8 @@
 
 [首頁](README.md) · [English](DEVELOPMENT.en.md)
 
+Linux 歷史快照與架構。Windows 原生開發見[Windows 筆電交接](WINDOWS_HANDOFF.md)，不要在新機照跑 Ubuntu 指令。
+
 ## Ubuntu 24.04 amd64 · 本機試用安裝
 
 備妥七份固定資料和 `target/ibus-keyboard-test_amd64.deb`，在專案根目錄用普通帳戶執行下列首兩行其中一行。重建套件時先按 [D1](TODO.md#d1-隔離測試)準備標頭，再執行 `desktop/package.sh`。不要單獨安裝 deb，腳本先準備及驗證個人目錄中的字庫，只有 dpkg 使用 sudo。
@@ -101,7 +103,7 @@ flowchart TD
     K -->|僅合資格選詞| L[近期記憶與預測]
     L -->|預測結果| G
     G -->|有可信預測| P[下一詞候選]
-    P -->|Tab 或 Alt 加數字| T
+    P -->|Tab 或中文後 Shift 加有效數字| T
 ```
 
 圖中各分支是邏輯選項，不要求多執行緒。1A 只查中文，1B 才有英文、模擬來源及離線按鍵重播。桌面、真實記憶及語音按 [TODO](TODO.md) 分期接入。

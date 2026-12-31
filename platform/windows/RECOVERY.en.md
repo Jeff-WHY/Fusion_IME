@@ -2,6 +2,8 @@
 
 [繁體中文](RECOVERY.md) · **No desktop acceptance. Do not install or distribute for daily typing.** Registration has been removed. There is no keyboard to enable. Never use an older profile.exe or regsvr32. Both packages are engineering checks only.
 
+Read [Who can test](USER_GUIDE.en.md) first. On a new laptop stop at preview. No prior VM approval transfers.
+
 ## Save recovery first
 
 1. Obtain `Alpha1-Uninstaller-ENGINEERING-UNVALIDATED` first, then `Alpha1-ENGINEERING-UNVALIDATED` from the same run. Save both to trusted offline media rather than relying on seven-day links. Verify external ZIP digests, extract separately, match commit, run and attempt in `VERSION.txt`, and check `SHA256SUMS.txt`. Never mix builds.

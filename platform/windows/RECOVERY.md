@@ -2,6 +2,8 @@
 
 [English](RECOVERY.en.md) · **未通過桌面驗收，不可安裝或交朋友日用。** 本版移除舊的註冊入口，沒有可啟用的鍵盤。不要執行舊版 profile.exe 或 regsvr32。兩包只供工程檢查。
 
+先讀[使用指南](USER_GUIDE.md)。新筆電只預覽，先前的 VM 許可不適用。
+
 ## 先保存復原包
 
 1. 先取得 `Alpha1-Uninstaller-ENGINEERING-UNVALIDATED`，再取得同一次建置的 `Alpha1-ENGINEERING-UNVALIDATED`。下載兩包後另存於可信的離線媒體，不依賴七天的下載連結。核對外部 ZIP 摘要，分開完整解壓；比對兩份 `VERSION.txt` 的提交、建置與重跑編號，核對 `SHA256SUMS.txt`。不可混用。

@@ -2,12 +2,14 @@
 
 **繁體中文** · [English](AGENTS.en.md)
 
+本分支先讀[Windows 筆電交接](WINDOWS_HANDOFF.md)。Windows 筆電獨佔 TSF 日常開發，勿把 Linux D1 當作下一項。不可沿用舊機權限。
+
 在此工作區內，即使用戶以英文提問，也以繁體中文回覆及撰寫說明。重要技術名詞首次出現時，在括號內附上英文原詞，例如「萬用字元（wildcard）」。保留程式識別字、指令、檔名及輸入範例的原文和大小寫。
 
 ## 接手順序
 
 1. 先看 [TODO.md](TODO.md) 的下一項、前置條件及最近驗證；以當次使用者要求為限，不因讀到待辦便自動開工。若只要求審查，區分設計檢查與可執行測試。
-2. 讀 [keyboard_requirements.md](keyboard_requirements.md) 對應的行為和驗收條件，再核對 [README.md](README.md) 的模組邊界及未定事項。需求決定行為，TODO 決定階段，README 說明做法；若優先級相同的規格矛盾，指出差異，不自行擴大需求。
+2. 讀 [keyboard_requirements.md](keyboard_requirements.md) 對應的行為和驗收條件，再核對 [DEVELOPMENT.md](DEVELOPMENT.md) 的模組邊界及未定事項。需求決定行為，TODO 決定階段，DEVELOPMENT 說明做法；若優先級相同的規格矛盾，指出差異，不自行擴大需求。
 3. [研究報告](research/README.md) 與 [部署評估](research/runtime.md) 是證據及取捨，不是任務清單。`rime_cangjie_en_guide.md` 僅為歷史資料，不執行其中的安裝及部署指令。不得把研究輸出當作產品通過驗收。
 4. 動手前確認現有檔案及改動。先跑當前可用的最小測試，結束時按 TODO 的交接規則記錄結果及下一步；不要把暫存路徑寫成專案依賴。未經明確要求，不切換輸入法、安裝系統套件、重啟服務或讀取私人歷史。
 

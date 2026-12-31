@@ -2,9 +2,11 @@
 
 [繁體中文](TODO.md) · **English**
 
-[TODO.md](TODO.md) is the authoritative progress log. This translation uses the same task IDs. [Product priorities](keyboard_requirements.en.md) are not implementation order. See [architecture](README.en.md).
+**Windows next:** [Windows laptop handoff](WINDOWS_HANDOFF.en.md) — verify a clean clone, then isolate Shift and first-key ordering. The following Linux log describes this branch’s inherited snapshot.
 
-**Next: D1 physical checks for Codex, mouse and Shift.** For “continue with the next item”, take only the first unchecked task with satisfied dependencies. For a named milestone, follow dependencies through its endpoint. A documentation review does not authorize implementation, installation, deployment or desktop changes.
+[TODO.md](TODO.md) is the authoritative progress log. This translation uses the same task IDs. [Product priorities](keyboard_requirements.en.md) are not implementation order. See [architecture](DEVELOPMENT.en.md).
+
+**Linux next: D1 physical checks for Codex, mouse and Shift.** For “continue with the next item”, take only the first unchecked task with satisfied dependencies. For a named milestone, follow dependencies through its endpoint. A documentation review does not authorize implementation, installation, deployment or desktop changes.
 
 ## Existing evidence, not engine acceptance
 
@@ -68,7 +70,7 @@ Reuse `Provider`, `Registry` and `Path` in `src/lib.rs`. Language scopes output;
 
 ### Architecture gaps and later scope
 
-- [ ] **D2-R4 · Next word, not a D1.1 blocker.** `src/recent.rs` / `tests/recent.rs`: separate public, learned and no-credible-result (hide) cases. `hello → world` is only a demo. After English selection, Tab picks first, Alt+1–5 by position, Space and numbers stay literal. Movement and focus changes clear stale predictions. Check R5 spacing, P9–P10, clearing and restart without private history.
+- [ ] **D2-R4 · Next word, not a D1.1 blocker.** `src/recent.rs` / `tests/recent.rs`: separate public, learned and no-credible-result (hide) cases. `hello → world` is only a demo. Tab picks first by default; Shift+1–5 selects valid predictions after Chinese, Alt+digits pass through, Space and numbers stay literal. Movement and focus changes clear stale predictions. Check R5 spacing, P9–P10, clearing and restart without private history.
 - [x] **F-pre · Fusion foundations.** See [fixture coverage](tests/fusion.rs) and the handoff below. Physical D1 remains open.
   - [x] **F-pre-A · Shared vocabulary.** Shared text, frequencies, provenance and form evidence, independent code indexes. Missing Cangjie codes do not remove vocabulary.
   - [x] **F-pre-B · Scoped preferences and history.** Global compatibility, scoped path filters, winner-only pins and versioned history. No legacy migration.
@@ -99,7 +101,7 @@ Separate from A-stage C1–C3. [Option C and confidence](RANKING_FEEDBACK.en.md)
 - [ ] **D1 · IBus frontend.** Requires B3. Isolate first; do not replace active keyboard. Verify focus, cancellation, horizontal layout at four corners, shortcuts, dual keyboards, recovery and [two-release compatibility](research/runtime.en.md). Start in-process, leave an IPC boundary and compare using identical events.
 - [ ] **D2 · Next word and recent memory.** Requires D1. Separate public prediction, recent pairs and panel. Test fresh and learned fixtures, restart, clearing, sensitive-field isolation, prediction keys and P9–P10. Cold-start model and license undecided.
 - [ ] **D3 · Independent dictation.** Requires D1, independent of D2. Commit once per utterance. Check cancellation, focus, no learning and voice P11. No long-term personalization prerequisite or default microphone activation.
-- [ ] **Separate later projects:** long-term personalization, manual alias file, Windows TSF, other languages, dial/HID and grammar. Before release check [redistribution](research/README.en.md#5-licensing-and-maintenance) and exclude private data.
+- [ ] **Separate later projects:** long-term personalization, manual alias file, other languages, dial/HID and grammar. Before release check [redistribution](research/README.en.md#5-licensing-and-maintenance) and exclude private data.
 
 ## Policy matrix
 
@@ -135,7 +137,7 @@ Record reproducible commands, results and limitations before checking an item an
 | A6 | C6, short codes, HK words, partial input, C4 exact sets and one wrong known root. Chinese-only recall 9/9, top five 8/9. |
 | B1 | Simulated arrows, page boundaries, commits, focus, callbacks, stale revisions, P9/P11 composition and mock prediction keys passed. No history or voice. |
 | B2 | P1 reverse, P4–P7, P9, mixed replay and missing frequency file passed. Stop before B3. |
-| B2.1 | 2026-12-29 · [Native CI for 2e48932](https://github.com/Jeff-WHY/keyboard_Engine/actions/runs/52346289901): Ubuntu 24.04 pwsh 7.6.10, Windows Server 2022 PowerShell 5.1.20348.6016 and pwsh 7.6.11 passed independently. See below. |
+| B2.1 | 2026-12-29 · [Native CI for 2e48932](https://github.com/Jeff-WHY/Fusion_IME/actions/runs/52346289901): Ubuntu 24.04 pwsh 7.6.10, Windows Server 2022 PowerShell 5.1.20348.6016 and pwsh 7.6.11 passed independently. See below. |
 | B3 | 2026-12-29: [third provider](tests/third.rs), 4/4 including P8. Registered fixture only; no B2 edits required. Disabling restores all 30 B2 snapshots, target ranks and Tab events. |
 | D1 | In progress. Isolated tests below do not replace real dual-release and hardware checks. Option A allows D2 in parallel. |
 
@@ -179,7 +181,7 @@ cargo run --locked --offline --release --example mixed -- data
 
 ## B2.1 portable CLI
 
-Use the [tester guide](TESTING.en.md) for initial setup; run `cargo fetch --locked` before offline Cargo commands. Re-run the [workflow](.github/workflows/portable.yml) on `codex/testing-b2` for three disposable jobs. Each runs `tests/download.py` with its own extracted package, temporary home and caches, Unicode and spaces in paths, and native `-NoProfile -NonInteractive -File`. Seven pinned downloads, independent SHA-256 checks, unchanged reruns, preserved corrupt files and failed download cleanup passed. `tests/portable.py` checked 13 queries/replays and Windows also exercised `Start.cmd` with a missing file. All 21 full tests passed in each job without Aspell and locally on Linux with and without Aspell. ZIP contents and GitHub digests verified. No Wine, TSF, desktop double-click, SmartScreen or managed-device policy tests. A5/B2 timings predate the RustCrypto dependency and built-in correction changes.
+Use the [tester guide](TESTING.en.md) for initial setup; run `cargo fetch --locked` before offline Cargo commands. Historically the [workflow](.github/workflows/portable.yml) ran three jobs on `codex/testing-b2`. Each runs `tests/download.py` with its own extracted package, temporary home and caches, Unicode and spaces in paths, and native `-NoProfile -NonInteractive -File`. Seven pinned downloads, independent SHA-256 checks, unchanged reruns, preserved corrupt files and failed download cleanup passed. `tests/portable.py` checked 13 queries/replays and Windows also exercised `Start.cmd` with a missing file. All 21 full tests passed in each job without Aspell and locally on Linux with and without Aspell. ZIP contents and GitHub digests verified. No Wine, TSF, desktop double-click, SmartScreen or managed-device policy tests. A5/B2 timings predate the RustCrypto dependency and built-in correction changes.
 
 ## D1 isolated tests
 
@@ -247,7 +249,7 @@ desktop/gtk-test.sh --deferred
 
 ## 2026-12-30 · F-pre-A → F-pre-B
 
-Starting point: shared d2.4 worktree, not HEAD. Baseline 34 offline (10 skipped), 44 full with and without Aspell. A: 45 full built-in. Final: 41 offline (10 skipped), 51 full in each mode, fmt and Clippy passed. [38 Cangjie-only replays](examples/fusion.rs) yielded the same SHA-256 before, after A and after B, including path order, evidence, scores and consumption: `1232be04e866dcc530adf9e63d6231b053da72c63611be9155ba185112a669a3`. Non-z literal coverage 110915/110915. RC-v1 unchanged (𨳨 then 明天). F2/F4/F5 and fixture portions of F1/F3 passed; no real second method, opt-in multi-app profile or Windows acceptance. Unknown legacy history stays in place, is not read or given a provider, and does not rank or populate recents. New data in `recent.tsv.v2`; see [rules](README.en.md#f-pre-a--f-pre-b).
+Starting point: shared d2.4 worktree, not HEAD. Baseline 34 offline (10 skipped), 44 full with and without Aspell. A: 45 full built-in. Final: 41 offline (10 skipped), 51 full in each mode, fmt and Clippy passed. [38 Cangjie-only replays](examples/fusion.rs) yielded the same SHA-256 before, after A and after B, including path order, evidence, scores and consumption: `1232be04e866dcc530adf9e63d6231b053da72c63611be9155ba185112a669a3`. Non-z literal coverage 110915/110915. RC-v1 unchanged (𨳨 then 明天). F2/F4/F5 and fixture portions of F1/F3 passed; no real second method, opt-in multi-app profile or Windows acceptance. Unknown legacy history stays in place, is not read or given a provider, and does not rank or populate recents. New data in `recent.tsv.v2`; see [rules](DEVELOPMENT.en.md#f-pre-a--f-pre-b).
 
 Same machine, release, built-in spelling, one initialization each, OS cache not flushed. d2.4 / A / B: startup 984 / 1097 / 1068 ms, RSS 218952 / 225884 / 225924 KiB. Per-key P99 in ms (input/backspace, 100 cycles):
 
@@ -290,3 +292,7 @@ cargo build --locked --offline --release
 KEYBOARD_NO_ASPELL=1 python3 tests/english_replay.py
 python3 tests/english_replay.py
 ```
+
+## 2026-12-31 · Windows laptop transfer
+
+The only TSF writer moves to the Windows laptop. Clean `e3b4d6d` clone: 49 offline (11 skipped), 60 full, 2 adapter tests, 11 replays passed on Linux. No guest or installed IME test in this handoff. Core overlap remains unresolved. [Runbook and first prompt](WINDOWS_HANDOFF.en.md).

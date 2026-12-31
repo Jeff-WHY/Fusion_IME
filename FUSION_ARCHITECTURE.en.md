@@ -2,6 +2,8 @@
 
 [繁體中文](FUSION_ARCHITECTURE.md) · **English** · 2026-12-29 · Proposal, not an implementation or release commitment
 
+For implemented Windows scope and the core comparison see [Windows laptop handoff](WINDOWS_HANDOFF.en.md).
+
 **Share what people mean, not how they type it.** 明天 is a shared word. Whether `anmk` might be a mistyped `abmk` is for Cangjie to decide. Other methods must not inherit that correction.
 
 The owner primarily uses Cangjie and English and wants to test Cangjie and Quick independently. **The owner knows neither Pinyin nor Jyutping.** Those methods are considered for other users and future extensibility, not for automatic enablement, immediate development or pronunciation testing by the owner. See [requirements](keyboard_requirements.en.md), [current design](README.en.md) and [progress](TODO.en.md). This proposal does not change D1/D2 status.

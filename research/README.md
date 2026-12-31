@@ -2,7 +2,9 @@
 
 **繁體中文** · [English](README.en.md)
 
-[任務清單](../TODO.md) · [架構](../README.md) · [需求基線](../keyboard_requirements.md) · [實測輸出](results.txt) · [資料版本及 SHA-256](sources.tsv) · [離線測試](probe.py)
+歷史研究，並非目前部署狀態。見 [Windows 驗收](../platform/windows/README.md)。
+
+[任務清單](../TODO.md) · [架構](../DEVELOPMENT.md) · [需求基線](../keyboard_requirements.md) · [實測輸出](results.txt) · [資料版本及 SHA-256](sources.tsv) · [離線測試](probe.py)
 
 **決策建議：先做不依賴桌面的候選核心，再用薄前端接現有 IBus；Fcitx 5 是需要更細緻候選控制時的對照方案。** 不必先換輸入框架，也不必從零寫候選視窗。保留 Rime 作比較基準，不先投資完整 Lua 配置。這是設計建議，不是已跑通的鍵盤。
 
@@ -81,12 +83,12 @@ Phase 1B 把原詞、字首補全（prefix completion）、錯拼分開召回。
 |---|---|---|
 | [librime](https://github.com/rime/librime/blob/master/src/rime_api.h) + 方案／Lua | 上游 API 有按鍵、候選遍歷、選字等；可利用現有 Rime 前端 | 需驗證本機版本、插件、動態跨頁及無組字預測。原指南的 Lua 遍歷全部候選，`zb` 放寬時尤其值得警惕 |
 | Rime 自訂組件 + [fcitx5-rime](https://github.com/fcitx/fcitx5-rime/blob/master/src/rimestate.cpp) | 能讓 Rime 結果進入 Fcitx 候選列 | 多一層狀態轉換；若日後重用小狼毫比自訂鍵位優先，再評估 |
-| [IBus 引擎](https://github.com/ibus/ibus/blob/main/src/ibusengine.h) + [LookupTable](https://github.com/ibus/ibus/blob/main/src/ibuslookuptable.h) | 有候選方向、移動、翻頁、提交接口；本機已裝 IBus | 優先用於 GNOME 原型；桌面是否尊重橫排、定位及 Alt 快捷鍵須實機測，不能只看 API |
+| [IBus 引擎](https://github.com/ibus/ibus/blob/main/src/ibusengine.h) + [LookupTable](https://github.com/ibus/ibus/blob/main/src/ibuslookuptable.h) | 有候選方向、移動、翻頁、提交接口；本機已裝 IBus | 優先用於 GNOME 原型；桌面是否尊重橫排、定位及 Alt 快捷鍵直通須實機測，不能只看 API |
 | [Fcitx 5.1.7 原生引擎](https://github.com/fcitx/fcitx5/blob/5.1.7/src/lib/fcitx/inputmethodengine.h) | [候選表](https://github.com/fcitx/fcitx5/blob/5.1.7/src/lib/fcitx/candidatelist.h) 有頁長、全局游標、排列提示；[Classic UI](https://github.com/fcitx/fcitx5/blob/5.1.7/src/ui/classic/classicui.h) 有縱向開關；[輸入上下文](https://github.com/fcitx/fcitx5/blob/5.1.7/src/lib/fcitx/inputcontext.h) 可提交完整字串 | 適合 C++ 前端及細緻導航，但本機未裝，切換桌面框架有額外成本 |
 
 **建議邊界：** 核心只收按鍵動作與允許使用的上下文，回傳組字、候選頁、高亮索引和要上屏的字串。先用命令列重播，前端只負責按鍵轉譯、呈現和提交。Python 僅用於測試腳本；核心先用 Rust，必要時才接原生組件。不要同時寫兩個 Linux 前端。Windows 仍需平台適配，不承諾直接複製檔案可用。
 
-**未來前端驗收（非 Phase 1）：** `↓` 按住跨 5→6→7→8，`↑` 可回頁；`→` 預設編輯，末端轉選候選非必要。測 Tab、Space、Enter、Alt+數字，橫排及四角避讓、瀏覽器／終端／編輯器、雙鍵盤 F13–F20 及焦點切換。第二鍵盤只發鍵碼時不依賴裝置識別。聲音走獨立動作及整句提交，不經候選。若 IBus 前端無法達標才試 Fcitx 5；旋鈕不影響選型。
+**未來前端驗收（非 Phase 1）：** `↓` 按住跨 5→6→7→8，`↑` 可回頁；`→` 預設編輯，末端轉選候選非必要。測 Tab、Space、Enter、Alt+數字直通、中文後 Shift+數字，橫排及四角避讓、瀏覽器／終端／編輯器、雙鍵盤 F13–F20 及焦點切換。第二鍵盤只發鍵碼時不依賴裝置識別。聲音走獨立動作及整句提交，不經候選。若 IBus 前端無法達標才試 Fcitx 5；旋鈕不影響選型。
 
 ### 選型補充：AI 維護成本及英文獨立接入
 

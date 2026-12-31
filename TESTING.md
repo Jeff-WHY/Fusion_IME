@@ -2,11 +2,11 @@
 
 **繁體中文** · [English](TESTING.en.md) · [專案首頁](README.md)
 
-這是終端機內的離線原型，不會取代系統輸入法。只想試用？完成第 1 步，然後把自己的例子打在 `輸入>` 後面。只用可公開的測試文字，勿輸入密碼或私人內容。
+本頁僅供歷史 B2.1 終端機回歸。TSF 請看[Windows 筆電交接](WINDOWS_HANDOFF.md)，這裡沒有系統鍵盤下載。
 
-## 1. 下載已編譯 ZIP（不用安裝 Rust）
+## 1. 僅適用於已有的歷史 ZIP
 
-登入 GitHub，開啟 [B2.1 工作流程](https://github.com/Jeff-WHY/keyboard_Engine/actions/workflows/portable.yml?query=branch%3Acodex%2Ftesting-b2)，選擇 `codex/testing-b2` 上**成功**的紀錄，在下方 **Artifacts** 下載 `keyboard-Windows-x64` 或 `keyboard-Linux-x64`。測試包最多保留 30 天。**Code → Download ZIP** 只有原始碼，不是執行檔。
+勿依賴過期產物或已退役的 `codex/windows-cli` 分支。現有原始碼版 CLI 見第 2 節。僅用合成文字。
 
 ### Windows x64
 
@@ -23,7 +23,7 @@
 Linux 使用 Bash、Git、curl、Rust 1.100 含 Cargo 及連結器。Windows 使用 PowerShell、x64 MSVC Rust 工具鏈及 C++ 建置工具。首次需連網取得依賴，小樣本測試不需字庫。
 
 ```bash
-git clone --branch codex/testing-b2 --single-branch https://github.com/Jeff-WHY/keyboard_Engine.git keyboard-b2
+git clone --branch codex/windows-tsf-preview --single-branch https://github.com/Jeff-WHY/Fusion_IME.git keyboard-b2
 cd keyboard-b2
 cargo fetch --locked
 cargo test --locked --offline

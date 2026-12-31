@@ -2,13 +2,15 @@
 
 [繁體中文](README.md) · **English**
 
+**[Windows laptop handoff](WINDOWS_HANDOFF.en.md)** · `codex/windows-tsf-preview`
+
 Type Cangjie 3, Cangjie 5 and English in one candidate bar. Forgot a root? Try `zb` to find 明.
 
 ## Can I use it today?
 
 | Platform | Status | Start here |
 |---|---|---|
-| Windows x64 | **No installable keyboard yet.** Windows Server 2022 automation tested components, not typing in apps. | [Windows guide](platform/windows/USER_GUIDE.en.md) |
+| Windows x64 | **No installable keyboard yet.** Server 2022 CI and a Windows 11 RichEdit lab only. | [Windows guide](platform/windows/USER_GUIDE.en.md) |
 | Ubuntu 24.04 amd64 | IBus trial for testers with the matching data and local package. | [Setup and removal](DEVELOPMENT.en.md#ubuntu-2404-amd64--local-test-installation) |
 
 Neither Windows engineering ZIP registers an input method. Notepad, Edge, Chrome and office apps have not passed desktop tests. Download links will appear here once installation and independent recovery are verified.
