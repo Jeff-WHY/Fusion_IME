@@ -8,6 +8,18 @@
 namespace {
 HWND editors[2]{}, statusLine;
 Service* tip=nullptr;
+// Configure only our own two public document contexts. Do not change the
+// user's active language profile or keyboard list, even temporarily.
+static bool isolateField(ITfThreadMgr* mgr,TfClientId id) {
+    ComPtr<ITfDocumentMgr> doc;
+    ComPtr<ITfContext> ctx;
+    ComPtr<ITfCompartmentMgr> properties;
+    ComPtr<ITfCompartment> disabled;
+    VARIANT value{}; value.vt=VT_I4; value.lVal=1;
+    return mgr->GetFocus(&doc)==S_OK && doc && doc->GetTop(&ctx)==S_OK && ctx &&
+        ctx.As(&properties)==S_OK && properties->GetCompartment(GUID_COMPARTMENT_KEYBOARD_DISABLED,&disabled)==S_OK &&
+        disabled && disabled->SetValue(id,&value)==S_OK;
+}
 static bool labPublicField(ITfContext* ctx) {
     HWND h=GetFocus();
     DWORD pid=0;
@@ -66,17 +78,13 @@ int run(HINSTANCE instance,bool isolate) {
     if (service->Activate(mgr.Get(),serviceClient)!=S_OK) return 8;
     tip=service.Get();
     ShowWindow(window,SW_SHOW); SetFocus(editors[0]);
-    // Opt-in, this process only. Never enable/disable a keyboard in the registry.
-    ComPtr<ITfInputProcessorProfileMgr> profiles;
-    TF_INPUTPROCESSORPROFILE original{};
-    bool suspended=false;
-    if (isolate && CoCreateInstance(CLSID_TF_InputProcessorProfiles,nullptr,CLSCTX_INPROC_SERVER,
-             IID_PPV_ARGS(&profiles))==S_OK &&
-        profiles->GetActiveProfile(GUID_TFCAT_TIP_KEYBOARD,&original)==S_OK &&
-        original.dwProfileType==TF_PROFILETYPE_INPUTPROCESSOR) {
-        suspended=profiles->DeactivateProfile(original.dwProfileType,original.langid,original.clsid,
-            original.guidProfile,nullptr,TF_IPPMF_FORPROCESS)==S_OK;
-        SetWindowTextW(statusLine,suspended?L"Local lab session only; original profile restored on exit.":L"Use English passthrough mode first.");
+    if (isolate) {
+        bool ok=true;
+        for (int i : {1,0}) {
+            SetFocus(editors[i]);
+            if (GetFocus()!=editors[i] || !isolateField(mgr.Get(),id)) ok=false;
+        }
+        SetWindowTextW(statusLine,ok?L"Lab fields configured. Test ab and Shift before use.":L"Field isolation unavailable. Use an English keyboard.");
     }
     MSG msg{};
     while (GetMessageW(&msg,nullptr,0,0)>0) {
@@ -96,8 +104,6 @@ int run(HINSTANCE instance,bool isolate) {
         TranslateMessage(&msg); DispatchMessageW(&msg);
     }
     tip=nullptr; service->Deactivate();
-    if (suspended) profiles->ActivateProfile(original.dwProfileType,original.langid,original.clsid,
-        original.guidProfile,nullptr,TF_IPPMF_FORPROCESS);
     mgr->Deactivate();DeleteObject(font);return 0;
 }
 }

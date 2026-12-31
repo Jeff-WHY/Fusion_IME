@@ -39,7 +39,7 @@ Only in an approved VM, use a matched engineering package and seven verified pub
 
 If the existing Bopomofo IME takes the keys first, select its English passthrough mode (英 in the taskbar) before trying `ab`. The lab does not replace or disable your existing keyboard. Never enter passwords or personal text here.
 
-If Bopomofo still takes Shift, optionally use `TypingLab.cmd --isolate` in the approved VM. It requests temporary deactivation of the active text service only in this lab process, requesting restoration on exit. No keyboard list or default changes. If it fails, close the lab and check the original input method.
+In the VM, `TypingLab.cmd --isolate` requests keyboard isolation on the two lab text contexts only. It does not change the selected system profile. Verify actual output rather than relying on the status bar.
 
 ## Prediction keys
 
