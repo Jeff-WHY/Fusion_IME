@@ -56,10 +56,12 @@ class Client {
     }
     std::string tag() { return prefix+std::to_string(++request)+"\t1"; }
 public:
+    uint64_t shiftMask=0;
+    bool allowTab=false;
     size_t predictions = 0;
     std::wstring menu;
     bool connected() const { return bool(pipe); }
-    void close() { predictions=0; menu.clear(); snapshot.clear(); pipe.reset(); process.reset(); edit.clear(); prefix.clear(); request=0; }
+    void close() { allowTab=false; shiftMask=0; predictions=0; menu.clear(); snapshot.clear(); pipe.reset(); process.reset(); edit.clear(); prefix.clear(); request=0; }
     bool begin(Clock::time_point until) {
         close();
         Identity me;
@@ -69,10 +71,10 @@ public:
         DWORD mode = PIPE_READMODE_MESSAGE|PIPE_NOWAIT;
         if (!pipe || !SetNamedPipeHandleState(pipe.h,&mode,nullptr,nullptr) || !peer(pipe.h,false,me,process)) { close(); return false; }
         std::string reply;
-        if (!exchange("Hello\t1\t1\t0\tbase",reply,until)) { close(); return false; }
+        if (!exchange("Hello\t1\t1\t0\tshift-v2",reply,until)) { close(); return false; }
         auto f = fields(reply);
         uint64_t gen;
-        if (f.size()!=7 || reply.rfind("Ready\t1\t1\t0\tbase\t",0)!=0 || !number(f[5],gen) || !gen || f[6]!="1") { close(); return false; }
+        if (f.size()!=7 || reply.rfind("Ready\t1\t1\t0\tshift-v2\t",0)!=0 || !number(f[5],gen) || !gen || f[6]!="1") { close(); return false; }
         auto epoch = std::to_string(Clock::now().time_since_epoch().count());
         prefix = "1\t"+std::to_string(gen)+"\t"+epoch+"\t"+epoch+"\t";
         auto id = tag();
@@ -84,9 +86,11 @@ public:
         auto id = tag();
         std::string reply;
         std::string msg="Key\t"+id+"\t"+token;
-        if (token.size()==2 && token[0]=='P') {
+        if (token.size()==2 && (token[0]=='P' || token[0]=='T')) {
             if (snapshot.empty() || token[1]<'1' || size_t(token[1]-'0')>predictions) return false;
-            msg="Predict\t"+id+"\t"+snapshot+"\t"+token[1];
+            bool tab=token[0]=='T';
+            if (tab ? (!allowTab || token[1]!='1') : !(shiftMask & (1u<<(token[1]-'1')))) return false;
+            msg="Predict\t"+id+"\t"+snapshot+(tab?"\tTab\t":"\tShift\t")+token[1];
         }
         if (!exchange(msg,reply,until) || reply.rfind("Frame\t"+id+"\t",0)!=0) return false;
         auto f = fields(reply);
@@ -121,16 +125,27 @@ public:
         auto id = tag();
         std::string reply;
         bool ok = exchange((applied?"Applied\t":"Aborted\t")+id+"\t"+edit,reply,until);
-        predictions=0; menu.clear(); snapshot.clear();
+        allowTab=false; shiftMask=0; predictions=0; menu.clear(); snapshot.clear();
         if (ok && reply!="Ok\t"+id) {
             auto f=fields(reply);
-            ok=applied && reply.rfind("Ok\t"+id+"\tPrediction\t"+edit+"\t",0)==0 && f.size()>=10 && f.size()<=14;
-            for (size_t i=9;ok && i<f.size();++i) {
+            uint64_t version=0;
+            ok=applied && reply.rfind("Ok\t"+id+"\tPrediction\t"+edit+"\t",0)==0 &&
+                f.size()>=13 && f.size()<=17 && number(f[9],version) && version &&
+                (f[10]=="0" || f[10]=="1") && number(f[11],shiftMask) && shiftMask<(1u<<(f.size()-12));
+            if (ok) {
+                allowTab=f[10]=="1";
+                snapshot=edit+"\t"+std::string(f[9]);
+            }
+            for (size_t i=12;ok && i<f.size();++i) {
                 std::wstring word;
                 ok=wide(f[i],word) && !word.empty();
-                menu+=L"  Alt+"+std::to_wstring(++predictions)+L". "+word;
+                menu+=L"  ";
+                bool numeric=shiftMask & (1u<<predictions);
+                if (!predictions && allowTab) menu+=numeric?L"Tab/":L"Tab: ";
+                if (numeric) menu+=L"Shift+"+std::to_wstring(predictions+1)+L": ";
+                menu+=word;
+                ++predictions;
             }
-            snapshot=edit;
         }
         edit.clear();
         if (!ok || !applied) close();

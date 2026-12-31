@@ -313,3 +313,33 @@ fn deferred_provider_callback_once() {
     assert!(!s.confirm_edit(2));
     assert_eq!(calls.get(), 1);
 }
+
+#[test]
+fn prediction_permission_matrix() {
+    let mut s = fixture();
+    s.enable_session_recent("下雨\t8000\n下次\t5000");
+    for scope in ["chinese_only", "all_languages"] {
+        for modifier in ["shift", "none"] {
+            for tab in [true, false] {
+                s.configure_prediction(&format!("prediction.shortcut_scope={scope}\nprediction.shortcut={modifier}\nprediction.tab={tab}")).unwrap();
+                for (code, lang) in [("my", "zh"), ("hello", "en")] {
+                    s.replace(code);
+                    s.prepare_edit(1, |s| s.key(Tab)).unwrap();
+                    assert!(s.prediction_snapshot().is_none());
+                    assert!(s.confirm_edit(1));
+                    let view = s.prediction_snapshot().unwrap();
+                    assert_eq!(view.source_language,Some(lang));
+                    assert_eq!(view.tab,tab);
+                    for n in 1..=5 {
+                        assert_eq!(view.permits_number(n), n<=view.slots && modifier=="shift" && (lang=="zh" || scope=="all_languages"));
+                    }
+                    let rev=view.revision;
+                    assert_eq!(s.key(Tab).pass,!tab);
+                    s.key(Blur);
+                    assert!(s.prediction_key(rev,1).is_none());
+                }
+            }
+        }
+    }
+    assert!(s.configure_prediction("prediction.shortcut=alt").is_err());
+}

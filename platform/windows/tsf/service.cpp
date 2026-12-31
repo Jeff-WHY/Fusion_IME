@@ -98,11 +98,10 @@ private:
         if (!keys || !ctx || busy || changing || !ipc::image(GetCurrentProcess(),ipc::hostPath())) return {};
         if (doc.owner && doc.owner.Get()!=ctx) return {};
         if (Clock::now()<retry) return {};
-        if (anchor && doc.popup && IsWindowVisible(doc.popup) && channel.predictions && !(flags&(1L<<30)) &&
-            GetKeyState(VK_CONTROL)>=0 && GetKeyState(VK_SHIFT)>=0 && GetKeyState(VK_LWIN)>=0 && GetKeyState(VK_RWIN)>=0) {
-            if (vk==VK_TAB && GetKeyState(VK_MENU)>=0) return "P1";
-            if (GetKeyState(VK_MENU)<0 && GetKeyState(VK_RMENU)>=0 && vk>='1' && vk<='5' && vk-'0'<=channel.predictions)
-                return std::string("P")+char(vk);
+        if (anchor && !doc.composition && doc.popup && IsWindowVisible(doc.popup) && channel.predictions) {
+            auto chosen=::keys::prediction(UINT(vk),GetKeyState(VK_SHIFT)<0,shortcut(),
+                (flags&(1L<<30))!=0,channel.allowTab,channel.shiftMask);
+            if (!chosen.empty()) return chosen;
         }
         if (shortcut()) return {};
         bool modified = GetKeyState(VK_SHIFT)<0;
@@ -121,7 +120,7 @@ private:
         auto until = Clock::now()+50ms;
         ::keys::Attempt attempt{doc.epoch};
         ComPtr<ITfRange> before,after;
-        bool predict=token.size()==2 && token[0]=='P';
+        bool predict=token.size()==2 && (token[0]=='P' || token[0]=='T');
         if (predict && !anchor) return false;
         auto valid = [&]{ return focused(ctx) && doc.epoch==attempt.epoch && Clock::now()<until; };
         LAB_STAGE("Focus / read session denied");
@@ -303,7 +302,7 @@ public:
             // Observing a chord disarms the tap even when TSF passes the chord through.
             if (!side(vk,flags)) shift.cancel();
             *e=ctx && keys && !busy && (side(vk,flags) || !eligible(ctx,vk,flags).empty());
-            if (!*e && !busy && anchor && vk!=VK_MENU && vk!=VK_LMENU) invalidate();
+            if (!*e && !busy && anchor) invalidate();
         } catch (...) {}
         return S_OK;
     }
@@ -320,7 +319,6 @@ public:
             return S_OK;
         }
         shift.cancel();
-        if (anchor && (vk==VK_MENU || vk==VK_LMENU) && GetKeyState(VK_CONTROL)>=0) return S_OK;
         bool ok=false;
         AddRef();
         try {

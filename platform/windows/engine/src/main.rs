@@ -61,11 +61,11 @@ impl Engine {
         let id = number(id)?;
         let client = self.clients.get_mut(usize::try_from(id-1).ok()?)?;
         if *op == "Hello" {
-            let ["1", minor, "base"] = rest else { return None };
+            let ["1", minor, "shift-v2"] = rest else { return None };
             minor.parse::<u16>().ok()?;
             if client.ready { return None; }
             client.ready = true;
-            return Some(format!("Ready\t{id}\t1\t0\tbase\t{}\t1",self.generation));
+            return Some(format!("Ready\t{id}\t1\t0\tshift-v2\t{}\t1",self.generation));
         }
         let [gen_id, ctx, epoch, req, "1", args @ ..] = rest else { return None };
         let (ctx, epoch, req) = (number(ctx)?, number(epoch)?, number(req)?);
@@ -97,8 +97,12 @@ impl Engine {
                 }
                 if !self.session.confirm_edit(number(edit)?) { self.reset(); return None; }
                 let mut reply = format!("Ok\t{tag}");
-                if let Some((words, _)) = self.session.overlay() {
-                    reply.push_str(&format!("\tPrediction\t{edit}"));
+                if let Some(view) = self.session.prediction_snapshot() {
+                    let (words, _) = self.session.overlay()?;
+                    let mask = (1..=view.slots).fold(0u8, |bits, n| {
+                        bits | ((view.permits_number(n) as u8) << (n - 1))
+                    });
+                    reply.push_str(&format!("\tPrediction\t{edit}\t{}\t{}\t{mask}", view.revision, view.tab as u8));
                     for word in words.iter().take(5) {
                         reply.push('\t');
                         reply.push_str(word);
@@ -114,14 +118,19 @@ impl Engine {
             (v.as_bytes()[0].is_ascii_punctuation() || matches!(v.as_bytes()[0], b'0'|b'6'..=b'9')));
         let k = match (*op,args) {
             _ if printable => Key::Enter,
-            ("Predict", [rev, slot]) if number(rev)? == self.snapshot => {
+            ("Predict", [rev, version, source, slot]) if number(rev)? == self.snapshot => {
+                let view = s.prediction_snapshot()?;
                 let n = usize::try_from(number(slot)?).ok()?;
-                if n > 5 || n > s.overlay()?.0.len() { return None; }
-                Key::Alt(n)
+                match *source {
+                    "Tab" if n == 1 && view.tab => (),
+                    "Shift" if view.permits_number(n) => (),
+                    _ => return None,
+                }
+                s.prediction_key(number(version)?, n)?
             }
             ("Key", ["Tab"]) if s.input().is_empty() && s.overlay().is_some() => return None,
             ("Key", [v]) => key(v)?,
-            ("Select", [rev, candidate]) if number(rev)? == self.snapshot => {
+            ("Select", [rev, candidate]) if number(rev)? == self.snapshot && s.overlay().is_none() => {
                 let slot = usize::try_from(number(candidate)?-1).ok()?;
                 s.click_key(s.revision(),slot)?
             }
@@ -167,6 +176,10 @@ fn run() -> io::Result<()> {
         }
         _ => return Err(invalid.into()),
     }.map_err(|_| invalid)?;
+    let policy = env::current_exe()?.with_file_name("prediction.conf");
+    if policy.try_exists()? {
+        session.configure_prediction(&std::fs::read_to_string(policy)?).map_err(|_| invalid)?;
+    }
     if !env::args().any(|arg| arg == "--memory-off") {
         let essay = if env::args().nth(1).as_deref() == Some("--public") {
             let dir = std::path::PathBuf::from(env::args_os().nth(2).ok_or(invalid)?);

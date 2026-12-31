@@ -24,14 +24,41 @@ pub enum Key {
     Recent,
     Shift,
 }
+#[derive(Clone, Copy)]
+struct PredictionOptions {
+    all: bool,
+    shift: bool,
+    tab: bool,
+}
+impl Default for PredictionOptions {
+    fn default() -> Self {
+        Self { all: false, shift: true, tab: true }
+    }
+}
+
+pub struct PredictionSnapshot<'a> {
+    pub revision: u64,
+    pub source_language: Option<&'a str>,
+    pub slots: usize,
+    pub tab: bool,
+    numbers: bool,
+}
+impl PredictionSnapshot<'_> {
+    pub fn permits_number(&self, slot: usize) -> bool {
+        self.numbers && (1..=self.slots).contains(&slot)
+    }
+}
+
 #[derive(Default)]
 struct Menu {
+    source: Option<String>,
     texts: Vec<String>,
     records: Vec<recent::Record>,
 }
 impl Menu {
     fn new(records: Vec<recent::Record>) -> Self {
         Self {
+            source: None,
             texts: records.iter().map(|r| r.text.clone()).collect(),
             records,
         }
@@ -73,6 +100,7 @@ pub struct Session {
     revision: u64,
     results: Rc<Results>,
     wildcard_pages: Vec<(&'static str, Rc<Results>)>,
+    options: PredictionOptions,
     predictions: Menu,
     private: bool,
     memory: recent::Recent,
@@ -97,6 +125,7 @@ impl Session {
             revision: 0,
             results: Rc::default(),
             wildcard_pages: vec![],
+            options: PredictionOptions::default(),
             predictions: Menu::default(),
             private: false,
             memory: recent::Recent::default(),
@@ -465,13 +494,56 @@ impl Session {
                 return;
             }
             let text = record.text.clone();
+            let language = record.route.rsplit(',').next()
+                .and_then(|part| part.split_once(':'))
+                .filter(|(lang, id)| self.names.iter().any(|(p,l)| lang == l && (*id == "*" || p == id)))
+                .map(|(lang, _)| lang.to_owned());
             self.memory.confirm(record);
             self.predictions =
                 Menu::new(
                     self.memory
                         .predictions(&text, &self.cfg, &self.forms, &self.names),
                 );
+            self.predictions.source = language;
         }
+    }
+    pub fn configure_prediction(&mut self, text: &str) -> Result<(), &'static str> {
+        let mut next = PredictionOptions::default();
+        let mut seen = std::collections::HashSet::new();
+        for line in text.lines() {
+            let line = line.split('#').next().unwrap().trim();
+            if !line.starts_with("prediction.") { continue; }
+            let (k,v) = line.split_once('=').ok_or("invalid prediction option")?;
+            if !seen.insert(k.trim()) { return Err("duplicate prediction option"); }
+            match (k.trim(),v.trim()) {
+                ("prediction.shortcut_scope", scope @ ("all_languages" | "chinese_only")) => next.all = scope == "all_languages",
+                ("prediction.shortcut", key @ ("shift" | "none")) => next.shift = key == "shift",
+                ("prediction.tab", tab @ ("true" | "false")) => next.tab = tab == "true",
+                _ => return Err("invalid prediction option"),
+            }
+        }
+        self.abort_edit();
+        self.clear();
+        self.memory.boundary();
+        self.options = next;
+        Ok(())
+    }
+    pub fn prediction_snapshot(&self) -> Option<PredictionSnapshot<'_>> {
+        if self.private || self.panel.is_some() || self.pending.is_some() || !self.input.is_empty() || self.predictions.texts.is_empty() {
+            return None;
+        }
+        let source = self.predictions.source.as_deref();
+        Some(PredictionSnapshot {
+            revision: self.revision,
+            source_language: source,
+            slots: self.predictions.texts.len().min(5),
+            tab: self.options.tab && source.is_some(),
+            numbers: self.options.shift && source.is_some() && (self.options.all || source == Some("zh")),
+        })
+    }
+    pub fn prediction_key(&self, revision: u64, slot: usize) -> Option<Key> {
+        let view = self.prediction_snapshot()?;
+        (view.revision == revision && (1..=view.slots).contains(&slot)).then_some(Key::Alt(slot))
     }
     pub fn set_private(&mut self, on: bool) {
         self.abort_edit();
@@ -483,7 +555,9 @@ impl Session {
         if k == Key::Blur {
             self.abort_edit();
         }
-        if self.private {
+        if self.private || (k==Key::Tab && self.input.is_empty() && !self.options.tab && !self.predictions.texts.is_empty()) {
+            self.predictions.clear();
+            self.memory.boundary();
             return Event {
                 pass: true,
                 ..Event::default()

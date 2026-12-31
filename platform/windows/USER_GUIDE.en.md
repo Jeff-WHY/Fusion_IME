@@ -26,7 +26,7 @@ Keep your current keyboard and wait for a daily build. Extracting the main archi
 | Candidates | ↑ ↓ / 1–5 | Move and page / choose a slot; `wirm` + 2 gives 国 |
 | Missing root | Lowercase `z` | Replace one root; `zb` finds 明 |
 | Priority | Tap either Shift | Toggle Chinese/EN priority without disabling either; chords do not toggle |
-| Predictions visible | Tab / Alt+1–5 | Accept first / specific choice; `hello` + Space + Tab gives `hello world ` |
+| Predictions visible | Tab / Shift+1–5 | Accept first / specific choice; `hello` + Space + Tab gives `hello world ` |
 | Idle | Tab, digits, arrows, shortcuts | Pass through to the app |
 
 The engineering engine retains up to 100 words and 200 pairs in memory only by default. Stopping it clears them. No persistence. Passwords, unknown safety and unsupported fields should pass through. Use public examples only, never real passwords.
@@ -40,3 +40,9 @@ Only in an approved VM, use a matched engineering package and seven verified pub
 If the existing Bopomofo IME takes the keys first, select its English passthrough mode (英 in the taskbar) before trying `ab`. The lab does not replace or disable your existing keyboard. Never enter passwords or personal text here.
 
 If Bopomofo still takes Shift, optionally use `TypingLab.cmd --isolate` in the approved VM. It requests temporary deactivation of the active text service only in this lab process, requesting restoration on exit. No keyboard list or default changes. If it fails, close the lab and check the original input method.
+
+## Prediction keys
+
+After a confirmed Chinese segment, Shift+1–5 selects an occupied prediction slot. After English or on an empty slot the keyboard layout supplies the symbol. Alt+digits pass through. Tab selects the first prediction by default. Composition numbers are unchanged. Try `ab Space Shift+1` → 明天, `mlwkydhml Space Shift+1` → `更新firmware `, `hello Space Tab` → `hello world `. English punctuation may retain a preceding automatic space. A Shift tap must be under 500 ms. The existing Bopomofo IME can still intercept Shift; `--isolate` did not reliably resolve it.
+
+Restart the engine after editing `prediction.conf` next to the executable. Missing settings use Chinese-only Shift and Tab. `prediction.shortcut_scope=all_languages` includes English, `prediction.shortcut=none` disables number shortcuts, and `prediction.tab=false` disables prediction Tab. Use matched packages only.

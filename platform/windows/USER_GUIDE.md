@@ -26,7 +26,7 @@
 | 有候選 | ↑ ↓／1–5 | 移動高亮並換頁／選當頁格位；`wirm` + 2 得「国」 |
 | 忘記字根 | 小寫 `z` | 代替一碼；`zb` 找「明」 |
 | 切換優先 | 單按左或右 Shift | 中／EN 互換，不停用另一語言；組合鍵不切換 |
-| 有預測 | Tab／Alt+1–5 | 接受首項／指定項；`hello` + Space + Tab 得 `hello world ` |
+| 有預測 | Tab／Shift+1–5 | 接受首項／指定項；`hello` + Space + Tab 得 `hello world ` |
 | 無組字或預測 | Tab、數字、方向鍵、快捷鍵 | 交回應用程式 |
 
 工程引擎預設只在記憶體保留最多 100 詞和 200 組詞對，停止引擎即清空。沒有持久化。密碼、未知安全性或不支援欄位應直接放行。請只用公開例子，不要測真實密碼。
@@ -40,3 +40,9 @@
 若原有注音先接管按鍵，請將其切至英文直通（工作列「英」），再試 `ab`。實驗模式不會關閉或取代原輸入法。測試期間請勿輸入密碼或私人文字。
 
 若單按 Shift 仍被注音攔截，可在核准 VM 選用 `TypingLab.cmd --isolate`。它要求只在實驗程式內暫停目前文字服務，退出時要求恢復；不變更鍵盤清單或預設值。若失敗，請關閉測試窗後核對原輸入法。
+
+## 預測快捷鍵
+
+確認中文詞段後，Shift+1–5 只選有內容的預測格。英文後或空格位交由原鍵盤配置輸入符號。Alt+數字直通。Tab 預設選第一個預測，組字中仍用普通數字。試 `ab Space Shift+1` → 明天、`mlwkydhml Space Shift+1` → `更新firmware `、`hello Space Tab` → `hello world `。英文標點前可能保留自動空格。單按 Shift 須短於 500 毫秒。微軟注音仍可能攔截 Shift，`--isolate` 未可靠解決。
+
+修改執行檔旁的 `prediction.conf` 後重啟引擎。缺省為中文後 Shift 選預測及啟用 Tab。`prediction.shortcut_scope=all_languages` 包含英文，`prediction.shortcut=none` 關閉數字快捷鍵，`prediction.tab=false` 關閉預測 Tab。請勿混合不同版本。

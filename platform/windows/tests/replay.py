@@ -61,8 +61,8 @@ class Host:
         return result
 
     def hello(self, client=1):
-        r = self.send('Hello', client, 1, 9, 'base', timeout=30)
-        assert r == ['Ready', str(client), '1', '0', 'base', r[5], '1']
+        r = self.send('Hello', client, 1, 9, 'shift-v2', timeout=30)
+        assert r == ['Ready', str(client), '1', '0', 'shift-v2', r[5], '1']
         self.gen = r[5]
 
     def focus(self, client=1):
@@ -211,11 +211,13 @@ class Tests(unittest.TestCase):
         self.assertEqual(frame[15],'hello ')
         self.assertTrue(h.apply(frame,lost=True))
         ack = h.call('Applied',frame[14])
-        self.assertEqual(ack[7:],['Prediction',frame[14],'world'])
+        self.assertEqual(ack[7:],['Prediction',frame[14],ack[9],'1','0','world'])
+        self.assertEqual(h.call('Predict',frame[14],ack[9],'Shift',1),['Reject'])
+        self.assertEqual(h.call('Predict',frame[14],1,'Tab',1),['Reject'])
         self.assertEqual(h.call('Applied',frame[14]),['Reject'])
         self.assertEqual(h.call('Predict',1,1),['Reject'])
         self.assertEqual(h.call('Predict',frame[14],2),['Reject'])
-        self.assertTrue(h.apply(h.call('Predict',frame[14],1)))
+        self.assertTrue(h.apply(h.call('Predict',frame[14],ack[9],'Tab',1)))
         self.assertEqual(h.document[1],'hello world ')
         h.focus()
         self.assertEqual(h.call('Predict',frame[14],1),['Reject'])
@@ -233,6 +235,7 @@ class Tests(unittest.TestCase):
 
     def test_faults(self):
         h = self.launch()
+        self.assertEqual(h.send('Hello',1,1,0,'base'), ['Reject'])
         self.assertEqual(h.send('Hello',1,2,0,'base'), ['Reject'])
         self.assertEqual(h.send('Hello',1,1,0,'other'), ['Reject'])
         h.hello()

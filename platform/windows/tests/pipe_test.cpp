@@ -30,7 +30,8 @@ int main() {
         CHECK(client.finish(true,deadline()));
     }
     CHECK(p.commit==L"hello " && client.predictions==1 && client.menu.find(L"world")!=std::wstring::npos);
-    CHECK(client.key("P1",p,deadline()) && p.commit==L"world ");
+    CHECK(!client.key("P1",p,deadline()));
+    CHECK(client.key("T1",p,deadline()) && p.commit==L"world ");
     CHECK(client.finish(true,deadline()));
     CHECK(!client.key("P1",p,deadline()));
     puts("PASS: separate post-ACK prediction selected once");

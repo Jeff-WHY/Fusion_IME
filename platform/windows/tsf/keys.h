@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <string>
+#include <chrono>
 
 namespace keys {
 // The first VM path deliberately accepts only unmodified Latin input and
@@ -40,14 +41,26 @@ struct Attempt {
 
 namespace keys {
 struct ShiftTap {
+    using Clock=std::chrono::steady_clock;
+    Clock::time_point pressed{};
     unsigned pending = 0;
     void cancel() { pending=0; }
-    void down(unsigned side, bool repeated, bool chord) {
+    void down(unsigned side, bool repeated, bool chord, Clock::time_point now=Clock::now()) {
+        pressed=now;
         pending = (!pending && side && !repeated && !chord) ? side : 0;
     }
-    bool release(unsigned side, bool chord) {
-        bool tap = side && pending==side && !chord;
+    bool release(unsigned side, bool chord, Clock::time_point now=Clock::now()) {
+        bool tap = side && pending==side && !chord && now>=pressed && now-pressed<std::chrono::milliseconds(500);
         cancel(); return tap;
     }
 };
+}
+
+namespace keys {
+inline std::string prediction(unsigned vk,bool shift,bool shortcut,bool repeat,bool tab,uint64_t mask) {
+    if (shortcut || repeat) return {};
+    if (vk==9 && !shift && tab) return "T1";
+    if (shift && vk>='1' && vk<='5' && (mask & (1u<<(vk-'1')))) return std::string("P")+char(vk);
+    return {};
+}
 }

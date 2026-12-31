@@ -52,7 +52,7 @@ mod tests {
             String::from_utf8(out[..n].to_vec()).unwrap()
         };
         for _ in 0..2 {
-            assert!(call("Hello\t1\t1\t0\tbase").starts_with("Ready\t1\t1\t0\tbase\t17"));
+            assert!(call("Hello\t1\t1\t0\tshift-v2").starts_with("Ready\t1\t1\t0\tshift-v2\t17"));
             assert!(call("Focus\t1\t17\t83\t4\t1\t1").starts_with("Ok\t"));
             let a = call("Key\t1\t17\t83\t4\t2\t1\ta");
             assert!(a.contains("\thandled\ta\t1\t"));
