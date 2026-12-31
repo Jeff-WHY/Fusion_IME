@@ -1,6 +1,6 @@
-# B2.1 testing guide: Cangjie + English
+# CLI testing guide: Cangjie + English
 
-[繁體中文](TESTING.md) · **English** · [Project overview](README.en.md)
+[繁體中文](TESTING.md) · **English** · [Project overview](https://github.com/Jeff-WHY/Fusion_IME/blob/codex/testing-b2/README.en.md)
 
 This offline prototype runs in a terminal. It does not replace your system input method. To try it, follow step 1 and type examples at `輸入>`. Use shareable samples only, never passwords or private text.
 
