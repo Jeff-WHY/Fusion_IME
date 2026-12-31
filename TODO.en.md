@@ -7,6 +7,8 @@
 **[R7](#r7) insert-only trial tested. Vocabulary and stem replacements remain open. D1 physical checks for Codex, mouse and Shift remain open.** For “continue with the next item”, take only the first unchecked task with satisfied dependencies. For a named milestone, follow dependencies through its endpoint. A documentation review does not authorize implementation, installation, deployment or desktop changes.
 
 2026-12-31 · Core `6c88c16`: clean checkout 62 offline passes, 12 skipped; `D=data` full built-in and Aspell 74 each. Stage reports below are historical; desktop commands require the Linux branch.
+2026-12-31 · Linux `7db37c4`: clean clone 62 offline passes, 12 skipped; 74 full built-in, 13 portable CLI replays passed. `desktop/package.sh` built d2.6. Option B commands below passed six isolated IBus groups (18/6/2/2/2/2; three additional skips in normal), four GTK groups (384 R7 operations) and recovery. No installation; fmt/Clippy components unavailable for this rerun. Next: Ubuntu daily desktop acceptance.
+
 
 ## Existing evidence, not engine acceptance
 
