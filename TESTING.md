@@ -1,6 +1,6 @@
-# B2.1 測試指南：倉頡＋英文
+# CLI 測試指南：倉頡＋英文
 
-**繁體中文** · [English](TESTING.en.md) · [專案首頁](README.md)
+**繁體中文** · [English](TESTING.en.md) · [專案首頁](https://github.com/Jeff-WHY/Fusion_IME/tree/codex/testing-b2)
 
 這是終端機內的離線原型，不會取代系統輸入法。只想試用？完成第 1 步，然後把自己的例子打在 `輸入>` 後面。只用可公開的測試文字，勿輸入密碼或私人內容。
 

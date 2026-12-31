@@ -110,7 +110,7 @@ Provider/language gates → query → optional variants → filter paths, banned
 
 ## 3. Platform boundary
 
-Tests and CLI call Rust without IBus. Start with Linux IBus; compare in-process C ABI and separate-process IPC independently of calling C/C++ for English. Consider Fcitx5 only if IBus falls short. Defer Windows input-method integration, not the CLI. See [runtime](research/runtime.en.md).
+Tests and CLI call Rust without IBus. The Linux pilot uses IBus; compare in-process C ABI and separate-process IPC independently of calling C/C++ for English. Consider Fcitx5 only if IBus falls short. Windows TSF has a separate preview branch; system acceptance is pending. See [runtime](research/runtime.en.md).
 
 ## 4. Open decisions
 

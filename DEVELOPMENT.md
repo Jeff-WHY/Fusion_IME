@@ -110,7 +110,7 @@ flowchart TD
 
 ## 三、平台邊界
 
-Rust 核心可由命令列及測試直接呼叫，不依賴 IBus。日後先接 Linux IBus；前端與核心之間可比較同進程 C ABI 和跨進程 IPC。這與 Rust 是否調用 C/C++ 英文庫是兩個不同決定。IBus 未滿足需求才評估 Fcitx5；Windows 系統輸入法整合延後，不影響 CLI。詳見[部署評估](research/runtime.md)。
+Rust 核心可由命令列及測試直接呼叫，不依賴 IBus。Linux 試用版已接 IBus；前端與核心之間可比較同進程 C ABI 和跨進程 IPC。這與 Rust 是否調用 C/C++ 英文庫是兩個不同決定。IBus 未滿足需求才評估 Fcitx5；Windows TSF 在獨立工程分支試驗，尚未通過系統驗收。詳見[部署評估](research/runtime.md)。
 
 ## 四、尚未定案的邊界行為
 
