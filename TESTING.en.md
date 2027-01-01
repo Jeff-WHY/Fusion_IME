@@ -1,55 +1,25 @@
-# CLI testing guide: Cangjie + English
+# P1 testing guide: Cangjie + English
 
-[繁體中文](TESTING.md) · **English** · [Project overview](https://github.com/Jeff-WHY/Fusion_IME/blob/codex/testing-b2/README.en.md)
+[繁體中文](TESTING.md) · **English**
 
 This offline prototype runs in a terminal. It does not replace your system input method. To try it, follow step 1 and type examples at `輸入>`. Use shareable samples only, never passwords or private text.
 
-Artifacts expire; use section 2 if unavailable. The CLI does not test desktop predictions or R7 field context.
+## 1. P1 x86-64 ZIP
 
-## 1. Download a prebuilt ZIP (no Rust required)
-
-Sign in to GitHub. Open the [B2.1 workflow](https://github.com/Jeff-WHY/Fusion_IME/actions/workflows/portable.yml?query=branch%3Acodex%2Ftesting-b2), choose a **successful** run for `codex/testing-b2` and scroll to **Artifacts**. Download `keyboard-Windows-x64` or `keyboard-Linux-x64`. These are test builds retained for up to 30 days. **Code → Download ZIP** contains source, not the executable.
-
-### Windows x64
-
-1. Extract **all** files into a writable folder. Keep `policy.conf`, `Download.ps1`, `research/sources.tsv` and `keyboard.exe` together in the extracted layout.
-2. Double-click `Start.cmd`. Windows PowerShell 5.1 downloads missing public files (~16 MB) and verifies all seven SHA-256 digests. Wait for `輸入>`. To prepare separately, open PowerShell in this folder and run `./Download.ps1` then `./keyboard.exe`.
-3. On later runs double-click `keyboard.exe` directly. No installation, administrator access, Aspell, Python or keyboard switching. Windows uses the built-in spelling fallback. If script policy blocks setup, do not change machine policy; use an approved environment to prepare the same `data` folder and copy it alongside the executable. The test binary is unsigned. Only run a trusted build.
-
-### Linux x64
-
-Extract the ZIP. In the extracted folder use the Bash download block below, then run `chmod +x keyboard` and `./keyboard`. Alternatively use `pwsh -File ./Download.ps1` for downloads. Linux can use installed GNU Aspell with en_US; `KEYBOARD_NO_ASPELL=1 ./keyboard` selects the same fallback as Windows.
+Extract to a trusted writable local directory. Windows: double-click `Start.cmd`. Linux: `chmod +x keyboard Start.sh && ./Start.sh`. Enter `y` to download missing files (up to 15.32 MiB) or `i` and a local folder to import offline. Enter cancels. Read [notices](THIRD_PARTY_NOTICES.en.md) first. Use `./keyboard dictionaries check` (Windows: `./keyboard.exe`), `import DIR` or explicit `repair [DIR]` instead of `check` for mismatches. Repair keeps backups. No Rust or Linux PowerShell required. Only test packages, not desktop installers.
 
 ## 2. Build from source instead (optional)
 
 For Linux use Bash, Git, curl, Rust 1.100 with Cargo and a linker. For Windows use the x64 MSVC Rust toolchain and C++ build tools in PowerShell. First fetch dependencies online. The small tests need no dictionaries.
 
 ```bash
-git clone --branch codex/testing-b2 --single-branch https://github.com/Jeff-WHY/Fusion_IME.git keyboard-b2
-cd keyboard-b2
+# P1 source directory
 cargo fetch --locked
 cargo test --locked --offline
 cargo build --release --locked --offline
 ```
 
-**Windows source checkout:** run `./Download.ps1`, then `./target/release/keyboard.exe interactive --data data --config policy.conf`.
-
-**Linux Bash download** (source or extracted ZIP):
-
-```bash
-(
-  set -eu
-  mkdir -p data
-  while IFS=$'\t' read -r name sha url; do
-    if [[ ! -f "data/$name" ]]; then
-      curl -fLsS --retry 2 "$url" -o "data/$name.part"
-      mv "data/$name.part" "data/$name"
-    fi
-  done < research/sources.tsv
-)
-```
-
-For a Linux source checkout run `./target/release/keyboard interactive --data data --config policy.conf`. The CLI verifies the exact bytes it uses against the [manifest](research/sources.tsv) with Rust SHA-256 on both platforms. If a digest fails, move the affected file aside and repeat setup. Do not change the expected hashes. Without English data the CLI still supports Chinese. The built-in spelling fallback checks short typos and longer corrections; suggestions may differ from Aspell.
+From the P1 source tree use `packaging/linux.sh` to create the Linux ZIP.
 
 ## 3. Try a query
 
@@ -93,3 +63,13 @@ git rev-parse --short HEAD
 ```
 
 Send the maintainer your OS, the revision printed by the last command, any configuration changes, a shareable code or `:keys` sequence, expected text, actual top five and the page containing your target. If using Aspell include `aspell --version` and `aspell dump dicts`. Do not send dictionaries, private history or entire terminal logs.
+
+## Ubuntu desktop only (not the CLI)
+
+Use `./desktop/install.sh memory` for predictions (`memory deferred` for space previews). The installed engine loads **`~/.local/share/keyboard-test/policy.conf`** on startup, not the repo copy. Old files need no changes. Add missing keys or edit existing lines once; malformed or duplicate values are rejected. Remove the three lines to restore defaults, then log out and back in. Before downgrading to d2.5 remove these lines because the older parser rejects them. `all_languages` extends number shortcuts to English; `none` disables number shortcuts only; `false` disables prediction Tab only. In Verified mode try `ab Space Shift+1` → 明天, `mlwkydhml Space Shift+1` → 更新firmware␠, `hello Space Shift+1` → hello!␠ on a compatible US client, and `hello Space Tab` → hello world␠. Choose the shown slot if learning reordered predictions.
+
+```ini
+prediction.shortcut_scope=chinese_only
+prediction.shortcut=shift
+prediction.tab=true
+```

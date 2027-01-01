@@ -51,3 +51,5 @@ Coordinate porting `92233c4` first: replace `configure_prediction` with shared `
 - Shared Rust: `src/`, `tests/`, `policy.conf`, `research/r7.tsv` match core `6c47995`. No new core commit or Windows port is needed for these Linux fixes.
 - `desktop/ibus.c` owns physical key transitions and modifier state. `desktop/bridge.rs` is **Linux adapter Rust**, not shared policy. Change both sides of a dispatch code together.
 - Keep `desktop/package.sh`, `desktop/test-install.sh`, `desktop/test_bus.py` and `desktop/test_gtk.py` with their behavior changes. Record the observed version and outstanding physical checks in [TODO](TODO.en.md). Build outputs and profiles stay outside Git.
+
+P1 shares `a5f1cf7` across both platforms, not a full branch merge. The Linux packaging script `packaging/desktop.sh` builds test artifacts; do not commit binaries or `data/`. The TSF engineering wrapper is Windows-specific.

@@ -2,11 +2,11 @@
 
 **繁體中文** · [English](UBUNTU.en.md) · [Fusion IME](README.md)
 
-只用 `codex/testing-b2` 的乾淨副本。先按[測試指南](TESTING.md)備妥資料，重新建包；舊同版本套件不一定包含 R7。日常桌面尚未驗收。
+P1 測試包：在解壓目錄用 `sha256sum -c SHA256SUMS` 核對，確認後執行 `sudo apt install ./ibus-keyboard-test_amd64.deb`，再以**普通帳戶**執行 `fusion-setup`，成功後才新增輸入來源。見[離線匯入及修復](DICTIONARY_INSTALLATION.md)。日常使用仍待驗。下方另列原始碼安裝方式。
 
 ## Ubuntu 24.04 amd64 · 本機試用安裝
 
-備妥七份固定資料和 `target/ibus-keyboard-test_amd64.deb`，在專案根目錄用普通帳戶執行下列首兩行其中一行。重建套件時先按 [D1](TODO.md#d1-隔離測試)準備標頭，再執行 `desktop/package.sh`。不要單獨安裝 deb，腳本先準備及驗證個人目錄中的字庫，只有 dpkg 使用 sudo。
+備妥七份固定資料和 `target/ibus-keyboard-test_amd64.deb`，在專案根目錄用普通帳戶執行下列首兩行其中一行。重建套件時先按 [D1](TODO.md#d1-隔離測試)準備標頭，再執行 `desktop/package.sh`。此腳本先準備及驗證個人目錄中的字庫，只有 dpkg 使用 sudo。
 
 ```bash
 ./desktop/install.sh          # D1

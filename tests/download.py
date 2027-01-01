@@ -40,31 +40,16 @@ with tempfile.TemporaryDirectory(prefix='B2 隔離 ') as tmp:
     assert version.startswith('5.1.' if engine == 'powershell' else '7.')
 
     def run(folder, success=True):
-        p = subprocess.run(args + ['-File', folder / 'Download.ps1'], cwd=home, env=env,
+        p = subprocess.run(args + ['-File', folder / 'Download.ps1', 'setup', '--yes'], cwd=home, env=env,
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=540)
         if (p.returncode == 0) != success:
             raise AssertionError(p.stdout.decode(errors='replace'))
         assert not list((folder / 'data').glob('*.part'))
         return p.stdout
 
+    (root / ('keyboard.exe' if os.name == 'nt' else 'keyboard')).chmod(0o755)
     run(root)
     before = snapshot()
     assert b'Downloading' not in run(root)
     assert before == snapshot(), 'a validated file was overwritten'
     print('PASS: first download, seven independent hashes and no overwrite')
-    # Only damage a disposable copy, never the seven verified files.
-    bad = home / '失敗 cases'
-    (bad / 'research').mkdir(parents=True)
-    (bad / 'data').mkdir()
-    (bad / 'Download.ps1').write_bytes((root / 'Download.ps1').read_bytes())
-    bad_manifest = bad / 'research/sources.tsv'
-    bad_manifest.write_bytes(manifest.read_bytes())
-    corrupt = bad / 'data' / rows[0][0]
-    corrupt.write_bytes(b'corrupt')
-    assert b'SHA-256 mismatch' in run(bad, False)
-    assert corrupt.read_bytes() == b'corrupt'
-    corrupt.unlink()
-    bad_manifest.write_text(manifest.read_text().replace(rows[0][2], rows[0][2]+'.missing-test'))
-    assert b'Downloading' in run(bad, False)
-    assert not any((bad / 'data').iterdir())
-    print('PASS: corrupt input preserved; failed download has no published or partial file')

@@ -2,11 +2,11 @@
 
 [繁體中文](UBUNTU.md) · **English** · [Fusion IME](README.en.md)
 
-Use a clean `codex/testing-b2` checkout only. Prepare data per the [test guide](TESTING.en.md) and rebuild: earlier packages with the same version may lack R7. Daily desktop use is unverified.
+For the P1 test deb, verify `sha256sum -c SHA256SUMS` in the extracted artifact. If approved, run `sudo apt install ./ibus-keyboard-test_amd64.deb`, then `fusion-setup` **without sudo**. Only add the input source after setup succeeds. See [offline import and repair](DICTIONARY_INSTALLATION.en.md). Daily use remains unverified. The following alternative is for source builds only.
 
 ## Ubuntu 24.04 amd64 · local test installation
 
-Run **one** of the first two commands as the normal user from the repository with seven pinned data files and `target/ibus-keyboard-test_amd64.deb`. To rebuild the package, prepare the headers as in [D1](TODO.en.md#d1-isolated-tests), then run `desktop/package.sh`. Do not install the deb alone: the script prepares verified user data first. Only dpkg uses sudo.
+Run **one** of the first two commands as the normal user from the repository with seven pinned data files and `target/ibus-keyboard-test_amd64.deb`. To rebuild the package, prepare the headers as in [D1](TODO.en.md#d1-isolated-tests), then run `desktop/package.sh`. The script prepares verified user data first. Only dpkg uses sudo.
 
 ```bash
 ./desktop/install.sh          # D1

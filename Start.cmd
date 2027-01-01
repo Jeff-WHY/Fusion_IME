@@ -1,8 +1,8 @@
 @echo off
 setlocal
 pushd "%~dp0" || exit /b 1
-set "PSModulePath=%SystemRoot%\System32\WindowsPowerShell\v1.0\Modules"
-"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -File ".\Download.ps1"
+set "KEYBOARD_NO_ASPELL=1"
+".\keyboard.exe" dictionaries setup
 if errorlevel 1 goto failure
 ".\keyboard.exe"
 if errorlevel 1 goto failure

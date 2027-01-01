@@ -21,26 +21,18 @@ case ${1:-install} in
   *) echo 'install.sh [install|prepare|memory|clear|remove]' >&2; exit 2;;
 esac
 [[ ! -L $base ]] || exit 1
-[[ -f $package ]] || desktop/package.sh
+if [[ ! -f $package ]] || [[ $(dpkg-deb -f "$package" Version) != '0.1.0~d2.8+p1' ]] || ! dpkg-deb -c "$package" | grep 'usr/bin/fusion-setup$' >/dev/null; then
+    desktop/package.sh
+fi
 umask 077
 mkdir -p "$HOME/.local/share"
 stage=$(mktemp -d "$HOME/.local/share/.keyboard-test.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 dpkg-deb -x "$package" "$stage/pkg"
 check="$stage/pkg/usr/libexec/keyboard-test-engine"
-if [[ ! -e $base && ! -L $base ]]; then
-    mkdir -p "$stage/user/data"
-    while IFS=$'\t' read -r name hash url; do
-        [[ $name != */* ]]
-        install -m600 "data/$name" "$stage/user/data/$name"
-    done <research/sources.tsv
-    install -m600 policy.conf "$stage/user/policy.conf"
-    KEYBOARD_NO_ASPELL=1 "$check" --check "$stage/user"
-    mv -T "$stage/user" "$base"
-else
-    echo "保留現有設定及字庫：$base"
-fi
-(cd "$base/data" && awk -F '\t' '{print $2 "  " $1}' | sha256sum --check) <research/sources.tsv
+tool="$stage/pkg/usr/lib/ibus-keyboard-test/keyboard"
+# 專案入口只匯入本機公開檔案；安裝後可獨立使用 fusion-setup。
+KEYBOARD_NO_ASPELL=1 "$tool" dictionaries --desktop import "$PWD/data"
 KEYBOARD_NO_ASPELL=1 "$check" --check "$base"
 [[ ${1:-install} != prepare ]] || exit 0
 if [[ ${1:-install} == memory ]]; then

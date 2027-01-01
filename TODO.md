@@ -347,3 +347,13 @@ desktop/fusion-test.sh
 ## 2027-01-01 · Linux d2.8 · Shift 放鍵交疊
 
 修正前 GTK 在 `I`／`A` 尚為組字時插入第二格；不重設時 `Iam` 可能被選成 `Am`，在放行後明確重設輸入情境，Deferred 精確重現 `think  am`。普通 Space 快打偶見延後插入（`think Iam  `）。原應用及其重設行為未知。修正後 Linux 適配層一次提交原文與手動空格，不提前上屏。GTK 英文優先 128 組通過（I/A × 前詞 Space/Tab × 四種放鍵次序 × 分步含重設／快速連打 × 四模式），另測句首、600 ms 停頓、手動及右側空格、縮寫編輯、撇號、小寫倉頡、快捷鍵與組字游標。私有 IBus normal/memory/deferred/memory-deferred/all/none 通過 19/7/3/3/3/2。離線 62 過、12 略；有／無 Aspell 全量各 74，格式與 Clippy 通過。不是日常應用驗收。按前文在隔離副本建置，逐模式跑 `desktop/test-install.sh`，以及 `desktop/gtk-test.sh` 無旗標、`--memory`、`--deferred`、`--memory-deferred`。下一步請本人在原應用回測並註明應用與模式。
+
+## 2027-01-01 · P1 字庫安裝（本機，未發布）
+
+[操作及 Arch 驗收](DICTIONARY_INSTALLATION.md)。隔離 `418c1f5` d2.8 加 P1，非根目錄舊 d2.5。Ubuntu 24.04 x86-64：七份固定上游實際下載、摘要及試載通過；離線 64 過、12 略；完整內建及 Aspell 各 76 過，含 RC1、R7、Shift、D2。Linux ZIP 39 檔、deb `0.1.0~d2.8+p1` 40 檔，白名單及授權連結通過；直接 CLI 和 Start.sh 各 13 組。隔離 IBus normal/memory/deferred/memory-deferred/all/none 19/7/3/3/3/2 過，normal 另略 3；無頭 GTK 四模式共 128 組 Shift 交疊、384 次 R7。非實機驗收。
+
+重跑：已快取依賴時 `cargo test --locked --offline`，以 `D` 指向已驗證公開資料，`cargo test --release --locked --offline -- --include-ignored`，另加 `KEYBOARD_NO_ASPELL=1` 對照。`packaging/linux.sh`、`desktop/package.sh` 各自重建；以下 `P` 為乾淨 Linux ZIP 解壓目錄，`B` 為 `dpkg-deb -x` 目錄：`python3 tests/package.py "$P"`、`python3 tests/package.py "$B"`、`python3 tests/setup.py "$P" "$D"`（模擬傳輸計數、損壞、失敗、保留個人測試資料），再 `"$P/Start.sh" import "$D"` 和 `python3 tests/portable.py "$P"`。桌面隔離指令同 d2.8。
+
+下一步：Arch 只在 Ubuntu 以 SDK 模擬 build/package，待 Arch 原生 makepkg、pkg-config、KDE 和 GNOME 各自驗收及記錄工作階段。Windows PS5.1/7 原生 CI、磁碟耗盡及強制中止實測、授權餘項仍待驗。TSF 不在本次修改內。
+
+2027-01-02 · P1 整合：共用 `a5f1cf7`，Linux 乾淨副本完整內建 76 過、兩種 CLI 各 13 過，匯入／修復及封裝檢查通過。備妥依賴後 `packaging/desktop.sh` 建置並核對 deb 和 Arch 原始碼包；原生 CI 以對應 GitHub Actions 紀錄為準。Windows 工程包另線接入，沒有合併 TSF。

@@ -27,7 +27,10 @@ def check(args):
 
 check([exe])
 if os.name == 'nt':
-    # Force the launcher to fetch one missing file even after standalone setup.
+    # Keep the setup confirmation separate: a console may read ahead on piped stdin.
     (folder / 'data' / 'OpenCC_STCharacters.txt').rename(folder / 'st-backup.txt')
-    check(['cmd.exe', '/d', '/c', folder / 'Start.cmd'])
+    subprocess.run([exe, 'dictionaries', 'setup'], input=b'y\n', check=True, timeout=340)
     assert (folder / 'data' / 'OpenCC_STCharacters.txt').is_file()
+    check(['cmd.exe', '/d', '/c', folder / 'Start.cmd'])
+else:
+    check(['sh', folder / 'Start.sh'])

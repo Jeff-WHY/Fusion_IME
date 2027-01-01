@@ -51,3 +51,5 @@ git diff e3b4d6d 6c88c16 -- src tests policy.conf research/r7.tsv
 - 共用 Rust：`src/`、`tests/`、`policy.conf`、`research/r7.tsv` 與核心 `6c47995` 一致。這兩次 Linux 修正不需要新增核心提交或移植到 Windows。
 - `desktop/ibus.c` 處理實體按放鍵及修飾鍵狀態。`desktop/bridge.rs` 雖用 Rust，仍屬 **Linux 適配層**，不是共用策略。事件代碼兩端須同一提交更新。
 - `desktop/package.sh`、`desktop/test-install.sh`、`desktop/test_bus.py`、`desktop/test_gtk.py` 跟隨對應行為提交。[TODO](TODO.md) 記錄實測版本與實機缺口。建置輸出及個人設定檔不進 Git。
+
+P1 兩端共用 `a5f1cf7`，不互併平台分支。Linux `packaging/desktop.sh` 產生測試包，不提交執行檔或 `data/`。TSF 工程包入口由 Windows 端維護。
