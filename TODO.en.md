@@ -341,3 +341,9 @@ desktop/fusion-test.sh
 Run the six `test-install.sh` and four `gtk-test.sh` modes above inside the printed isolated directory.
 
 2026-12-31 · Ubuntu F13/F14: `desktop/fusion-test.sh`, then `desktop/test-install.sh memory` inside the isolated build: 6/6 passed. Injected `Tools` 183/191, release, modifiers, unrelated codes, private mode, F14 and `Launch5` 184/192. Owner hardware retest pending.
+
+2026-12-31 · d2.7: owner confirmed Shift+digits; the installed d2.6 matched the earlier build without the Tools mapping. Isolated `desktop/test-install.sh memory` passed 6/6. `desktop/gtk-test.sh --memory` and `--memory-deferred` both verified `ab Space F13 Enter` → 明明 via Mutter evdev 183. F14 remains unbound (dictation not implemented). Physical F13 retest pending; no system install.
+
+## 2027-01-01 · Linux d2.8 · Shift rollover
+
+Before: GTK inserted a second space while `I`/`A` was still preedit. Without reset, `Iam` could become `Am`; explicitly resetting the input context after passthrough reproduced `think  am` in Deferred. Rapid ordinary Space also sometimes arrived late (`think Iam  `). The original client and its reset behavior are unknown. After: one raw commit including the manual space in the Linux adapter; no early submission. GTK checked 128 English-priority sequences (I/A × first Space/Tab × four release orders × paced with reset/rapid × four modes). Also checked sentence start, 600 ms pause, manual/right spaces, acronym editing, apostrophe, lowercase Cangjie, shortcuts and preedit cursor. Private IBus normal/memory/deferred/memory-deferred/all/none passed 19/7/3/3/3/2. Offline 62 passed, 12 skipped; full 74 each ± Aspell, fmt/Clippy passed. No live app acceptance. Rebuild in an isolated copy as above; run `desktop/test-install.sh` in each mode and `desktop/gtk-test.sh` with no flag, `--memory`, `--deferred`, `--memory-deferred`. Owner: retest original client, noting application and mode.

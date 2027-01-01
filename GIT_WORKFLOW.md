@@ -36,7 +36,7 @@ git log -1 --oneline
 
 核心從 `fb77f8e` 依序加入 `f52f776`（取自 `eb05237` 的純記憶體與延後確認 ACK）、`92233c4`（預測政策）、`6c88c16`（R7 只追加）。先 `cargo fetch --locked`，再跑 `cargo test --locked --offline`；按[測試指南](TESTING.md)準備七檔後，在 Bash 跑 `D=data cargo test --release --locked --offline -- --include-ignored`，加 `KEYBOARD_NO_ASPELL=1` 重跑。測試通過後才推核心。
 
-Linux 本輪從乾淨基線快轉至核心，再加 IBus。日後兩端都先比對上次與本次核心 SHA，只依序 `git cherry-pick -x <SHA>` 尚缺的純核心提交；有衝突先 `git cherry-pick --abort`，不要互併平台分支。Linux 重跑 [D1](TODO.md#d1-隔離測試)和 d2.6 矩陣；Windows 重跑原生及宿主驗收。已推送的錯誤用 `git revert <SHA>` 從最新相依提交倒序撤銷，兩端分別驗證並記錄對應 SHA。
+Linux 本輪從乾淨基線快轉至核心，再加 IBus。日後兩端都先比對上次與本次核心 SHA，只依序 `git cherry-pick -x <SHA>` 尚缺的純核心提交；有衝突先 `git cherry-pick --abort`，不要互併平台分支。Linux 重跑 [D1](TODO.md#d1-隔離測試)和 d2.8 矩陣；Windows 重跑原生及宿主驗收。已推送的錯誤用 `git revert <SHA>` 從最新相依提交倒序撤銷，兩端分別驗證並記錄對應 SHA。
 
 **Windows 首次同步例外**：`e3b4d6d` 已包含 `eb05237` 及 `18d9b9f` 的獨立 Shift 實作。不要重套 ACK 或直接覆蓋 `session.rs`。在 Windows 副本比較：
 
@@ -45,3 +45,9 @@ git diff e3b4d6d 6c88c16 -- src tests policy.conf research/r7.tsv
 ```
 
 先協調移植 `92233c4`：用共用 `Config.prediction` 替代 `configure_prediction`，保留其他設定、版本檢查及八組權限測試，再整合 `6c88c16`。未提供可信游標上下文不得宣稱 R7 可用。`microcontroller`、`LEDs`、`MCUs`、`PCBs`、`GPIOs` 仍缺詞，不改寫既有字母。
+
+## Linux d2.7–d2.8 的提交邊界
+
+- 共用 Rust：`src/`、`tests/`、`policy.conf`、`research/r7.tsv` 與核心 `6c47995` 一致。這兩次 Linux 修正不需要新增核心提交或移植到 Windows。
+- `desktop/ibus.c` 處理實體按放鍵及修飾鍵狀態。`desktop/bridge.rs` 雖用 Rust，仍屬 **Linux 適配層**，不是共用策略。事件代碼兩端須同一提交更新。
+- `desktop/package.sh`、`desktop/test-install.sh`、`desktop/test_bus.py`、`desktop/test_gtk.py` 跟隨對應行為提交。[TODO](TODO.md) 記錄實測版本與實機缺口。建置輸出及個人設定檔不進 Git。

@@ -35,6 +35,8 @@ With default settings and no history, `phqm` must rank 性 first and retain 心�
 - Reevaluate on every edit. `H` hides candidates → `He` shows English only → Backspace to `H` hides them again. `ZB` hides candidates, `Zb` allows English only, and `zb` restores mixed lookup with Cangjie wildcards.
 - Acceptance: `USB` + Space → `USB␠` (one space only), `STM` + `32` → `STM32`, `FPGA` + `,` → `FPGA,`, `GPIO` + `_` + `PIN` + Space → `GPIO_PIN␠`.
 
+Linux IBus d2.8: uppercase preedit remains editable. For plain Space, or Space immediately after a handled uppercase letter while the same Shift is still down, commit the all-caps raw composition and exactly one manual space together. Do not forward this Space again, learn it or apply automatic punctuation spacing to it. Standalone Shift+Space and other modified shortcuts still pass through. This adapter-specific ordering does not change the core event or Windows contract.
+
 ## R4 · English next-word prediction (D2)
 
 2026-12-29 · Confirmed for D2, not urgent. After an English selection, show a next-word bar when predictions are credible. Tab selects the first; Shift+digits default to Chinese-confirmed slots only; Alt+digits pass through. Space and numbers remain literal. `hello → world` is a demo, not evidence of general English prediction coverage.

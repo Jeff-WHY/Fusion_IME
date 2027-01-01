@@ -1,4 +1,4 @@
-# Ubuntu 24.04 · IBus d2.6
+# Ubuntu 24.04 · IBus d2.8
 
 [繁體中文](UBUNTU.md) · **English** · [Fusion IME](README.en.md)
 
@@ -18,3 +18,5 @@ Log out and back in, then add **Keyboard Test (倉頡 3/5 + English)** under Set
 D2 stores up to 100 confirmed words and 200 adjacent pairs locally in plaintext `recent.tsv.v2` (0600); no raw key logs. Use only with non-sensitive test text. `hello Space Tab` tests public prediction; `F13` while idle opens recents, arrows navigate, Enter selects, Esc closes. Switch away before `./desktop/install.sh clear` (disable and erase history), or remove the GNOME input source and run `./desktop/install.sh remove` (leaves user data). Log out and back in after changes.
 
 **Ubuntu F13/F14:** The owner’s GTK tester showed `Tools` (191) and `Launch5` (192). Linux IBus accepts native F13 or `Tools` only at the F13 position (183 evdev / 191 XKB). With memory enabled, confirm a word, then press F13 while idle for recent confirmed words, not a keystroke log. F14 / `Launch5` remains unbound.
+
+**d2.8 check:** In English priority, type `think I am` with the same Shift still held as you press Space after `I`. Repeat with `A`. The uppercase letter stays editable until confirmation; a single manual space follows. Test in the original client; isolated GTK success is not app acceptance. Run `desktop/package.sh` before upgrading and check `dpkg-deb -f target/ibus-keyboard-test_amd64.deb Version` for `0.1.0~d2.8`; the installer reuses an existing package.

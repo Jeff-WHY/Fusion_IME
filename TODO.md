@@ -341,3 +341,9 @@ desktop/fusion-test.sh
 在最後印出的隔離目錄內，重跑前節六種 `test-install.sh` 與四種 `gtk-test.sh` 模式。
 
 2026-12-31 · Ubuntu F13／F14：`desktop/fusion-test.sh` 後於隔離建置目錄跑 `desktop/test-install.sh memory`，6/6 通過。注入 `Tools` 183／191、放開、組合鍵、無關鍵碼、私密模式、F14 及 `Launch5` 184／192。仍待本人實體鍵盤回測。
+
+2026-12-31 · d2.7：本人確認 Shift＋數字正常；已安裝 d2.6 與尚未處理 Tools 的早期建置相同。隔離 `desktop/test-install.sh memory` 6/6；`desktop/gtk-test.sh --memory` 和 `--memory-deferred` 均用 Mutter evdev 183 驗證 `ab Space F13 Enter` → 明明。F14 仍未綁定（未實作聽寫）。實體 F13 待本人重測，未安裝。
+
+## 2027-01-01 · Linux d2.8 · Shift 放鍵交疊
+
+修正前 GTK 在 `I`／`A` 尚為組字時插入第二格；不重設時 `Iam` 可能被選成 `Am`，在放行後明確重設輸入情境，Deferred 精確重現 `think  am`。普通 Space 快打偶見延後插入（`think Iam  `）。原應用及其重設行為未知。修正後 Linux 適配層一次提交原文與手動空格，不提前上屏。GTK 英文優先 128 組通過（I/A × 前詞 Space/Tab × 四種放鍵次序 × 分步含重設／快速連打 × 四模式），另測句首、600 ms 停頓、手動及右側空格、縮寫編輯、撇號、小寫倉頡、快捷鍵與組字游標。私有 IBus normal/memory/deferred/memory-deferred/all/none 通過 19/7/3/3/3/2。離線 62 過、12 略；有／無 Aspell 全量各 74，格式與 Clippy 通過。不是日常應用驗收。按前文在隔離副本建置，逐模式跑 `desktop/test-install.sh`，以及 `desktop/gtk-test.sh` 無旗標、`--memory`、`--deferred`、`--memory-deferred`。下一步請本人在原應用回測並註明應用與模式。
