@@ -10,9 +10,10 @@ pub const CJ5: &str = "Cangjie5_Cangjie5_HK.txt";
 pub const FREQ: &str = "rime-essay_essay.txt";
 pub const TS: &str = "OpenCC_TSCharacters.txt";
 pub const ST: &str = "OpenCC_STCharacters.txt";
+pub const SOURCES: &str = include_str!("../research/sources.tsv");
 // 對實際解析的同一份位元組驗證，避免檔案在兩次讀取之間被換掉。
 pub fn checked(dir: &Dir, name: &str) -> Result<String, String> {
-    let digest = include_str!("../research/sources.tsv")
+    let digest = SOURCES
         .lines()
         .find_map(|l| {
             let mut f = l.split('\t');
