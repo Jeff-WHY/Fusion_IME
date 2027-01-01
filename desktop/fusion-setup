@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+[ "$(id -u)" != 0 ] || { echo 'Run as an ordinary user' >&2; exit 1; }
+umask 077
+export KEYBOARD_NO_ASPELL=1
+[ "$#" -gt 0 ] || set -- setup
+echo 'Notices: /usr/share/doc/ibus-keyboard-test/THIRD_PARTY_NOTICES.md'
+exec /usr/lib/ibus-keyboard-test/keyboard dictionaries --desktop "$@"

@@ -1,0 +1,23 @@
+# Local, reviewed source snapshot only. See DICTIONARY_INSTALLATION.md.
+pkgname=ibus-keyboard-test
+pkgver=0.1.0.d2.8.p1
+pkgrel=1
+pkgdesc='Fusion IME: Cangjie and English IBus test engine'
+arch=('x86_64')
+license=('MIT')
+depends=('ibus' 'glib2' 'glibc' 'gcc-libs')
+optdepends=('curl: online dictionary setup' 'ca-certificates: HTTPS')
+makedepends=('rust>=1.100' 'pkgconf')
+source=('fusion-src.tar')
+sha256sums=('@SHA256@')
+build() {
+    cd "$srcdir/fusion"
+    export CARGO_TARGET_DIR="$PWD/target"
+    cargo fetch --locked
+    desktop/build.sh
+}
+package() {
+    cd "$srcdir/fusion"
+    desktop/stage.sh "$pkgdir"
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

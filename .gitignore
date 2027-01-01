@@ -1,0 +1,11 @@
+/data/
+/target/
+
+__pycache__/
+
+# Local setup, input history and private planning notes
+/.dictionary.lock
+/.stage-*/
+/dictionary-backup-*/
+/recent.tsv*
+/FUSION_DISCUSSION.txt

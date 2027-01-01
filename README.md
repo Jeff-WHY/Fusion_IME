@@ -1,109 +1,13 @@
-# 個人倉頡＋英文輸入法 · Personal Cangjie + English Input Method
+# Fusion IME
 
-**繁體中文** · [Full English README](README.en.md)
+**繁體中文** · [English](README.en.md)
 
-目標是在同一候選列混打倉頡三代、五代和英文，不用切換語言。忘記字根時，用 `Z` 代替一個未知字根，例如 `zb` 查「明」。
+離線混打倉頡三代、五代與英文。試 `wirm` 找「國／国」，或用小寫 `z` 代替一個未知字根，輸入 `zb` 找「明」。
 
-Type Chinese and English without switching modes. The design combines Cangjie 3 and 5 with English suggestions in one candidate bar. Use `Z` for one missing root, e.g. `zb` to find 明. This is an offline project, not an installed keyboard.
+**P1 x86-64 測試包**：開啟成功的[建置紀錄](https://github.com/Jeff-WHY/Fusion_IME/actions/workflows/portable.yml)，下載 `Fusion-Linux-x64-IBus-test`（Ubuntu deb 和 Arch 原始碼包），或 `keyboard-Linux-x64`／`keyboard-Windows-x64` 試用終端機版。[字庫及設定](DICTIONARY_INSTALLATION.md) · [自有程式 MIT](LICENSE) · [第三方聲明](THIRD_PARTY_NOTICES.md)。不附字庫，Arch KDE 和 GNOME 均待原生驗收。
 
-## 文件導覽 · Documentation
+**試用**：[命令列](TESTING.md)不會改變系統輸入法。Ubuntu 請看[安裝與移除](UBUNTU.md)。Windows 請看 [TSF 工程分支](https://github.com/Jeff-WHY/Fusion_IME/tree/codex/windows-tsf-preview)。兩端均未完成日常桌面驗收。
 
-| 用途 / Purpose | 繁體中文 | English |
-|---|---|---|
-| 代理接手 / Agent instructions | [接手順序](AGENTS.md) | [Start here](AGENTS.en.md) |
-| 開發進度 / Progress | [任務與驗收](TODO.md) | [Tasks and acceptance](TODO.en.md) |
-| 行為規格 / Behavior | [正式需求](keyboard_requirements.md) | [Requirements](keyboard_requirements.en.md) |
-| 系統設計 / Design | [架構與流程](#一先建索引再離線查詢) | [Architecture and flow](README.en.md) |
-| 研究證據 / Evidence | [資料調研](research/README.md) | [Data research](research/README.en.md) |
-| 部署取捨 / Deployment | [常駐核心評估](research/runtime.md) | [Runtime assessment](research/runtime.en.md) |
-| 封存，勿執行 / Archive only | [舊版 Rime 指南](rime_cangjie_en_guide.md) | [Historical Rime guide](rime_cangjie_en_guide.en.md) |
+**開發**：[Git 分工與跨機交接](GIT_WORKFLOW.md) · [接手順序](AGENTS.md) · [進度](TODO.md) · [需求](keyboard_requirements.md) · [模組邊界](DEVELOPMENT.md) · [架構提案](FUSION_ARCHITECTURE.md) · [研究與授權](research/README.md)
 
-[候選策略](keyboard_requirements.md#候選策略層candidate-policy-layer) · [策略驗收](TODO.md#候選策略驗收矩陣) · [Candidate policy](keyboard_requirements.en.md#candidate-policy-layer) · [Policy tests](TODO.en.md#policy-matrix)
-
-## 一、先建索引，再離線查詢
-
-```text
-指定版本的公開資料 → 驗證來源與 SHA-256 → 按來源格式解析 → 合併及驗證 → 唯讀索引
-                                              ├─ 碼 → 字形、來源、原序、註記
-                                              ├─ 字形 → 各代完整碼
-                                              ├─ 碼長及位置 → 萬用查詢
-                                              └─ 公共字詞頻、繁轉簡對應
-```
-
-- 正式索引由 Rust 建立。只要求當階段的輸入檔；資料取得與按鍵查詢分離。預設測試用小型固定樣本（fixture），不靠網絡、`/tmp` 舊資料或任何使用者設定。完整資料另測，按[來源清單](research/sources.tsv)驗證；不得默默改用最新版。
-- 兩代碼表以「編碼＋原字形」合併，保留兩代證據。三代用 ASCII 空白分隔，五代用 Tab；不要對字形做通用空白清理，`zxaa` 的字形是 U+3000。保留符號、字面 `z`、異體字與多組拆碼；遇不支援的格式須指出來源位置，不可靜默少字。
-- 索引若落盤，帶格式版本及來源摘要；先建暫檔、驗證再替換。錯誤時保留可用舊版或明確失敗。個人資料絕不併入公用索引。發布前另核對授權。
-
-## 二、每次按鍵只由一個工作階段處理
-
-```mermaid
-flowchart TD
-    A[離線事件重播或平台前端] --> B[工作階段：焦點、私密狀態、按鍵映射]
-    B -->|未接管| X[交還應用程式]
-    B -->|組字改變| C[已啟用並符合觸發條件的來源]
-    C --> D[中文：原碼、萬用、容錯、分詞]
-    C --> E[英文：原詞、補全、糾錯]
-    C --> F[其他已註冊來源]
-    D --> G[共用候選策略：按場景生成、過濾、排序及補位]
-    E --> G
-    F --> G
-    G -->|組字| H[可翻頁的候選快照]
-    B -->|導航| H
-    H -->|確認且版本有效| I[選中路徑與消耗長度]
-    I -->|仍有餘碼| C
-    I -->|完整選詞| T[核對焦點、策略版本及選取資格]
-    T -->|有效| J[上屏決策]
-    B -->|組字時 Enter 原文| J
-    B -->|語音動作| V[獨立聽寫控制器]
-    V -->|完成且焦點有效| J
-    B -->|開最近詞且允許讀取| R[最近詞紀錄]
-    R --> G
-    G -->|最近詞| M[最近詞面板]
-    M -->|選取| T
-    J --> K[前端提交一次]
-    K -->|僅合資格選詞| L[近期記憶與預測]
-    L -->|預測結果| G
-    G -->|有可信預測| P[下一詞候選]
-    P -->|Tab 或 Alt 加數字| T
-```
-
-圖中各分支是邏輯選項，不要求多執行緒。1A 只查中文，1B 才有英文、模擬來源及離線按鍵重播。桌面、真實記憶及語音按 [TODO](TODO.md) 分期接入。
-
-### 查詢與排序
-
-1. **工作階段（session）** 持有原始輸入、查詢用副本、組字游標、已選片段、高亮索引及焦點／查詢序號。大小寫正規化不能破壞 Enter 原文。按鍵長度及大小寫不是強制語言開關。
-2. **來源註冊表（provider registry）** 按設定選來源，再執行 `can_handle`、`query`。八個候選欄位及回呼見[需求](keyboard_requirements.md)。提供者不直接處理選字鍵、更新共用記憶或上屏。英文庫只批量回傳匹配資料；不要把每個來源先截成五項。
-3. **中文** 同時保留字面碼和 `z` 等長通配兩條路。`=` 只看碼長和已知位；放寬已知位才算 `≈`。字面 `z` 不是未知碼，獨立記錄。後續容錯、分詞不因已有精確字而停止，例如 `anmk`。提供原始匹配及可用的字形對應資料，不在碼表中永久展開或刪除轉換結果。
-4. **候選策略** 由共用核心套用同一版設定。按[覆寫及優先序](keyboard_requirements.md#覆寫及優先序)處理，只有合格項可進入可見列表。`--explain` 在公開測試樣本上應能追溯生成路徑、過濾原因、校準及調權、固定／保留衝突和最終位置，不持久記錄真實輸入。
-5. **穩定分頁** 同一輸入與策略版本維持同一候選順序，移動高亮不重新學習或重排。全局第 8 項在第 2 頁第 3 格。新輸入、焦點或生效設定改變時，舊快照失效；選取前（包括部分選字）核對版本，不得讓舊索引選中新項，或在回呼後才發現候選已禁止。
-
-### 策略與資料邊界
-
-```text
-方案／語言啟停 → 查詢 → 可選字形衍生 → 逐路徑過濾、輸出禁令及條件隱藏
-→ 校準與軟權重 → 按輸出文字去重 → 有效固定位置 → 場景保留 → 遞補、分頁
-```
-
-- **路徑與文字分開。** 原始字形、來源、轉換方向和回呼識別資料附在匹配路徑，不靠 `comment` 推斷。只移除不合格路徑；文字禁令則封鎖所有同文字路徑。主路徑的來源、消耗長度、註釋及回呼須一致。路徑分數不因重複而相加；同分穩定排序，不依賴雜湊遍歷。保留位釋出後繼續取候選，合法但被擠出的仍可翻到。
-- **字形分類不是轉換表反查。** `script` 描述候選的書寫系統，不足以斷定每個字是否簡體專用。分類資料須區分專用、共用、非漢字及未知，列明版本、覆蓋及歧義處理。例：「面」在 ST 表可對應「面、麪」，不能見到 ST 鍵就禁用。禁簡要檢查整個輸出，包括多字、混排和部分選字合成結果。資料不足時須報告限制，不能靜默退回無過濾模式或聲稱全面覆蓋。
-- **設定與歷史分開。** 策略資料與公用索引、個人拆碼、學習資料分開。先驗證整份設定再生效，失敗要報錯，不局部套用。預測及最近詞在展示及選取時重查資格，不重新展開字形；保留必要的來源與衍生標記，不保存原始按鍵。組字 Enter 不經策略；最近詞面板 Enter 是選項確認，仍須檢查。
-
-### 選字、取消及上屏
-
-- 核心決定按鍵是否接管、更新哪個狀態、是否提交；前端只轉譯事件及執行結果。每個事件只處理一次，不能同時將同一按鍵傳給應用程式又代為輸出。
-- 只對勝出的匹配路徑回呼一次。組字查詢由核心驗證 `0 < consumed_length ≤ 未確認輸入字元數`，只消耗一次；回呼不能再次切割共用字串。部分選字暫存已選片段，餘碼重新查詢而非直接進入預測。完整選詞才依語言套用空格規則，提交後才允許學習。1B 用測試接收器計數，不寫私人資料。預測與最近詞不是組字查詢，不套用正消耗長度的限制。
-- 新輸入取代舊預測；確認整段、取消、停用或失去焦點時重置相應來源與過期快照。不要在部分選字時提早重置仍要處理餘碼的來源。
-- Enter 原文及語音完成事件均繞過候選確認、不補空格、不學習。語音使用獨立控制器，僅共用動作及提交出口；焦點已變或取消時丟棄結果。私密或敏感輸入禁止讀寫或顯示歷史，不記錄原始按鍵。
-- **候選狀態與按鍵表** 以[正式需求](keyboard_requirements.md)為準。只有組字才用上下鍵跨頁；預測不接管文件方向鍵，最近詞面板另有導航。面板關閉時不得把舊組字帶到新焦點。
-
-## 三、平台邊界
-
-Rust 核心可由命令列及測試直接呼叫，不依賴 IBus。日後先接 Linux IBus；前端與核心之間可比較同進程 C ABI 和跨進程 IPC。這與 Rust 是否調用 C/C++ 英文庫是兩個不同決定。IBus 未滿足需求才評估 Fcitx5；Windows 延後。詳見[部署評估](research/runtime.md)。
-
-## 四、尚未定案的邊界行為
-
-不阻塞 1A.1。下列事項在相應階段寫行為測試前必須標為暫定或取得確認，不應默認為已決定：
-
-- **1A.2**：是否擴充多值映射的語境選擇；通配查詢衍生的簡體是否要佔保留位。1A.1 只補直接碼的唯一明確對應。
-- **1B**：有組字但零候選時 Tab／Space、按下空白候選格的數字、部分選字後 Enter／Esc 的處理。不得靜默吞字或重複提交。
-- **桌面階段**：何時顯示足以接管 Tab 的預測、最近詞面板確認時如何處理未完組字、焦點不變但插入位置改變時如何取消語音。先用模擬事件驗證，再測真實桌面。
+`codex/core` 是共用核心，不是安裝分支。預設在中文確認後以 `Shift+1`–`Shift+5` 選有效預測，英文後保留符號；兩者均可用 `Tab` 選第一項。R7 只插入新片段，不改寫詞幹。

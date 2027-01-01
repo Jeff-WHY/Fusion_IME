@@ -1,0 +1,95 @@
+name: Fusion P1 portable CLI and Linux packages
+on:
+  push:
+    branches: [codex/testing-b2, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04, engine: pwsh}
+          - {os: windows-2022, engine: powershell}
+          - {os: windows-2022, engine: pwsh}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      KEYBOARD_NO_ASPELL: '1'
+      D: 'target/測試 B2/data'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build and test fixtures
+        shell: pwsh
+        run: |
+          rustup toolchain install 1.100.0 --profile minimal --no-self-update
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          rustup override set 1.100.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo build --locked --release
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test --locked --offline
+      - name: Package only test binaries, guides and manifest; unpack for validation
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path target/portable/research -Force | Out-Null
+          Copy-Item research/sources.tsv target/portable/research/
+          Copy-Item policy.conf,packaging/Download.ps1,TESTING.md,TESTING.en.md,LICENSE,LICENSING*.md,DICTIONARY_SOURCES*.md,THIRD_PARTY_NOTICES*.md target/portable/
+          New-Item -ItemType Directory target/portable/LICENSES | Out-Null
+          Get-Content packaging/licenses.list | ForEach-Object { Copy-Item "LICENSES/$_" target/portable/LICENSES/ }
+          if ($IsWindows) {
+            Copy-Item target/release/keyboard.exe,Start.cmd target/portable/
+          } else {
+            Copy-Item target/release/keyboard,Start.sh target/portable/
+          }
+          Compress-Archive -Path target/portable/* -DestinationPath target/test.zip
+          Expand-Archive target/test.zip -DestinationPath 'target/測試 B2'
+          python tests/package.py 'target/測試 B2'
+      - name: Isolated Windows PowerShell 5.1 download checks
+        if: matrix.engine == 'powershell'
+        shell: powershell
+        run: python tests/download.py powershell
+      - name: Isolated native PowerShell 7 download checks
+        if: matrix.engine == 'pwsh'
+        shell: pwsh
+        run: python tests/download.py pwsh
+      - name: Native smoke test and full regression suite
+        shell: pwsh
+        run: |
+          python tests/setup.py 'target/測試 B2' 'target/測試 B2/data'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tests/portable.py 'target/測試 B2'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test --release --locked --offline -- --include-ignored
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tests/package.py target/portable
+      - uses: actions/upload-artifact@v7
+        if: matrix.engine == 'pwsh'
+        with:
+          name: keyboard-${{ runner.os }}-x64
+          path: target/portable/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Build Ubuntu deb and Arch source kit (not a native Arch test)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libibus-1.0-dev libglib2.0-dev pkg-config
+          packaging/desktop.sh | tee target/package.log
+          echo "PACKAGES=$(tail -1 target/package.log)" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'Linux'
+        with:
+          name: Fusion-Linux-x64-IBus-test
+          path: |
+            ${{ env.PACKAGES }}/ibus-keyboard-test_amd64.deb
+            ${{ env.PACKAGES }}/Fusion-Arch-x86_64-source.tar.gz
+            ${{ env.PACKAGES }}/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 30
