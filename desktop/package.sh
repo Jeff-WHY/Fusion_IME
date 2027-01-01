@@ -9,7 +9,7 @@ chmod 755 "$stage"
 mkdir "$stage/DEBIAN"
 cat >"$stage/DEBIAN/control" <<'CONTROL'
 Package: ibus-keyboard-test
-Version: 0.1.0~d2.6
+Version: 0.1.0~d2.7
 Architecture: amd64
 Maintainer: Local Keyboard Test <keyboard@localhost>
 Depends: ibus, libibus-1.0-5, libglib2.0-0t64, libc6 (>= 2.39), libgcc-s1

@@ -27,7 +27,7 @@ def isolated_display(probe):
 # Linux evdev 鍵碼，使用預設美式配置。
 CODES = {ch: start + i for start, row in [(16, 'qwertyuiop'), (30, 'asdfghjkl'),
                                          (44, 'zxcvbnm')] for i, ch in enumerate(row)}
-CODES.update(Escape=1, Tab=15, Return=28, space=57, BackSpace=14, Shift=42)
+CODES.update(F13=183, F14=184, Escape=1, Tab=15, Return=28, space=57, BackSpace=14, Shift=42)
 CODES.update({'1': 2, '6': 7, '3':4,'2':3,'-':12, '.': 52, 'Left': 105, 'Ctrl': 29, ',':51, '/':53, '9':10, '0':11, 'quote':40, 'comma':51})
 
 
@@ -108,6 +108,14 @@ def run(display, probe):
         key(action)
         check(entry, before + expected, '', f'{raw} {action}')
         print(f'{raw} {action} → {expected!r}', flush=True)
+
+    def recent_hardware(entry):
+        # 送 evdev 鍵碼，經 Mutter/XKB 轉成 keysym，不直接呼叫 IBus。
+        entry.set_text(''); entry.set_position(-1)
+        commit(entry,'ab','space','明')
+        key('F13'); key('Return')
+        check(entry,'明明','','F13 recent via Wayland')
+        print('Wayland F13 → recent → Enter OK',flush=True)
 
     def editing_cases():
         # 每案從第二欄開始，Shift+Tab 應由 GTK 將焦點移回第一欄。
@@ -222,6 +230,7 @@ def run(display, probe):
                 send('Shift',True);key('1');send('Shift',False)
                 check(a,'明天hello!',' ','deferred punctuation')
                 print('Deferred Shift prediction and ! OK')
+                recent_hardware(a)
             window.destroy();remote('Stop');return
         commit(a, 'WiRm', 'Return', 'WiRm')
         commit(a, 'functoin', 'Return', 'functoin')
@@ -329,6 +338,7 @@ def run(display, probe):
                 check(a,prefix+expected,'','English symbol')
             commit(a,'my','space','下')
             print('Shift shortcuts and original symbols OK')
+            recent_hardware(a)
         print('R5 GTK punctuation, cursor, manual whitespace OK')
     window.destroy()
     remote('Stop')
