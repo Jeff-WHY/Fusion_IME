@@ -72,7 +72,7 @@ extern "C" fn dispatch(
         9 => Key::Tab,
         13 => Key::Enter,
         27 => Key::Esc,
-        32 => Key::Space,
+        32 | 276 => Key::Space,
         49..=53 => Key::Number((key - 48) as usize),
         268 => Key::Shift,
         270..=274 => Key::Recent,
@@ -113,7 +113,13 @@ extern "C" fn dispatch(
         } else {
             k
         };
-        let (event, delete) = SPACE.with_borrow_mut(|a| {
+        let raw_space = k == Key::Space
+            && !s.input().is_empty()
+            && s.input().bytes().all(|b| b.is_ascii_uppercase());
+        if key == 276 && !raw_space {
+            return None;
+        }
+        let (mut event, delete) = SPACE.with_borrow_mut(|a| {
             if k == Key::Enter && !(270..=274).contains(&key) && key != 13 {
                 a.punctuation(
                     s,
@@ -125,6 +131,12 @@ extern "C" fn dispatch(
                 (a.key(s, k, ctx), false)
             }
         });
+        // GTK 可把放行的 Space 排在下一次提交之後。把原文與手動空格
+        // 合成一次提交，不能再放行同一個鍵，也不建立自動空格所有權。
+        if raw_space && event.pass && !event.commit.is_empty() && !event.learn {
+            event.commit.push(' ');
+            event.pass = false;
+        }
         let (preedit, cursor) = if s.input().is_empty() && SPACE.with_borrow(Spacing::preview) {
             (CString::new(" ").unwrap(), 1)
         } else {

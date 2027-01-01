@@ -36,13 +36,13 @@ ibus engine
 if [[ ${2:-} == gtk-deferred || ${2:-} == gtk-memory-deferred ]];then shift 2; DEFER_TEST=1 timeout 40 "$@"
 elif [[ ${2:-} == gtk ]];then shift 2; timeout 40 "$@"
 elif [[ ${2:-} == deferred ]];then
-    DEFER_TEST=1 timeout 30 /usr/bin/python3 desktop/test_bus.py BusCases.test_deferred BusCases.test_r7
+    DEFER_TEST=1 timeout 30 /usr/bin/python3 desktop/test_bus.py BusCases.test_deferred BusCases.test_r7 BusCases.test_shift_space_rollover
 elif [[ ${2:-} == none ]];then
     timeout 30 /usr/bin/python3 desktop/test_bus.py BusCases.test_prediction BusCases.test_mouse
 elif [[ ${2:-} == all || ${2:-} == memory-deferred ]];then
-    timeout 30 /usr/bin/python3 desktop/test_bus.py BusCases.test_prediction BusCases.test_r7
+    timeout 30 /usr/bin/python3 desktop/test_bus.py BusCases.test_prediction BusCases.test_r7 BusCases.test_shift_space_rollover
 elif [[ ${2:-} == memory ]];then
-    timeout 30 /usr/bin/python3 desktop/test_bus.py BusCases.test_recent BusCases.test_prediction BusCases.test_mouse BusCases.test_revision BusCases.test_punctuation BusCases.test_r7
+    timeout 30 /usr/bin/python3 desktop/test_bus.py BusCases.test_recent BusCases.test_prediction BusCases.test_mouse BusCases.test_revision BusCases.test_punctuation BusCases.test_r7 BusCases.test_shift_space_rollover
     desktop/install.sh clear
     [[ ! -e $HOME/.local/share/keyboard-test/recent.tsv.v2 ]]
 else

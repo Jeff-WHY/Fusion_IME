@@ -264,6 +264,37 @@ class BusCases(unittest.TestCase):
                 self.assertEqual(self.preedit,'')
         print('R7: 82 joined, 10 absent')
 
+    def test_shift_space_rollover(self):
+        from pathlib import Path
+        deferred = (Path.home()/'.local/share/keyboard-test/deferred-space').exists()
+        m = IBus.ModifierType
+        shift, up = m.SHIFT_MASK, m.RELEASE_MASK
+        self.key('Shift_L', False)
+        self.key('space', False, shift)
+        self.key('Shift_L', False, up)
+        self.cleared()
+        for letter in 'IA':
+            for first in ('Tab', 'space'):
+                for overlap in (False, True):
+                    ctx.reset(); ctx.get_engine(); drain(); self.commits.clear()
+                    self.type_text('think'); self.key(first)
+                    self.assertEqual(self.commits, ['think' if deferred else 'think '])
+                    self.assertEqual(self.preedit, ' ' if deferred else '')
+                    self.key('Shift_L', False); self.key(letter, True, shift)
+                    self.assertEqual((self.preedit, self.cursor, self.page), (letter, 1, []))
+                    self.assertEqual(''.join(self.commits), 'think ')
+                    self.key(letter, False, up | shift)
+                    if not overlap: self.key('Shift_L', False, up)
+                    self.key('space', True, shift if overlap else 0)
+                    if overlap: self.key('Shift_L', False, up)
+                    self.cleared(*(['think',' '] if deferred else ['think ']), letter + ' ')
+                    self.key('space',False)
+        self.commits.clear()
+        self.key('Shift_R',False);self.key('I',True,shift)
+        self.key('space',False,shift|m.CONTROL_MASK)
+        self.assertEqual(self.preedit,'I')
+        self.key('Shift_R',False,up);self.key('Escape');self.cleared()
+
     def test_priority(self):
         m=IBus.ModifierType
         self.type_text('my'); self.assertEqual(self.page[:2],['下','my'])
@@ -286,7 +317,7 @@ class BusCases(unittest.TestCase):
         self.type_text('my');self.assertEqual(self.page[0],'下');self.key('Escape')
         self.type_text('H');self.assertEqual(self.page,[])
         self.key('e');self.assertTrue(self.page);self.key('BackSpace');self.assertEqual(self.page,[])
-        self.key('Escape');self.type_text('USB');self.assertEqual(self.page,[]);self.key('space',False);self.cleared('USB')
+        self.key('Escape');self.type_text('USB');self.assertEqual(self.page,[]);self.key('space');self.cleared('USB ')
 
     def test_deferred(self):
         if not os.getenv('DEFER_TEST'): self.skipTest('只測延遲模式')

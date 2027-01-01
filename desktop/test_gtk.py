@@ -183,6 +183,70 @@ def run(display, probe):
             end=time.monotonic()+.025
             while time.monotonic()<end:
                 if not GLib.MainContext.default().iteration(False): time.sleep(.001)
+        def rollover_cases():
+            # English first: in Chinese-first mode the legitimate first hit for am is 旦.
+            key('Shift')
+            count = 0
+            for letter in ('i','a'):
+                for confirm in ('space','Tab'):
+                    for order in ('normal','late','held','space-first'):
+                        for rapid in (False,True):
+                            label = (letter,confirm,order,rapid)
+                            seed('',0)
+                            for ch in 'think': key(ch)
+                            key(confirm)
+                            if not rapid:
+                                check(a,'think' if deferred else 'think ', ' ' if deferred else '',label)
+                            send('Shift',True);send(letter,True)
+                            if not rapid:
+                                check(a,'think ',letter.upper(),label)
+                                assert a.get_position()==6
+                            if order in ('normal','late'): send(letter,False)
+                            if order=='normal': send('Shift',False)
+                            send('space',True)
+                            if order=='space-first': send('space',False)
+                            if order!='normal': send('Shift',False)
+                            if order in ('held','space-first'): send(letter,False)
+                            if order!='space-first': send('space',False)
+                            prefix='think '+letter.upper()+' '
+                            if not rapid:
+                                check(a,prefix,'',label)
+                                # Some hosts reset the input context after inserting a space.
+                                a.reset_im_context()
+                            key('a');key('m');key('space')
+                            text=prefix+'am'+('' if deferred else ' ')
+                            check(a,text,' ' if deferred else '',label)
+                            assert a.get_position()==len(text),label
+                            count+=1
+            for letter in ('I','A'):
+                seed('',0);compose(a,letter);key('BackSpace');check(a,'','','editable')
+                commit(a,letter,'space',letter+' ')
+                key('space');check(a,letter+'  ','','manual')
+                seed('',0);compose(a,'think');key('Tab')
+                check(a,'think' if deferred else 'think ', ' ' if deferred else '', 'think')
+                key('space'); manual='think ' if deferred else 'think  '
+                check(a,manual,'','explicit separator')
+                compose(a,letter);key('space');check(a,manual+letter+' ','','preserve manual')
+                seed('  next',1);compose(a,letter);key('space')
+                check(a,' '+letter+'  next','','preserve right space')
+                assert a.get_position()==3
+            # 大寫 I 留在組字，長停頓後才按 Space，仍須只提交一次。
+            seed('',0);compose(a,'think');key('space')
+            check(a,'think' if deferred else 'think ', ' ' if deferred else '', 'before pause')
+            send('Shift',True);key('i');check(a,'think ','I','before pause')
+            time.sleep(.6);key('space');send('Shift',False)
+            check(a,'think I ','','after pause');commit(a,'am','Return','am')
+            for word in ('IME','API','Internet'):
+
+                seed('',0);commit(a,word,'Return',word)
+            seed('',0);compose(a,'I');key('2');check(a,'I2','','I2')
+            commit(a,'C','space','C ')
+            seed('',0);compose(a,'I');key('quote');key('m');key('space');check(a,"I'm ",'','apostrophe')
+            key('Shift');seed('',0)
+            commit(a,'i','space','戈');commit(a,'a','space','日')
+            seed('',0)
+            print(f'Capital rollover: {count} sequences and editing controls OK',flush=True)
+        rollover_cases()
         for row in Path('research/r7.tsv').read_text().splitlines():
             case,left,part,word=row.split('\t')
             for action in ('Tab','space'):

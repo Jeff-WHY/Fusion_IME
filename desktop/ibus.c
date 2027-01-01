@@ -2,7 +2,7 @@
 #include <linux/input-event-codes.h>
 #include <stdio.h>
 #define NAME "keyboard-test"
-typedef struct { IBusEngine parent; gboolean sensitive, fresh, focused; guint shift, held_slot; gboolean tab_down; gint64 shift_time; } Keyboard;
+typedef struct { IBusEngine parent; gboolean sensitive, fresh, focused; guint shift, held_slot; gboolean tab_down, shifted_letter; gint64 shift_time; } Keyboard;
 typedef IBusEngineClass KeyboardClass;
 G_DEFINE_TYPE(Keyboard, keyboard, IBUS_TYPE_ENGINE)
 extern int dispatch(IBusEngine *, guint, const char *, guint, guint);
@@ -54,7 +54,7 @@ void render(IBusEngine *e, int del, const char *commit, const char *preedit, gui
 }
 // GTK 可能到首鍵後才送周邊文字。每次取得焦點先按欄位用途要求更新。
 static void focus_in(IBusEngine *e){ ((Keyboard *)e)->focused=TRUE; enable(e); }
-static void clear(IBusEngine *e) { Keyboard *self=(Keyboard *)e; self->shift=0;self->held_slot=0;self->tab_down=FALSE;self->fresh=FALSE; send_key(e,0); }
+static void clear(IBusEngine *e) { Keyboard *self=(Keyboard *)e; self->shift=0;self->held_slot=0;self->tab_down=FALSE;self->shifted_letter=FALSE;self->fresh=FALSE; send_key(e,0); }
 static void focus_out(IBusEngine *e){ ((Keyboard *)e)->focused=FALSE; clear(e); }
 static void content(IBusEngine *e,guint purpose,guint hints) {
     Keyboard *self=(Keyboard *)e;
@@ -84,6 +84,7 @@ static gboolean process(IBusEngine *e,guint key,guint code,guint state) {
     guint modifiers=IBUS_CONTROL_MASK|IBUS_MOD1_MASK|IBUS_MOD3_MASK|IBUS_MOD4_MASK|IBUS_MOD5_MASK|IBUS_SUPER_MASK|IBUS_META_MASK|IBUS_HYPER_MASK;
     gboolean release=state & IBUS_RELEASE_MASK;
     if(key==IBUS_KEY_Shift_L || key==IBUS_KEY_Shift_R){
+        self->shifted_letter=FALSE;
         if(release){
             gboolean toggle=self->shift==key && !(state&modifiers) && g_get_monotonic_time()-self->shift_time<500000;
             self->shift=0;
@@ -100,9 +101,14 @@ static gboolean process(IBusEngine *e,guint key,guint code,guint state) {
         if (key==IBUS_KEY_Tab) self->tab_down=FALSE;
         return FALSE;
     }
+    // 字母放開不代表 Shift 已放開。只讓同一次 Shift 的下一個 Space
+    // 結束全大寫組字；獨立 Shift+Space 及其他修飾鍵仍由客戶端處理。
+    gboolean rollover=self->shifted_letter;
+    self->shifted_letter=FALSE;
     if (state & modifiers) {send_key(e,266);return FALSE;}
     if (self->held_slot && self->held_slot==code) return TRUE;
     if (state&IBUS_SHIFT_MASK) {
+        if(key==IBUS_KEY_space && rollover && send_key(e,276)) return TRUE;
         if(key==IBUS_KEY_Tab || key==IBUS_KEY_ISO_Left_Tab || key==IBUS_KEY_space || (key>=IBUS_KEY_Home && key<=IBUS_KEY_Begin)) {send_key(e,266);return FALSE;}
         guint slot=digit_slot(code);
         if(slot && send_key(e,260+slot)){self->held_slot=code;return TRUE;}
@@ -126,7 +132,11 @@ static gboolean process(IBusEngine *e,guint key,guint code,guint state) {
     case IBUS_KEY_Up: return send_key(e,258);
     case IBUS_KEY_Down: return send_key(e,259);
     default: {
-        if(key>=33 && key<=126) return send_key(e,key);
+        if(key>=33 && key<=126) {
+            gboolean handled=send_key(e,key);
+            self->shifted_letter=handled && (state & IBUS_SHIFT_MASK) && g_ascii_isupper(key);
+            return handled;
+        }
         gunichar u=ibus_keyval_to_unicode(key);
         if(u>127 && g_unichar_ispunct(u)) return send_key(e,0x10000+u);
         if(key!=IBUS_KEY_Shift_L && key!=IBUS_KEY_Shift_R) send_key(e,266);
@@ -135,7 +145,7 @@ static gboolean process(IBusEngine *e,guint key,guint code,guint state) {
     }
 }
 static void clicked(IBusEngine *e,guint index,guint button,guint state){
-    Keyboard *self=(Keyboard *)e; self->shift=0;
+    Keyboard *self=(Keyboard *)e; self->shift=0; self->shifted_letter=FALSE;
     if(button==1 && index<5 && !self->sensitive && self->focused) send_key(e,270+index);
 }
 static void keyboard_init(Keyboard *self) { self->sensitive=FALSE; }
