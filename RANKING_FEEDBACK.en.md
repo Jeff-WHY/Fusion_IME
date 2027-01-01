@@ -136,7 +136,7 @@ R3.1 and RC1–3 are in the local trial. [New ranks](research/rc1.tsv) change `a
 
 ## R7
 
-**2026-12-31 · Insert-only mode tested; see gaps below.** [Requirements](keyboard_requirements.en.md) · [Plan](TODO.en.md#r7). Report: `ly`, `ing`, `ed`, `ion` or `tion` typed against existing English may commit 补, an independent `in`, 沐 or `ion` instead. Test every row with **Tab and Space separately**. `+` separates existing text and newly typed keys, not a literal key. The result excludes trailing spacing, checked separately. A fragment need not be a standalone word. Do not hardcode the examples.
+**2026-12-31 · Insert-only mode tested; see gaps below.** [Requirements](keyboard_requirements.en.md) · [Plan](docs/history/validation.en.md#r7). Report: `ly`, `ing`, `ed`, `ion` or `tion` typed against existing English may commit 补, an independent `in`, 沐 or `ion` instead. Test every row with **Tab and Space separately**. `+` separates existing text and newly typed keys, not a literal key. The result excludes trailing spacing, checked separately. A fragment need not be a standalone word. Do not hardcode the examples.
 
 | ID | Existing + new → expected word |
 |---|---|

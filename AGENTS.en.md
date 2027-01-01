@@ -8,7 +8,7 @@ Reply and write explanations in Traditional Chinese even for English prompts. Gi
 
 1. Check [TODO](TODO.en.md) for the next task, prerequisites and latest verification. Only do what the user requested. A backlog entry is not authorization. Distinguish design review from executable tests.
 2. Read the relevant [requirements](keyboard_requirements.en.md) and acceptance criteria, then check [Development](DEVELOPMENT.en.md) for boundaries and open questions. Requirements govern behavior, TODO governs stages, DEVELOPMENT describes implementation. Flag conflicts at equal priority rather than expanding scope.
-3. [Research](research/README.en.md) and [runtime assessment](research/runtime.en.md) document evidence and trade-offs, not tasks. The [Rime guide](rime_cangjie_en_guide.en.md) is historical. Do not run its installation or deployment commands. Research output is not product acceptance.
+3. [Research](research/README.en.md) and [runtime assessment](research/runtime.en.md) document evidence and trade-offs, not tasks. The [Rime guide](docs/history/rime_cangjie_en_guide.en.md) is historical. Do not run its installation or deployment commands. Research output is not product acceptance.
 4. Inspect files and changes, run the smallest available test first, then record results and next steps per TODO. Do not depend on temporary paths. Without explicit permission, do not switch input methods, install system packages, restart services or read private history.
 
 ## AI-assisted development and maintenance

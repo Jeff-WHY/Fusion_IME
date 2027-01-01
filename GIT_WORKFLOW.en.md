@@ -9,6 +9,8 @@
 | `codex/testing-b2` | Linux owner: `desktop/`, IBus tests and Ubuntu packaging. Keep the name for existing portable CLI CI. |
 | `codex/windows-tsf-preview` | Windows lead chat: `platform/windows/`, native tests, engineering packages and branch docs. Stop writes on the previous machine before laptop takeover. |
 
+[PR #1](https://github.com/Jeff-WHY/Fusion_IME/pull/1) made `main` the public Linux and CLI test baseline at `a3dd1dd`, not a stable release. The Windows TSF branch shares P1 (`a5f1cf7`); it does not inherit the Linux desktop. Do not cherry-pick this shared commit again.
+
 ## Daily start
 
 Use separate clones. Never have two machines or chats writing the same branch. Inspect the output below. Stop on a wrong branch, unexpected upstream or local changes; preserve the original and clone separately. Only when clean and correctly tracked run `git merge --ff-only @{u}` (single-quote `@{u}` in PowerShell). Never force-push or reset on divergence.
@@ -36,7 +38,7 @@ Read that branch’s `AGENTS.md` and `WINDOWS_HANDOFF.md` / `WINDOWS_HANDOFF.en.
 
 From `fb77f8e`, core adds `f52f776` (RAM and deferred ACK from `eb05237`), `92233c4` (prediction policy), then `6c88c16` (append-only R7). Run `cargo fetch --locked`, then `cargo test --locked --offline`. Prepare seven files per the [test guide](TESTING.en.md), run `D=data cargo test --release --locked --offline -- --include-ignored` in Bash and repeat with `KEYBOARD_NO_ASPELL=1`. Push core only after tests pass.
 
-Linux initially fast-forwards the clean baseline to core before adding IBus. Subsequently each platform compares previous and new core SHAs and runs `git cherry-pick -x <SHA>` only for missing core-only commits in order. On conflicts use `git cherry-pick --abort`; never merge platform branches together. Repeat [D1](TODO.en.md#d1-isolated-tests) and d2.8 matrices on Linux, native and host checks on Windows. For published mistakes use `git revert <SHA>` in reverse dependency order, retest both and record corresponding SHAs.
+Linux initially fast-forwards the clean baseline to core before adding IBus. Subsequently each platform compares previous and new core SHAs and runs `git cherry-pick -x <SHA>` only for missing core-only commits in order. On conflicts use `git cherry-pick --abort`; never merge platform branches together. Repeat [D1](docs/history/validation.en.md#d1-isolated-tests) and d2.8 matrices on Linux, native and host checks on Windows. For published mistakes use `git revert <SHA>` in reverse dependency order, retest both and record corresponding SHAs.
 
 **First Windows sync exception:** `e3b4d6d` already includes `eb05237` and the separate Shift implementation in `18d9b9f`. Do not replay ACK or overwrite `session.rs`. Compare in the Windows clone:
 

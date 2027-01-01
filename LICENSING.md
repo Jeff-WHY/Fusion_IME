@@ -39,7 +39,7 @@ MIT 允許商用、修改及閉源再分發，不要求公開改動。分發副�
 
 - 已核：七檔摘要、六庫固定版本、十份 crate 壓縮檔及兩個根目標依賴樹、本機 Linux 動態依賴、Windows 固定版鎖檔及封裝清單。P1 已在本機重建 Linux 測試包，未發布。
 - policy.rs (`src/policy.rs`) 嵌入 shared.txt (`research/shared.txt`) 的「明」，dictionary.rs (`src/dictionary.rs`) 嵌入來源清單。探測結果 (`research/results.txt`)有實際碼表及排名摘錄。逐項核對 `research/{b2,rc1,r7}.tsv`、測試、範例、歷史指南、引文和圖示，未證明原創或獲許可的部分先排除；勿附私人資料。
-- P1 已更新 Cargo 授權欄位、封裝及 CI；原生 Windows 待驗。發行前解壓每包核對檔案、相對連結、原文摘要及實際連結，補齊例外或停止交付。
+- P1 已更新 Cargo 授權欄位、封裝及 CI；Windows CLI 原生自動測試已通過；TSF 日常桌面待驗。發行前解壓每包核對檔案、相對連結、原文摘要及實際連結，補齊例外或停止交付。
 
 ```sh
 awk '{print $2 "  data/" $1}' research/sources.tsv | sha256sum -c -
