@@ -2,7 +2,7 @@
 
 **繁體中文** · [English](DEVELOPMENT.en.md) · [Fusion IME](README.md)
 
-桌面章節只適用於 `codex/testing-b2`，核心分支繼承的 `desktop/` 不是 d2.6。
+桌面章節適用於 `main` 與 `codex/testing-b2`，不適用於 `codex/core` 繼承的舊桌面快照。P1 見[字庫設定](DICTIONARY_INSTALLATION.md)。備妥 Rust 依賴快取與 IBus 開發標頭後，用 `packaging/desktop.sh` 建置及檢查 Ubuntu 套件和 Arch 原始碼包。
 
 ## 離線命令列（CLI）· A1–B2.1
 
@@ -29,8 +29,8 @@ target/release/keyboard query wirm --explain --data data
 ```
 
 - `Chinese` 用完整倉頡別碼串接二至四字詞，索引八股文及香港詞面，不因多讀音加分。長組字可先選前綴，三至二十碼的詞可容許單一替換。Z 保留所有精確匹配，全局排序後一般補最多 12 個已知位錯一碼的 `≈` 項。
-- `English` 用固定詞頻檔查原詞和前綴。Linux 可選用本機常駐 `aspell -a`（美式英文、空白家目錄）取糾錯建議，再按詞表及編輯距離篩選。超過五碼不列倉頡單字前綴。若 Aspell 缺失或無合適糾錯，六碼以上會在相同首兩字母的詞表內找最多兩步編輯的拼法。八碼起還可按糾正後的長詞前綴補最多四項；缺英文詞頻檔僅啟用中文。[版本及限制](TODO.md#b2-重播)。
-- [設定範例](policy.conf)：觸發條件 `auto`／`manual`（`:trigger english`、`:trigger auto`），`:reverse` 切換唯一 ST 反向生成。校準分數為匹配基分加 log₂(1+頻率) 乘中文 10 或英文 5 後四捨五入，加來源偏移，衍生扣 100。五種 `weight` 及限碼 `boost` 用有符號整數分。`hide` 及硬性禁令先於評分。同文取最佳路徑並保留證據；`pin` 自第 1 位起算，先宣告優先。再用首五剩餘位置保障合資格對應字及英文。`--explain` 顯示路徑分數、排除及移位。[字形分類限制](TODO.md#a5-基線)仍適用。
+- `English` 用固定詞頻檔查原詞和前綴。Linux 可選用本機常駐 `aspell -a`（美式英文、空白家目錄）取糾錯建議，再按詞表及編輯距離篩選。超過五碼不列倉頡單字前綴。若 Aspell 缺失或無合適糾錯，六碼以上會在相同首兩字母的詞表內找最多兩步編輯的拼法。八碼起還可按糾正後的長詞前綴補最多四項；缺英文詞頻檔僅啟用中文。[版本及限制](docs/history/validation.md#b2-重播)。
+- [設定範例](policy.conf)：觸發條件 `auto`／`manual`（`:trigger english`、`:trigger auto`），`:reverse` 切換唯一 ST 反向生成。校準分數為匹配基分加 log₂(1+頻率) 乘中文 10 或英文 5 後四捨五入，加來源偏移，衍生扣 100。五種 `weight` 及限碼 `boost` 用有符號整數分。`hide` 及硬性禁令先於評分。同文取最佳路徑並保留證據；`pin` 自第 1 位起算，先宣告優先。再用首五剩餘位置保障合資格對應字及英文。`--explain` 顯示路徑分數、排除及移位。[字形分類限制](docs/history/validation.md#a5-基線)仍適用。
 
 ## 一、先建索引，再離線查詢
 
@@ -126,7 +126,7 @@ Rust 核心可由命令列及測試直接呼叫，不依賴 IBus。Linux 試用�
 
 ## D1 隔離 IBus 原型
 
-[建置腳本](desktop/build.sh)將 [Rust 適配層](desktop/bridge.rs)與 [IBus 類別](desktop/ibus.c)連結在同一進程。同步介面只傳當前橫排五項，完整匹配保留在核心。桌面建構時預熱小寫 `zzz`、`zzzz`、`zzzzz`，共用唯讀結果；來源或設定更改時失效。不快取私人輸入。[隔離腳本](desktop/isolated.sh)使用臨時家目錄、私人匯流排及內建糾錯，不註冊至系統。[進度及重跑](TODO.md#d1-隔離測試)。
+[建置腳本](desktop/build.sh)將 [Rust 適配層](desktop/bridge.rs)與 [IBus 類別](desktop/ibus.c)連結在同一進程。同步介面只傳當前橫排五項，完整匹配保留在核心。桌面建構時預熱小寫 `zzz`、`zzzz`、`zzzzz`，共用唯讀結果；來源或設定更改時失效。不快取私人輸入。[隔離腳本](desktop/isolated.sh)使用臨時家目錄、私人匯流排及內建糾錯，不註冊至系統。[進度及重跑](docs/history/validation.md#d1-隔離測試)。
 
 D1.1：R1 只讓完整直接倉頡單字優先於同碼切分兩字詞。R2 餘碼仍為選字時的內容時，退格逐層撤銷部分選字；否則先編輯餘碼。Esc 整段取消，回呼延至最終確認。R3 未確認輸入含任一大寫字母（包括 Z）只允許英文。R5 只在可核實時調整標點旁的自動空格，保留手動空白及 Enter 原文。接收實際 Unicode 標點，不增鍵位；引號配對，詞內撇號保留。無法核實時不刪字。見[案例](RANKING_FEEDBACK.md)。
 

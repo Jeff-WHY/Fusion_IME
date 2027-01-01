@@ -39,7 +39,7 @@ This grant covers only original code the project can license. For third-party te
 
 - Checked: seven hashes, six pinned projects, ten crate archives, two root target trees, local Linux dynamic dependencies, pinned Windows locks and packaging lists. P1 Linux test packages rebuilt locally; not published.
 - policy.rs (`src/policy.rs`) embeds 明 from shared.txt (`research/shared.txt`); dictionary.rs (`src/dictionary.rs`) embeds the manifest. Probe output (`research/results.txt`) contains table and ranking extracts. Review `research/{b2,rc1,r7}.tsv`, tests, examples, historical guides, quotations and icons individually. Exclude unverified material and private data.
-- P1 updates Cargo metadata, packaging and CI; Windows native checks remain pending. Before release, unpack each artifact and verify files, relative links, text hashes and actual linkage. Supply missing exceptions or hold delivery.
+- P1 updates Cargo metadata, packaging and CI; Windows CLI native CI passed; daily TSF desktop testing remains open. Before release, unpack each artifact and verify files, relative links, text hashes and actual linkage. Supply missing exceptions or hold delivery.
 
 ```sh
 awk '{print $2 "  data/" $1}' research/sources.tsv | sha256sum -c -

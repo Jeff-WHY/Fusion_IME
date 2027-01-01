@@ -4,7 +4,7 @@
 
 2026-12-28 · Interviews Q1–Q33 and revisions complete · [Progress](TODO.en.md) · [Architecture](README.en.md)
 
-Compare everyday Cangjie use against Gboard. Rank with keys, context and habits without a language switch. **It must work well on a new device or for someone with no history.** These requirements override the [historical Rime draft](rime_cangjie_en_guide.en.md). See [research](research/README.en.md): build our own shared core but keep frontends and English replaceable.
+Compare everyday Cangjie use against Gboard. Rank with keys, context and habits without a language switch. **It must work well on a new device or for someone with no history.** These requirements override the [historical Rime draft](docs/history/rime_cangjie_en_guide.en.md). See [research](research/README.en.md): build our own shared core but keep frontends and English replaceable.
 
 ## Current scope takes precedence over the full specification
 
@@ -98,7 +98,7 @@ A standalone Shift tap toggles priority across commits, cancellations, fields an
 - **Q1-C:** At the start of composition, inspect only the adjacent English fragment to the left of an unselected caret at a word end. Rank credible **combined** words ahead of the normal RC1 winner even in Chinese priority, retaining valid Chinese alternatives. A suffix alone is insufficient. Keep hard bans, disabled sources, pins, R3/R3.1 on the *new input*, explicit navigation and Shift preference. No credible join → normal routing. This is editing, not R4 prediction.
 - **Q2-C:** With reliable surrounding text, follow R5/R5.2 Verified or Deferred. An actual separator on the left or a pending space preview starts a new word. Cancelling the preview with Backspace may restore adjacency. Do not duplicate or skip existing right whitespace.
 - **Q2-B fallback:** Without reliable surrounding text, only use an independently trustworthy same-field, uninterrupted engine-local word end (e.g. immediately cancelled preview). Tab appends the fragment only; Space appends it plus exactly one ordinary space. No dependable prefix → normal behavior, not a global change to Tab/Space. Never reconstruct arbitrary text from history.
-- Show the full candidate, consume and insert only the new fragment once, never reinsert or delete the prefix. Learn at most the confirmed full word when allowed; never log surrounding text. Enter sends only raw new input; Esc cancels. Recheck before selection, invalidate on focus/caret/selection, edits, reset or lost evidence. No private context access. [Cases](RANKING_FEEDBACK.en.md#r7) · [Plan](TODO.en.md#r7).
+- Show the full candidate, consume and insert only the new fragment once, never reinsert or delete the prefix. Learn at most the confirmed full word when allowed; never log surrounding text. Enter sends only raw new input; Esc cancels. Recheck before selection, invalidate on focus/caret/selection, edits, reset or lost evidence. No private context access. [Cases](RANKING_FEEDBACK.en.md#r7) · [Plan](docs/history/validation.en.md#r7).
 
 ## Cangjie and `Z` (Q2–Q3, Q14–Q17, Q23–Q24, Q27–Q29)
 

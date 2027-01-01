@@ -2,7 +2,7 @@
 
 [繁體中文](DEVELOPMENT.md) · **English** · [Fusion IME](README.en.md)
 
-Desktop sections apply only to `codex/testing-b2`; the inherited `desktop/` on core is not d2.6.
+The desktop sections cover `main` and `codex/testing-b2`, not the inherited desktop snapshot on `codex/core`. For P1 artifacts see [setup](DICTIONARY_INSTALLATION.en.md). With cached Rust dependencies and IBus development headers, `packaging/desktop.sh` builds and checks the Ubuntu package and Arch source kit.
 
 ## Offline CLI · A1–B2.1
 
@@ -29,8 +29,8 @@ Normal lines replace the composition. `:keys` continues it; use `Esc` first to s
 ```
 
 - `Chinese` concatenates complete Cangjie aliases for 2–4 characters, indexes essay and Hong Kong words without counting pronunciations, and offers partial prefixes for longer input. A single substitution is allowed for 3–20 letter phrase codes. Z keeps all exact hits, then after global policy normally adds up to 12 one-known-position errors (`≈`).
-- `English` uses the pinned frequency list for exact and prefix search. On Linux an optional local `aspell -a` worker (US English, empty home) supplies spelling suggestions, checked against the list and bounded edits. Above five letters, single-character Cangjie prefixes are excluded. If Aspell is missing or returns no usable correction, long inputs can still match words sharing their first two letters within two edits. From eight letters, a corrected long word may also suggest up to four completions; no frequency file means Chinese only. See [local versions and limitations](TODO.en.md#b2-replay).
-- [Configuration](policy.conf): triggers `auto` / `manual` (`:trigger english`, `:trigger auto`), `:reverse` toggles unique ST generation. Calibration adds provider offsets to match bases plus rounded log₂(1+frequency) ×10 Chinese or ×5 English; derived paths cost 100. Five `weight` axes and code-only `boost` use signed integer points. `hide` and hard bans precede scoring. Merge equal text by best path, preserving evidence. `pin` uses absolute one-based positions, first declaration wins. Reserve eligible counterparts and English in remaining top-five slots. `--explain` reports path scores, rejections and changes. [Classification limits](TODO.en.md#a5-baseline) still apply.
+- `English` uses the pinned frequency list for exact and prefix search. On Linux an optional local `aspell -a` worker (US English, empty home) supplies spelling suggestions, checked against the list and bounded edits. Above five letters, single-character Cangjie prefixes are excluded. If Aspell is missing or returns no usable correction, long inputs can still match words sharing their first two letters within two edits. From eight letters, a corrected long word may also suggest up to four completions; no frequency file means Chinese only. See [local versions and limitations](docs/history/validation.en.md#b2-replay).
+- [Configuration](policy.conf): triggers `auto` / `manual` (`:trigger english`, `:trigger auto`), `:reverse` toggles unique ST generation. Calibration adds provider offsets to match bases plus rounded log₂(1+frequency) ×10 Chinese or ×5 English; derived paths cost 100. Five `weight` axes and code-only `boost` use signed integer points. `hide` and hard bans precede scoring. Merge equal text by best path, preserving evidence. `pin` uses absolute one-based positions, first declaration wins. Reserve eligible counterparts and English in remaining top-five slots. `--explain` reports path scores, rejections and changes. [Classification limits](docs/history/validation.en.md#a5-baseline) still apply.
 
 ## 1. Build the index before offline queries
 
@@ -126,7 +126,7 @@ Generate only unique mappings, never variants or reservations for wildcard hits.
 
 ## D1 isolated IBus prototype
 
-[Build](desktop/build.sh) links the [Rust adapter](desktop/bridge.rs) with the [IBus class](desktop/ibus.c) in one process. Only the current five-item horizontal page crosses the synchronous boundary; the core retains all matches. The desktop constructor shares immutable results for `zzz`, `zzzz`, `zzzzz` (lowercase only), invalidated on source or configuration changes. Never cache private input. The [isolated harness](desktop/isolated.sh) uses a temporary home, private bus, built-in spelling and no system registration. [Status and tests](TODO.en.md#d1-isolated-tests).
+[Build](desktop/build.sh) links the [Rust adapter](desktop/bridge.rs) with the [IBus class](desktop/ibus.c) in one process. Only the current five-item horizontal page crosses the synchronous boundary; the core retains all matches. The desktop constructor shares immutable results for `zzz`, `zzzz`, `zzzzz` (lowercase only), invalidated on source or configuration changes. Never cache private input. The [isolated harness](desktop/isolated.sh) uses a temporary home, private bus, built-in spelling and no system registration. [Status and tests](docs/history/validation.en.md#d1-isolated-tests).
 
 D1.1: R1 prioritizes full direct Cangjie characters over same-code two-character splits only. R2 Backspace undoes the latest partial selection at its original remainder, otherwise edits the remainder first; Esc cancels all. Callbacks wait for final confirmation. R3 any uppercase letter in the unconfirmed input permits English only, including Z. R5 only moves a verified automatic space around punctuation; preserve manual whitespace and raw Enter. Accept actual Unicode punctuation without new bindings; pair quotes, keep word-internal apostrophes. If ownership is uncertain never delete. See [examples](RANKING_FEEDBACK.en.md).
 
