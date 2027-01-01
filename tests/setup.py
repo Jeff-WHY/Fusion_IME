@@ -13,7 +13,7 @@ assert len(rows) == 7
 with tempfile.TemporaryDirectory(prefix='離線 P1 ') as temp:
     root = Path(temp)
     exe = root/('keyboard.exe' if os.name == 'nt' else 'keyboard')
-    shutil.copy(package/exe.name, exe)
+    shutil.copy(package/('fusion-setup.exe' if (package/'fusion-setup.exe').is_file() else exe.name), exe)
     exe.chmod(0o755)
     (root/'research').mkdir()
     manifest = root/'research/sources.tsv'

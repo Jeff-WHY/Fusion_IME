@@ -2,6 +2,8 @@
 
 **繁體中文** · [English](WINDOWS_HANDOFF.en.md) · [首頁](README.md) · [驗收矩陣](platform/windows/README.md)
 
+**P1**：主工程 ZIP 改附[設定腳本](platform/windows/packaging/Download.ps1)和共用 Rust CLI 建置的 `fusion-setup.exe`。下方儲存庫根目錄的舊 `Download.ps1` 僅供原始碼副本使用。七檔留本機，不提交 `data/`。沒有修改 IPC 或註冊。
+
 **今天只能做免註冊測試，不能用 Win+Space 選取 Fusion。** 新筆電是 Windows 前端唯一日常寫入者。Ubuntu 只維護共用核心、Linux 和獲准的隔離 VM 回歸，不再平行改 TSF。這份交接不依賴其他聊天、本機暫存檔或上一部電腦的權限。
 
 ## 1. 取得正確分支

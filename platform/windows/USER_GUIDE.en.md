@@ -46,3 +46,7 @@ In an approved lab, `TypingLab.cmd --isolate` requests keyboard isolation on the
 After a confirmed Chinese segment, Shift+1–5 selects an occupied prediction slot. After English or on an empty slot the keyboard layout supplies the symbol. Alt+digits pass through. Tab selects the first prediction by default. Composition numbers are unchanged. Try `ab Space Shift+1` → 明天, `mlwkydhml Space Shift+1` → `更新firmware `, `hello Space Tab` → `hello world `. English punctuation may retain a preceding automatic space. A Shift tap must be under 500 ms. The existing Bopomofo IME can still intercept Shift; `--isolate` did not reliably resolve it.
 
 Restart the engine after editing `prediction.conf` next to the executable. Missing settings use Chinese-only Shift and Tab. `prediction.shortcut_scope=all_languages` includes English, `prediction.shortcut=none` disables number shortcuts, and `prediction.tab=false` disables prediction Tab. Use matched packages only.
+
+## P1 dictionaries (main engineering ZIP only)
+
+From the writable extracted directory run `./Download.ps1` in PowerShell. Enter `y` to fetch only missing files (up to 15.32 MiB), `i` to import a local folder or Enter to cancel. Use `./Download.ps1 check`, `./Download.ps1 import "D:\My Dictionaries"` or `./Download.ps1 repair` (optional local folder). The last command backs up corrupt files; it is not `Repair.cmd`. The wrapper runs `fusion-setup.exe dictionaries` against adjacent `data/`. See `THIRD_PARTY_NOTICES.en.md` before downloading. No registration. The standalone recovery ZIP has no dictionary tool.

@@ -2,6 +2,8 @@
 
 [繁體中文](WINDOWS_HANDOFF.md) · **English** · [Home](README.en.md) · [Acceptance matrix](platform/windows/README.en.md)
 
+**P1**: The main engineering ZIP now ships a [setup wrapper](platform/windows/packaging/Download.ps1) and `fusion-setup.exe` built from the shared Rust CLI. The legacy repository-root `Download.ps1` below is for source checkout only. Keep the seven pinned files local; never commit `data/`. No IPC or registration changes.
+
 **Registration-free testing only. You cannot select Fusion with Win+Space.** The new laptop is the sole daily writer for the Windows frontend. Ubuntu owns shared core, Linux and approved isolated VM regressions, not parallel TSF edits. No previous chats, temporary files or permissions are assumed.
 
 ## 1. Get the right branch

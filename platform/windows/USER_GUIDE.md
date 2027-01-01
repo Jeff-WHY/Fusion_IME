@@ -46,3 +46,7 @@
 確認中文詞段後，Shift+1–5 只選有內容的預測格。英文後或空格位交由原鍵盤配置輸入符號。Alt+數字直通。Tab 預設選第一個預測，組字中仍用普通數字。試 `ab Space Shift+1` → 明天、`mlwkydhml Space Shift+1` → `更新firmware `、`hello Space Tab` → `hello world `。英文標點前可能保留自動空格。單按 Shift 須短於 500 毫秒。微軟注音仍可能攔截 Shift，`--isolate` 未可靠解決。
 
 修改執行檔旁的 `prediction.conf` 後重啟引擎。缺省為中文後 Shift 選預測及啟用 Tab。`prediction.shortcut_scope=all_languages` 包含英文，`prediction.shortcut=none` 關閉數字快捷鍵，`prediction.tab=false` 關閉預測 Tab。請勿混合不同版本。
+
+## P1 字庫（只限主工程 ZIP）
+
+在可寫的解壓目錄用 PowerShell 執行 `./Download.ps1`，輸入 `y` 只下載缺檔（最多 15.32 MiB）、`i` 從本機目錄匯入或 Enter 取消。可用 `./Download.ps1 check`、`./Download.ps1 import "D:\字庫 備份"` 或 `./Download.ps1 repair`（可附本機目錄）。修復會備份壞檔，不是 `Repair.cmd`。腳本呼叫 `fusion-setup.exe dictionaries`，使用旁邊的 `data/`。先看 `THIRD_PARTY_NOTICES.md`。不註冊輸入法，獨立復原 ZIP 不含字庫工具。

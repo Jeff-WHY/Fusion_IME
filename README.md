@@ -48,3 +48,5 @@ Windows 兩個工程包都不會註冊輸入法。記事本、Edge、Chrome 和�
 <a id="f-pre-a--f-pre-b"></a>[F-pre-A / F-pre-B](DEVELOPMENT.md#f-pre-a--f-pre-b)
 
 </details>
+
+自有程式：[MIT](LICENSE)。[第三方聲明](THIRD_PARTY_NOTICES.md) · [主工程包 P1 字庫設定](platform/windows/USER_GUIDE.md)。

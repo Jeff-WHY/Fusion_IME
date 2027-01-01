@@ -46,3 +46,5 @@ Neither Windows engineering ZIP registers an input method. Notepad, Edge, Chrome
 <a id="f-pre-a--f-pre-b"></a>[F-pre-A / F-pre-B](DEVELOPMENT.en.md#f-pre-a--f-pre-b)
 
 </details>
+
+Original code: [MIT](LICENSE). [Third-party notices](THIRD_PARTY_NOTICES.en.md) · [P1 dictionary setup in the engineering ZIP](platform/windows/USER_GUIDE.en.md).
