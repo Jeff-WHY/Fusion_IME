@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+mod setup;
 use keyboard::*;
 use std::{
     env, fs,
@@ -95,6 +96,9 @@ fn warn_filter() {
 }
 fn run() -> Result<(), String> {
     let mut args = env::args().skip(1).peekable();
+    if args.peek().is_some_and(|s| s == "dictionaries") {
+        return setup::run(args.skip(1).collect()).map_err(|e| e.to_string());
+    }
     let query = match args.peek().map(String::as_str) {
         Some("query") => {
             args.next();
