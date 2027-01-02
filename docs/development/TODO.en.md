@@ -4,23 +4,27 @@
 
 [TODO.md](TODO.md) is the authoritative progress log. This translation uses the same task IDs. [Product priorities](keyboard_requirements.en.md) are not implementation order. See [architecture](DEVELOPMENT.en.md).
 
-**[R7](docs/history/validation.en.md#r7) insert-only trial tested. Vocabulary and stem replacements remain open. D1 physical checks for Codex, mouse and Shift remain open.** For “continue with the next item”, take only the first unchecked task with satisfied dependencies. For a named milestone, follow dependencies through its endpoint. A documentation review does not authorize implementation, installation, deployment or desktop changes.
+**[R7](../history/validation.en.md#r7) insert-only trial tested. Vocabulary and stem replacements remain open. D1 physical checks for Codex, mouse and Shift remain open.** For “continue with the next item”, take only the first unchecked task with satisfied dependencies. For a named milestone, follow dependencies through its endpoint. A documentation review does not authorize implementation, installation, deployment or desktop changes.
+
+## 2027-01-02 · Downloads and documentation
+
+[Documentation guide](../../GUIDE.en.md) groups setup, feedback, development and history. The `v0.1.0-p1` pre-release uses the three unmodified ZIPs from [main 65f2f2d](https://github.com/Jeff-WHY/Fusion_IME/actions/runs/53175919788), not the reorganized tree. Ubuntu 24.04 is the recommended install. Its standalone `.deb` is identical to the one in the IBus ZIP. All four hashes verified. Rebuilt Linux ZIP and deb passed offline inventory and links (39/40 files); Arch source checksum passed. `cargo test --offline --locked`: 64 passed, 12 ignored.
 
 ## 2027-01-02 · P1 on main
 
 [PR #1](https://github.com/Jeff-WHY/Fusion_IME/pull/1) merged Linux d2.8 and the P1 installer at `a3dd1dd`. [Main CI](https://github.com/Jeff-WHY/Fusion_IME/actions/runs/53173933781) passed Ubuntu 24.04 and Windows Server 2022 (PowerShell 5.1 and 7). The separate [TSF engineering run](https://github.com/Jeff-WHY/Fusion_IME/actions/runs/53170780225) passed at `b51670f`; no system registration claim.
 
-**Next:** Verify the Ubuntu daily desktop, Arch native `makepkg`, KDE Plasma and GNOME with IBus separately. Record Wayland/X11, app and memory mode. Disk exhaustion, forced shutdown and [licensing checks](LICENSING.en.md) remain open. Do not infer desktop acceptance from CLI or headless tests.
+**Next:** Verify the Ubuntu daily desktop, Arch native `makepkg`, KDE Plasma and GNOME with IBus separately. Record Wayland/X11, app and memory mode. Disk exhaustion, forced shutdown and [licensing checks](../../LICENSING.en.md) remain open. Do not infer desktop acceptance from CLI or headless tests.
 
-[Historical validation by milestone](docs/history/validation.en.md) · [Dictionary design archive](docs/history/dictionary-design.en.md) · [Retired Rime proposal](docs/history/rime_cangjie_en_guide.en.md)
+[Historical validation by milestone](../history/validation.en.md) · [Dictionary design archive](../history/dictionary-design.en.md) · [Retired Rime proposal](../history/rime_cangjie_en_guide.en.md)
 
 Documentation check: 20 bilingual pairs, 479 local links including 57 anchors; `git diff --check`, Rust format, Clippy and 64 offline tests passed (12 skipped). Rebuilt the Linux CLI ZIP and Ubuntu deb and checked their offline notices and package inventories (39/40 files); verified the Arch source digest. Documentation only, no new desktop acceptance.
 
 ## 2027-01-01 · P1 dictionaries (local tests)
 
-[Usage and Arch checks](DICTIONARY_INSTALLATION.en.md). Isolated `418c1f5` d2.8 plus P1, not the old root d2.5. Ubuntu 24.04 x86-64: real pinned upstream download, hashes and load passed. Offline 64 passed, 12 skipped; full built-in and Aspell 76 each including RC1, R7, Shift and D2. Linux ZIP 39 files and `0.1.0~d2.8+p1` deb 40 files passed inventory and license link checks. CLI and Start.sh each passed 13 cases. Isolated IBus normal/memory/deferred/memory-deferred/all/none passed 19/7/3/3/3/2, normal skipped three. Four headless GTK modes covered 128 Shift rollovers and 384 R7 operations. Not daily desktop acceptance.
+[Usage and Arch checks](../install/DICTIONARY_INSTALLATION.en.md). Isolated `418c1f5` d2.8 plus P1, not the old root d2.5. Ubuntu 24.04 x86-64: real pinned upstream download, hashes and load passed. Offline 64 passed, 12 skipped; full built-in and Aspell 76 each including RC1, R7, Shift and D2. Linux ZIP 39 files and `0.1.0~d2.8+p1` deb 40 files passed inventory and license link checks. CLI and Start.sh each passed 13 cases. Isolated IBus normal/memory/deferred/memory-deferred/all/none passed 19/7/3/3/3/2, normal skipped three. Four headless GTK modes covered 128 Shift rollovers and 384 R7 operations. Not daily desktop acceptance.
 
-Rerun with cached dependencies: `cargo test --locked --offline`; set `D` to verified public data, run `cargo test --release --locked --offline -- --include-ignored` with and without `KEYBOARD_NO_ASPELL=1`. Rebuild via `packaging/linux.sh` and `desktop/package.sh`. With `P` a clean extracted Linux ZIP and `B` a `dpkg-deb -x` directory, run `python3 tests/package.py "$P"`, `python3 tests/package.py "$B"`, `python3 tests/setup.py "$P" "$D"` (counted mock transport, corruption, failure and personal fixture preservation), then `"$P/Start.sh" import "$D"` and `python3 tests/portable.py "$P"`. See the [desktop test archive](docs/history/validation.en.md#d1-isolated-tests).
+Rerun with cached dependencies: `cargo test --locked --offline`; set `D` to verified public data, run `cargo test --release --locked --offline -- --include-ignored` with and without `KEYBOARD_NO_ASPELL=1`. Rebuild via `packaging/linux.sh` and `desktop/package.sh`. With `P` a clean extracted Linux ZIP and `B` a `dpkg-deb -x` directory, run `python3 tests/package.py "$P"`, `python3 tests/package.py "$B"`, `python3 tests/setup.py "$P" "$D"` (counted mock transport, corruption, failure and personal fixture preservation), then `"$P/Start.sh" import "$D"` and `python3 tests/portable.py "$P"`. See the [desktop test archive](../history/validation.en.md#d1-isolated-tests).
 
 Arch build/package simulated on Ubuntu only. See status above for later CI.
 
@@ -28,21 +32,21 @@ Arch build/package simulated on Ubuntu only. See status above for later CI.
 
 ## Existing evidence, not engine acceptance
 
-- [x] R0 Public baseline: `research/probe.py` verifies SHA-256 for seven files. [Results](research/results.txt) · [Reproduction](research/README.en.md#reproduction-and-next-steps). Text only; no Rust, desktop or performance evidence from this probe.
+- [x] R0 Public baseline: `research/probe.py` verifies SHA-256 for seven files. [Results](../../research/results.txt) · [Reproduction](../../research/README.en.md#reproduction-and-next-steps). Text only; no Rust, desktop or performance evidence from this probe.
 
 ## Phase 1A.1 · Offline exact queries (A1 → A5)
 
 Rust, fixtures and explicitly supplied public data directories only. Default Rust tests must not require downloads, full dictionaries, private history, Python or desktop services. No fuzzy matching, segmentation, English, real memory or platform integration here.
 
 - [x] **A1 · Minimal testable Rust core.** Root Cargo package, lockfile and verified toolchain settings. Separate library and CLI. Implement [candidate types, registry and query interface](keyboard_requirements.en.md#provider-contract). Allow injected policy and path metadata without a full parser. Use doubles: query when enabled, skip disabled or `can_handle=false`, reset without residue. Zero providers returns empty without crashing. Deliver an offline command and output. Stop here for A1 alone, without production tables or platform dependencies.
-- [x] **A2 · Load and merge tables.** Requires A1. Use [manifest](research/sources.tsv) rows for `cj3.txt` and `Cangjie5_HK.txt`, first column as local filename. Verify digests. Preserve order, sources, annotations, aliases, literal `z` and U+3000 for `zxaa`. Test missing files, digest mismatch, malformed rows, duplicate codes and alternative codes. Compare every full-data column to R0. See [formats](research/README.en.md).
+- [x] **A2 · Load and merge tables.** Requires A1. Use [manifest](../../research/sources.tsv) rows for `cj3.txt` and `Cangjie5_HK.txt`, first column as local filename. Verify digests. Preserve order, sources, annotations, aliases, literal `z` and U+3000 for `zxaa`. Test missing files, digest mismatch, malformed rows, duplicate codes and alternative codes. Compare every full-data column to R0. See [formats](../../research/README.en.md).
 - [x] **A3 · Exact lookup and explainable ranking.** Requires A2. Add `rime-essay_essay.txt` and `OpenCC_TSCharacters.txt`. Default conversion needs no reverse, English or Jyutping files. Verify classification evidence and unknown handling separately for hard filtering. Implement `query <code> --explain`, document paths and reproducible commands. Check raw sets before conversion and stable ordering. Text settings for conversion, Simplified ban and reservation. Test C1–C3 and A3 portions of P1–P3. No English gaps. Test incompatible formats and safe rebuild if persisting indices.
 - [x] **A4 · Equal-length wildcards.** Requires A3. Support initial, middle, final, consecutive and all-unknown `z`. Preserve literal and wildcard paths separately with complete exact retrieval. Test C4–C5 and wildcard P3. Exclude `≈` and derived forms from exact counts.
 - [x] **A5 · Integration and measurements.** Requires A4. Replay 1A cases C1–C5 and P1–P3 on fixtures and pinned full data. Measure optimized cold start, warm single-query P99, RAM and disk. Record environment, sample counts and commands. Without full data report fixture success only. Not platform key-to-screen latency.
 
 ### Chinese test reference
 
-Full counts apply only to [pinned versions](research/sources.tsv). Count raw literal and wildcard sets separately before variants, approximations and other sources. Evaluate C1–C6 top-five positions after default policy. Never hardcode examples.
+Full counts apply only to [pinned versions](../../research/sources.tsv). Count raw literal and wildcard sets separately before variants, approximations and other sources. Evaluate C1–C6 top-five positions after default policy. Never hardcode examples.
 
 | ID | Input | Expected |
 |---|---|---|
@@ -58,12 +62,12 @@ Full counts apply only to [pinned versions](research/sources.tsv). Count raw lit
 - [x] **A6 · Chinese tolerance and segmentation.** Requires A5. Add HK vocabulary from `rime-cantonese_jyut6ping3.words.dict.yaml`, not Jyutping controls. Prioritize two-to-four-character words without truncating longer input. Test C6, short codes and `≈` with one wrong known position. Preserve C4 raw recall. Reserve P6 code overrides. Remeasure P99 and separate recall from top-five hits.
 - [x] **B1 · Offline key state machine.** Requires A6. Address [open decisions](DEVELOPMENT.en.md#4-open-decisions) first. Replay composition, cancellation, cursor, 5→6→7→8 and 6→5, Tab/Space/digits/Enter. Fake frontend counts commits and learning without history. Support partial selection and optional callbacks. Test composition branches of P9 and P11.
 - [x] **B2 · English option C and shared ranking.** Requires B1. Check library and data licenses. Integrate exact, completion, correction and case. Keep Chinese usable without English. Complete configuration, triggers, calibration, overlap deduplication, reservations and stable paging. Run [mixed cases](keyboard_requirements.en.md#prototype-acceptance-cases). Add manual weights, optional reverse generation and conditional rules. Test reverse P1, P4–P7 and P9. Freeze mixed replay baseline.
-- [x] **B2.1 · Native portable CLI.** Verify Linux PowerShell 7 and Windows x64 PowerShell 5.1/7 separately in isolated runners. Download seven pinned files, reject corrupt data, replay packaged CLI and run full tests. No Windows TSF or desktop integration. [Guide](TESTING.en.md).
+- [x] **B2.1 · Native portable CLI.** Verify Linux PowerShell 7 and Windows x64 PowerShell 5.1/7 separately in isolated runners. Download seven pinned files, reject corrupt data, replay packaged CLI and run full tests. No Windows TSF or desktop integration. [Guide](../install/TESTING.en.md).
 - [x] **B3 · Extension boundary.** Requires B2. Add only test provider, registration and settings. Run [mock acceptance](keyboard_requirements.en.md#mock-third-provider-acceptance) and P8. If core changes are needed, record failure, fix B2, rebuild baseline and retest independently. No Pinyin downloads.
 
 ## D1.1 · Correction checklist for the A1–D1 maintainer
 
-2026-12-29 · [Feedback](RANKING_FEEDBACK.en.md) · [Fusion proposal](FUSION_ARCHITECTURE.en.md) · [Requirements](keyboard_requirements.en.md). **Goal: the same keys produce consistent, reversible, explainable results in the core and on the desktop.** Do not redo A1–B3. D1 has an isolated prototype, not physical acceptance; option A permits the parallel D2 pilot. Prioritize everyday typing before expanding prediction without changing existing milestone status.
+2026-12-29 · [Feedback](../feedback/RANKING_FEEDBACK.en.md) · [Fusion proposal](FUSION_ARCHITECTURE.en.md) · [Requirements](keyboard_requirements.en.md). **Goal: the same keys produce consistent, reversible, explainable results in the core and on the desktop.** Do not redo A1–B3. D1 has an isolated prototype, not physical acceptance; option A permits the parallel D2 pilot. Prioritize everyday typing before expanding prediction without changing existing milestone status.
 
 ### D1.1 code boundaries (part of 0–5, not a separate refactor)
 
@@ -89,7 +93,7 @@ Reuse `Provider`, `Registry` and `Path` in `src/lib.rs`. Language scopes output;
 ### Architecture gaps and later scope
 
 - [ ] **D2-R4 · Next word, not a D1.1 blocker.** `src/recent.rs` / `tests/recent.rs`: separate public, learned and no-credible-result (hide) cases. `hello → world` is only a demo. After English selection, Tab picks first, Shift+digits preserve symbols after English, Space and numbers stay literal. Movement and focus changes clear stale predictions. Check R5 spacing, P9–P10, clearing and restart without private history.
-- [x] **F-pre · Fusion foundations.** See [fixture coverage](tests/fusion.rs) and the handoff below. Physical D1 remains open.
+- [x] **F-pre · Fusion foundations.** See [fixture coverage](../../tests/fusion.rs) and the handoff below. Physical D1 remains open.
   - [x] **F-pre-A · Shared vocabulary.** Shared text, frequencies, provenance and form evidence, independent code indexes. Missing Cangjie codes do not remove vocabulary.
   - [x] **F-pre-B · Scoped preferences and history.** Global compatibility, scoped path filters, winner-only pins and versioned history. No legacy migration.
 
@@ -108,7 +112,7 @@ printf ':keys cangjie Tab Backspace\n:q\n' | target/release/keyboard interactive
 
 ## RC1–RC3 · Trial ranking
 
-Separate from A-stage C1–C3. [Option C and confidence](RANKING_FEEDBACK.en.md) · [Requirements](keyboard_requirements.en.md). Do not replace the D1 physical gate or rewrite frozen B2 ranks.
+Separate from A-stage C1–C3. [Option C and confidence](../feedback/RANKING_FEEDBACK.en.md) · [Requirements](keyboard_requirements.en.md). Do not replace the D1 physical gate or rewrite frozen B2 ranks.
 
 - [ ] **RC1** Test full-code coverage and persistent Shift with fixture confidence tiers first. Check top-two stability, fallback, modifiers, focus, logout, pins, reservations and R3/R5. Compare `anmk` against the old baseline explicitly.
 - [ ] **RC2** Calibrate E1–E6 on held-out data, compare Q1-B/C and Q2-B with/without bounded English weight. Record false promotions, recall, abstention, top-five, latency and explanations. Repeat RC1 with real English evidence before acceptance.
@@ -116,11 +120,11 @@ Separate from A-stage C1–C3. [Option C and confidence](RANKING_FEEDBACK.en.md)
 
 ## Beyond Phase 1
 
-- [ ] **D1 · IBus frontend.** Requires B3. Isolate first; do not replace active keyboard. Verify focus, cancellation, horizontal layout at four corners, shortcuts, dual keyboards, recovery and [two-release compatibility](research/runtime.en.md). Start in-process, leave an IPC boundary and compare using identical events.
+- [ ] **D1 · IBus frontend.** Requires B3. Isolate first; do not replace active keyboard. Verify focus, cancellation, horizontal layout at four corners, shortcuts, dual keyboards, recovery and [two-release compatibility](../../research/runtime.en.md). Start in-process, leave an IPC boundary and compare using identical events.
 - [ ] **D2 · Next word and recent memory.** Requires D1. Separate public prediction, recent pairs and panel. Test fresh and learned fixtures, restart, clearing, sensitive-field isolation, prediction keys and P9–P10. Cold-start model and license undecided.
 - [ ] **D3 · Independent dictation.** Requires D1, independent of D2. Commit once per utterance. Check cancellation, focus, no learning and voice P11. No long-term personalization prerequisite or default microphone activation.
 - [ ] **Windows TSF**: thin DLL + separate Rust engine. Lab controls are not system acceptance. See [handoff](GIT_WORKFLOW.en.md).
-- [ ] **Separate later projects:** long-term personalization, manual alias file, other languages, dial/HID and grammar. Before release check [redistribution](research/README.en.md#5-licensing-and-maintenance) and exclude private data.
+- [ ] **Separate later projects:** long-term personalization, manual alias file, other languages, dial/HID and grammar. Before release check [redistribution](../../research/README.en.md#5-licensing-and-maintenance) and exclude private data.
 
 ## Policy matrix
 

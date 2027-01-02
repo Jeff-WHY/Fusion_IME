@@ -1,6 +1,6 @@
 # Git 分工與跨機交接
 
-**繁體中文** · [English](GIT_WORKFLOW.en.md) · [首頁](README.md)
+**繁體中文** · [English](GIT_WORKFLOW.en.md) · [首頁](../../README.md)
 
 | 分支 | 唯一寫入者與範圍 |
 |---|---|
@@ -36,9 +36,9 @@ git log -1 --oneline
 
 ## 同步與回退
 
-核心從 `fb77f8e` 依序加入 `f52f776`（取自 `eb05237` 的純記憶體與延後確認 ACK）、`92233c4`（預測政策）、`6c88c16`（R7 只追加）。先 `cargo fetch --locked`，再跑 `cargo test --locked --offline`；按[測試指南](TESTING.md)準備七檔後，在 Bash 跑 `D=data cargo test --release --locked --offline -- --include-ignored`，加 `KEYBOARD_NO_ASPELL=1` 重跑。測試通過後才推核心。
+核心從 `fb77f8e` 依序加入 `f52f776`（取自 `eb05237` 的純記憶體與延後確認 ACK）、`92233c4`（預測政策）、`6c88c16`（R7 只追加）。先 `cargo fetch --locked`，再跑 `cargo test --locked --offline`；按[測試指南](../install/TESTING.md)準備七檔後，在 Bash 跑 `D=data cargo test --release --locked --offline -- --include-ignored`，加 `KEYBOARD_NO_ASPELL=1` 重跑。測試通過後才推核心。
 
-Linux 本輪從乾淨基線快轉至核心，再加 IBus。日後兩端都先比對上次與本次核心 SHA，只依序 `git cherry-pick -x <SHA>` 尚缺的純核心提交；有衝突先 `git cherry-pick --abort`，不要互併平台分支。Linux 重跑 [D1](docs/history/validation.md#d1-隔離測試)和 d2.8 矩陣；Windows 重跑原生及宿主驗收。已推送的錯誤用 `git revert <SHA>` 從最新相依提交倒序撤銷，兩端分別驗證並記錄對應 SHA。
+Linux 本輪從乾淨基線快轉至核心，再加 IBus。日後兩端都先比對上次與本次核心 SHA，只依序 `git cherry-pick -x <SHA>` 尚缺的純核心提交；有衝突先 `git cherry-pick --abort`，不要互併平台分支。Linux 重跑 [D1](../history/validation.md#d1-隔離測試)和 d2.8 矩陣；Windows 重跑原生及宿主驗收。已推送的錯誤用 `git revert <SHA>` 從最新相依提交倒序撤銷，兩端分別驗證並記錄對應 SHA。
 
 **Windows 首次同步例外**：`e3b4d6d` 已包含 `eb05237` 及 `18d9b9f` 的獨立 Shift 實作。不要重套 ACK 或直接覆蓋 `session.rs`。在 Windows 副本比較：
 
@@ -55,3 +55,9 @@ git diff e3b4d6d 6c88c16 -- src tests policy.conf research/r7.tsv
 - `desktop/package.sh`、`desktop/test-install.sh`、`desktop/test_bus.py`、`desktop/test_gtk.py` 跟隨對應行為提交。[TODO](TODO.md) 記錄實測版本與實機缺口。建置輸出及個人設定檔不進 Git。
 
 P1 兩端共用 `a5f1cf7`，不互併平台分支。Linux `packaging/desktop.sh` 產生測試包，不提交執行檔或 `data/`。TSF 工程包入口由 Windows 端維護。
+
+## 準備 GitHub Release
+
+1. 選同一次成功的 [main 建置](https://github.com/Jeff-WHY/Fusion_IME/actions/workflows/portable.yml?query=branch%3Amain)，記下完整提交，原樣下載三份 ZIP。比對建置提供的 SHA-256、檢查解壓副本及[授權清單](../../LICENSING.md)。不可上傳已填入字庫的測試目錄。
+2. 在 [Releases](https://github.com/Jeff-WHY/Fusion_IME/releases) 為該提交建立預發行草稿，附上 `keyboard-Linux-x64.zip`、`keyboard-Windows-x64.zip`、`Fusion-Linux-x64-IBus-test.zip`、從 IBus ZIP 核對取出的 `ibus-keyboard-test_amd64.deb` 和四份下載的 `SHA256SUMS`。IBus ZIP 內另有一份內層摘要。列明啟動方式及未驗平台，不混入另一分支的 TSF 工程包。
+3. 讀回草稿附件核對摘要，維護者批准後才公開。登出後逐一驗證四份下載。README 保留指向整個發行清單的入口，讓使用者也看得到預發行版。

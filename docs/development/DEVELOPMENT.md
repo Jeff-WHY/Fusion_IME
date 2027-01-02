@@ -1,12 +1,12 @@
 # 開發與模組邊界
 
-**繁體中文** · [English](DEVELOPMENT.en.md) · [Fusion IME](README.md)
+**繁體中文** · [English](DEVELOPMENT.en.md) · [Fusion IME](../../README.md)
 
-桌面章節適用於 `main` 與 `codex/testing-b2`，不適用於 `codex/core` 繼承的舊桌面快照。P1 見[字庫設定](DICTIONARY_INSTALLATION.md)。備妥 Rust 依賴快取與 IBus 開發標頭後，用 `packaging/desktop.sh` 建置及檢查 Ubuntu 套件和 Arch 原始碼包。
+桌面章節適用於 `main` 與 `codex/testing-b2`，不適用於 `codex/core` 繼承的舊桌面快照。P1 見[字庫設定](../install/DICTIONARY_INSTALLATION.md)。備妥 Rust 依賴快取與 IBus 開發標頭後，用 `packaging/desktop.sh` 建置及檢查 Ubuntu 套件和 Arch 原始碼包。
 
 ## 離線命令列（CLI）· A1–B2.1
 
-在專案根目錄使用 Rust 1.100 與 Cargo（摘要由 RustCrypto `sha2` 在程式內驗證），明確指定公開資料目錄。按 [sources.tsv](research/sources.tsv) 第一欄檔名及固定版本備妥兩份倉頡表、八股文及 OpenCC TS。預設 B2 另需粵語詞表；字形分類、禁簡及反向轉換用 OpenCC ST，英文用 SymSpell 詞頻檔。加 `--exact` 可只查 A5 的單字來源，不載入詞語或英文。本機 `data/` 不入 Git；新環境見[準備資料](research/README.md#重現及下一步)，下方換成自己的資料目錄。
+在專案根目錄使用 Rust 1.100 與 Cargo（摘要由 RustCrypto `sha2` 在程式內驗證），明確指定公開資料目錄。按 [sources.tsv](../../research/sources.tsv) 第一欄檔名及固定版本備妥兩份倉頡表、八股文及 OpenCC TS。預設 B2 另需粵語詞表；字形分類、禁簡及反向轉換用 OpenCC ST，英文用 SymSpell 詞頻檔。加 `--exact` 可只查 A5 的單字來源，不載入詞語或英文。本機 `data/` 不入 Git；新環境見[準備資料](../../research/README.md#重現及下一步)，下方換成自己的資料目錄。
 
 ```bash
 cargo fetch --locked
@@ -15,7 +15,7 @@ target/release/keyboard interactive --data data --config policy.conf
 target/release/keyboard query wirm --explain --data data
 ```
 
-每行輸入一碼，按 Enter 查詢，例如 `mwyl`、`mwsl`、`ab`、`wirm`、`wmgi`、`zb`、`azc`、`bkzzf`、`zz`。`:n`／`:p` 前後翻頁，每頁五項；`:e` 切換後續輸出的解說；`:q` 離開。`:convert`、`:ban`、`:reserve` 分別切換繁轉簡、禁簡、首選對應保留，下一次查詢生效。[文字設定](policy.conf) 用 `key=true` 或 `key=false`。單次 `query` 列出全部候選。解說中的排除路徑僅供診斷，不可選。
+每行輸入一碼，按 Enter 查詢，例如 `mwyl`、`mwsl`、`ab`、`wirm`、`wmgi`、`zb`、`azc`、`bkzzf`、`zz`。`:n`／`:p` 前後翻頁，每頁五項；`:e` 切換後續輸出的解說；`:q` 離開。`:convert`、`:ban`、`:reserve` 分別切換繁轉簡、禁簡、首選對應保留，下一次查詢生效。[文字設定](../../policy.conf) 用 `key=true` 或 `key=false`。單次 `query` 列出全部候選。解說中的排除路徑僅供診斷，不可選。
 
 直接輸入碼會替換組字；`:keys` 接續目前組字，要重新開始可先加 `Esc`。以下是模擬按鍵，不是終端機快捷鍵。`commit` 是上屏文字，`pass` 表示放行按鍵，`learn` 只代表可學習事件，不儲存輸入。
 
@@ -29,8 +29,8 @@ target/release/keyboard query wirm --explain --data data
 ```
 
 - `Chinese` 用完整倉頡別碼串接二至四字詞，索引八股文及香港詞面，不因多讀音加分。長組字可先選前綴，三至二十碼的詞可容許單一替換。Z 保留所有精確匹配，全局排序後一般補最多 12 個已知位錯一碼的 `≈` 項。
-- `English` 用固定詞頻檔查原詞和前綴。Linux 可選用本機常駐 `aspell -a`（美式英文、空白家目錄）取糾錯建議，再按詞表及編輯距離篩選。超過五碼不列倉頡單字前綴。若 Aspell 缺失或無合適糾錯，六碼以上會在相同首兩字母的詞表內找最多兩步編輯的拼法。八碼起還可按糾正後的長詞前綴補最多四項；缺英文詞頻檔僅啟用中文。[版本及限制](docs/history/validation.md#b2-重播)。
-- [設定範例](policy.conf)：觸發條件 `auto`／`manual`（`:trigger english`、`:trigger auto`），`:reverse` 切換唯一 ST 反向生成。校準分數為匹配基分加 log₂(1+頻率) 乘中文 10 或英文 5 後四捨五入，加來源偏移，衍生扣 100。五種 `weight` 及限碼 `boost` 用有符號整數分。`hide` 及硬性禁令先於評分。同文取最佳路徑並保留證據；`pin` 自第 1 位起算，先宣告優先。再用首五剩餘位置保障合資格對應字及英文。`--explain` 顯示路徑分數、排除及移位。[字形分類限制](docs/history/validation.md#a5-基線)仍適用。
+- `English` 用固定詞頻檔查原詞和前綴。Linux 可選用本機常駐 `aspell -a`（美式英文、空白家目錄）取糾錯建議，再按詞表及編輯距離篩選。超過五碼不列倉頡單字前綴。若 Aspell 缺失或無合適糾錯，六碼以上會在相同首兩字母的詞表內找最多兩步編輯的拼法。八碼起還可按糾正後的長詞前綴補最多四項；缺英文詞頻檔僅啟用中文。[版本及限制](../history/validation.md#b2-重播)。
+- [設定範例](../../policy.conf)：觸發條件 `auto`／`manual`（`:trigger english`、`:trigger auto`），`:reverse` 切換唯一 ST 反向生成。校準分數為匹配基分加 log₂(1+頻率) 乘中文 10 或英文 5 後四捨五入，加來源偏移，衍生扣 100。五種 `weight` 及限碼 `boost` 用有符號整數分。`hide` 及硬性禁令先於評分。同文取最佳路徑並保留證據；`pin` 自第 1 位起算，先宣告優先。再用首五剩餘位置保障合資格對應字及英文。`--explain` 顯示路徑分數、排除及移位。[字形分類限制](../history/validation.md#a5-基線)仍適用。
 
 ## 一、先建索引，再離線查詢
 
@@ -42,7 +42,7 @@ target/release/keyboard query wirm --explain --data data
                                               └─ 公共字詞頻、繁轉簡對應
 ```
 
-- 正式索引由 Rust 建立。只要求當階段的輸入檔；資料取得與按鍵查詢分離。預設測試用小型固定樣本（fixture），不靠網絡、`/tmp` 舊資料或任何使用者設定。完整資料另測，按[來源清單](research/sources.tsv)驗證；不得默默改用最新版。
+- 正式索引由 Rust 建立。只要求當階段的輸入檔；資料取得與按鍵查詢分離。預設測試用小型固定樣本（fixture），不靠網絡、`/tmp` 舊資料或任何使用者設定。完整資料另測，按[來源清單](../../research/sources.tsv)驗證；不得默默改用最新版。
 - 兩代碼表以「編碼＋原字形」合併，保留兩代證據。三代用 ASCII 空白分隔，五代用 Tab；不要對字形做通用空白清理，`zxaa` 的字形是 U+3000。保留符號、字面 `z`、異體字與多組拆碼；遇不支援的格式須指出來源位置，不可靜默少字。
 - 索引若落盤，帶格式版本及來源摘要；先建暫檔、驗證再替換。錯誤時保留可用舊版或明確失敗。個人資料絕不併入公用索引。發布前另核對授權。
 
@@ -110,7 +110,7 @@ flowchart TD
 
 ## 三、平台邊界
 
-Rust 核心可由命令列及測試直接呼叫，不依賴 IBus。Linux 試用版已接 IBus；前端與核心之間可比較同進程 C ABI 和跨進程 IPC。這與 Rust 是否調用 C/C++ 英文庫是兩個不同決定。IBus 未滿足需求才評估 Fcitx5；Windows TSF 在獨立工程分支試驗，尚未通過系統驗收。詳見[部署評估](research/runtime.md)。
+Rust 核心可由命令列及測試直接呼叫，不依賴 IBus。Linux 試用版已接 IBus；前端與核心之間可比較同進程 C ABI 和跨進程 IPC。這與 Rust 是否調用 C/C++ 英文庫是兩個不同決定。IBus 未滿足需求才評估 Fcitx5；Windows TSF 在獨立工程分支試驗，尚未通過系統驗收。詳見[部署評估](../../research/runtime.md)。
 
 ## 四、尚未定案的邊界行為
 
@@ -126,11 +126,11 @@ Rust 核心可由命令列及測試直接呼叫，不依賴 IBus。Linux 試用�
 
 ## D1 隔離 IBus 原型
 
-[建置腳本](desktop/build.sh)將 [Rust 適配層](desktop/bridge.rs)與 [IBus 類別](desktop/ibus.c)連結在同一進程。同步介面只傳當前橫排五項，完整匹配保留在核心。桌面建構時預熱小寫 `zzz`、`zzzz`、`zzzzz`，共用唯讀結果；來源或設定更改時失效。不快取私人輸入。[隔離腳本](desktop/isolated.sh)使用臨時家目錄、私人匯流排及內建糾錯，不註冊至系統。[進度及重跑](docs/history/validation.md#d1-隔離測試)。
+[建置腳本](../../desktop/build.sh)將 [Rust 適配層](../../desktop/bridge.rs)與 [IBus 類別](../../desktop/ibus.c)連結在同一進程。同步介面只傳當前橫排五項，完整匹配保留在核心。桌面建構時預熱小寫 `zzz`、`zzzz`、`zzzzz`，共用唯讀結果；來源或設定更改時失效。不快取私人輸入。[隔離腳本](../../desktop/isolated.sh)使用臨時家目錄、私人匯流排及內建糾錯，不註冊至系統。[進度及重跑](../history/validation.md#d1-隔離測試)。
 
-D1.1：R1 只讓完整直接倉頡單字優先於同碼切分兩字詞。R2 餘碼仍為選字時的內容時，退格逐層撤銷部分選字；否則先編輯餘碼。Esc 整段取消，回呼延至最終確認。R3 未確認輸入含任一大寫字母（包括 Z）只允許英文。R5 只在可核實時調整標點旁的自動空格，保留手動空白及 Enter 原文。接收實際 Unicode 標點，不增鍵位；引號配對，詞內撇號保留。無法核實時不刪字。見[案例](RANKING_FEEDBACK.md)。
+D1.1：R1 只讓完整直接倉頡單字優先於同碼切分兩字詞。R2 餘碼仍為選字時的內容時，退格逐層撤銷部分選字；否則先編輯餘碼。Esc 整段取消，回呼延至最終確認。R3 未確認輸入含任一大寫字母（包括 Z）只允許英文。R5 只在可核實時調整標點旁的自動空格，保留手動空白及 Enter 原文。接收實際 Unicode 標點，不增鍵位；引號配對，詞內撇號保留。無法核實時不刪字。見[案例](../feedback/RANKING_FEEDBACK.md)。
 
-[空格控制](src/spacing.rs)只保留一次性預期上下文摘要，不保存文件內容。IBus 須在提交後回報周邊文字、焦點及游標未變、無選區且緊鄰自動空格，否則照常放行標點。CLI 不編輯外部文字。桌面接收 Unicode 標點，不把 ASCII 映成中文快捷鍵。實機驗收與[重播結果](TODO.md)分列。
+[空格控制](../../src/spacing.rs)只保留一次性預期上下文摘要，不保存文件內容。IBus 須在提交後回報周邊文字、焦點及游標未變、無選區且緊鄰自動空格，否則照常放行標點。CLI 不編輯外部文字。桌面接收 Unicode 標點，不把 ASCII 映成中文快捷鍵。實機驗收與[重播結果](TODO.md)分列。
 
 ## RC-v1 · 2026-12-30
 
@@ -140,7 +140,7 @@ R3.1：單字母起全大寫保留可編輯原文、不查候選。Space、Tab�
 
 ## F-pre-A / F-pre-B
 
-[ZhResources](src/zh_lexicon.rs) 以參照共用唯讀詞面、詞頻、來源與 [Forms](src/policy.rs) 字形證據。[倉頡來源](src/chinese.rs) 只為合法詞建立方案專屬的碼 → 列號索引。`MethodFamily` 僅描述方案分類，不決定合法拆碼。
+[ZhResources](../../src/zh_lexicon.rs) 以參照共用唯讀詞面、詞頻、來源與 [Forms](../../src/policy.rs) 字形證據。[倉頡來源](../../src/chinese.rs) 只為合法詞建立方案專屬的碼 → 列號索引。`MethodFamily` 僅描述方案分類，不決定合法拆碼。
 
 ```ini
 boost.cangjie.anmk.明天=100
@@ -170,4 +170,4 @@ prediction.tab=true
 
 游標緊貼 `update` 的末端，輸入 `d` 再按 Tab 或 Space。候選顯示 `updated`，空格前只插入 `d`。Verified 加一格，Deferred 預覽一格；若右邊已有空格，不重複加或跨過。`work|s` + `er` 只插入 `er`。空格預覽仍在時是新詞，按 Backspace 可取消預覽。沒有周邊文字時，僅憑本引擎同欄剛取消、未中斷的預覽作後備：Tab 不加空格，Space 加一格。CLI 單查沒有文件上下文。
 
-前端逐鍵傳目前 `Context` 給 `Spacing::key`／`punctuation`，透過 `observe` 傳送周邊變更；失焦時清除，點選透過 `click_key` 再走空格控制。`Match::Continuation` 顯示合併詞，只消耗新增輸入。來源只查本機詞庫，不送 Aspell 或用歷史推斷。確認時核對上下文摘要，過期選取不提交。既有延後確認路徑只學成功確認的完整詞，不記錄欄位其餘內容。見 [R7 限制](RANKING_FEEDBACK.md#r7)。
+前端逐鍵傳目前 `Context` 給 `Spacing::key`／`punctuation`，透過 `observe` 傳送周邊變更；失焦時清除，點選透過 `click_key` 再走空格控制。`Match::Continuation` 顯示合併詞，只消耗新增輸入。來源只查本機詞庫，不送 Aspell 或用歷史推斷。確認時核對上下文摘要，過期選取不提交。既有延後確認路徑只學成功確認的完整詞，不記錄欄位其餘內容。見 [R7 限制](../feedback/RANKING_FEEDBACK.md#r7)。

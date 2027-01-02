@@ -2,13 +2,13 @@
 
 [繁體中文](keyboard_requirements.md) · **English**
 
-2026-12-28 · Interviews Q1–Q33 and revisions complete · [Progress](TODO.en.md) · [Architecture](README.en.md)
+2026-12-28 · Interviews Q1–Q33 and revisions complete · [Progress](TODO.en.md) · [Architecture](DEVELOPMENT.en.md)
 
-Compare everyday Cangjie use against Gboard. Rank with keys, context and habits without a language switch. **It must work well on a new device or for someone with no history.** These requirements override the [historical Rime draft](docs/history/rime_cangjie_en_guide.en.md). See [research](research/README.en.md): build our own shared core but keep frontends and English replaceable.
+Compare everyday Cangjie use against Gboard. Rank with keys, context and habits without a language switch. **It must work well on a new device or for someone with no history.** These requirements override the [historical Rime draft](../history/rime_cangjie_en_guide.en.md). See [research](../../research/README.en.md): build our own shared core but keep frontends and English replaceable.
 
 ## Current scope takes precedence over the full specification
 
-- [Technology](research/runtime.en.md): Rust core, Chinese and shared ranking; prefer mature C/C++ for English. Python only for test scripts. Linux IBus first, leaving room to compare process models. Favor stability, low idle cost and isolation over language uniformity.
+- [Technology](../../research/runtime.en.md): Rust core, Chinese and shared ranking; prefer mature C/C++ for English. Python only for test scripts. Linux IBus first, leaving room to compare process models. Favor stability, low idle cost and isolation over language uniformity.
 - 1A: offline Chinese and minimal shared interfaces. 1A.1 covers generations 3/5, Traditional to Simplified, exact `Z` and basic ranking. 1A.2 adds error tolerance and segmentation. Public data or fixtures only. No recent words, personal frequencies, user data, English dependency, Rime or desktop. No empty English slot.
 - 1B: option C uses existing English dictionaries and correction libraries without Rime. Test mixed ranking and the mock third provider. Add recent memory and long-term personalization separately from the Chinese baseline.
 
@@ -89,7 +89,7 @@ Expect mixed use. Prefer combined judgment > recent habits > sentence context > 
 
 ### RC1–RC3 · Option C (RC-v1 trial)
 
-Protect touch typing. Chinese priority defaults to the best full-consumption direct Cangjie character, excluding prefixes, variants, corrections and wildcard matches. In English priority, trusted exact words then high-confidence corrections may lead even a direct Chinese character or phrase. A dictionary hit alone does not qualify. Q1-B is the conservative baseline; compare Q1-C for borderline exact words. Q2-B excludes ambiguous corrections from protection even with a possible English boost. See [confidence design and cases](RANKING_FEEDBACK.en.md#rc2--confidence-calculation).
+Protect touch typing. Chinese priority defaults to the best full-consumption direct Cangjie character, excluding prefixes, variants, corrections and wildcard matches. In English priority, trusted exact words then high-confidence corrections may lead even a direct Chinese character or phrase. A dictionary hit alone does not qualify. Q1-B is the conservative baseline; compare Q1-C for borderline exact words. Q2-B excludes ambiguous corrections from protection even with a possible English boost. See [confidence design and cases](../feedback/RANKING_FEEDBACK.en.md#rc2--confidence-calculation).
 
 A standalone Shift tap toggles priority across commits, cancellations, fields and apps until the next tap or logout. No toggles on chords, repeats or interrupted taps. Preserve R3, application shortcuts, private bypass, explicit navigation and raw Enter. Apply eligibility, hard bans and valid manual pins first. With both choices eligible and slots free, exchange only the first two, not the tail. Release unused protection; RC2/RC3 rank the rest. No mandatory second/third Cangjie collision positions. Do not infer a persistent mode change from selection or prediction.
 
@@ -98,7 +98,7 @@ A standalone Shift tap toggles priority across commits, cancellations, fields an
 - **Q1-C:** At the start of composition, inspect only the adjacent English fragment to the left of an unselected caret at a word end. Rank credible **combined** words ahead of the normal RC1 winner even in Chinese priority, retaining valid Chinese alternatives. A suffix alone is insufficient. Keep hard bans, disabled sources, pins, R3/R3.1 on the *new input*, explicit navigation and Shift preference. No credible join → normal routing. This is editing, not R4 prediction.
 - **Q2-C:** With reliable surrounding text, follow R5/R5.2 Verified or Deferred. An actual separator on the left or a pending space preview starts a new word. Cancelling the preview with Backspace may restore adjacency. Do not duplicate or skip existing right whitespace.
 - **Q2-B fallback:** Without reliable surrounding text, only use an independently trustworthy same-field, uninterrupted engine-local word end (e.g. immediately cancelled preview). Tab appends the fragment only; Space appends it plus exactly one ordinary space. No dependable prefix → normal behavior, not a global change to Tab/Space. Never reconstruct arbitrary text from history.
-- Show the full candidate, consume and insert only the new fragment once, never reinsert or delete the prefix. Learn at most the confirmed full word when allowed; never log surrounding text. Enter sends only raw new input; Esc cancels. Recheck before selection, invalidate on focus/caret/selection, edits, reset or lost evidence. No private context access. [Cases](RANKING_FEEDBACK.en.md#r7) · [Plan](docs/history/validation.en.md#r7).
+- Show the full candidate, consume and insert only the new fragment once, never reinsert or delete the prefix. Learn at most the confirmed full word when allowed; never log surrounding text. Enter sends only raw new input; Esc cancels. Recheck before selection, invalidate on focus/caret/selection, edits, reset or lost evidence. No private context access. [Cases](../feedback/RANKING_FEEDBACK.en.md#r7) · [Plan](../history/validation.en.md#r7).
 
 ## Cangjie and `Z` (Q2–Q3, Q14–Q17, Q23–Q24, Q27–Q29)
 
@@ -222,7 +222,7 @@ May precede personalization. Sizes are suggestions.
 
 Unbound printable ASCII (including `6` and `.`) during composition commits the original remainder after any selected fragments, then passes the key through. Backspace at the start of preedit does not delete application text. Shift+Tab and application shortcuts pass through. Password, PIN and private fields bypass the test engine.
 
-D1.1: R1 prioritizes full direct Cangjie characters over same-code two-character splits only. R2 Backspace undoes the latest partial selection at its original remainder, otherwise edits the remainder first; Esc cancels all. Callbacks wait for final confirmation. R3 any uppercase letter in the unconfirmed input permits English only, including Z. R5 only moves a verified automatic space around punctuation; preserve manual whitespace and raw Enter. Accept actual Unicode punctuation without new bindings; pair quotes, keep word-internal apostrophes. If ownership is uncertain never delete. See [examples](RANKING_FEEDBACK.en.md).
+D1.1: R1 prioritizes full direct Cangjie characters over same-code two-character splits only. R2 Backspace undoes the latest partial selection at its original remainder, otherwise edits the remainder first; Esc cancels all. Callbacks wait for final confirmation. R3 any uppercase letter in the unconfirmed input permits English only, including Z. R5 only moves a verified automatic space around punctuation; preserve manual whitespace and raw Enter. Accept actual Unicode punctuation without new bindings; pair quotes, keep word-internal apostrophes. If ownership is uncertain never delete. See [examples](../feedback/RANKING_FEEDBACK.en.md).
 
 R3.1: all uppercase, even one letter, keeps editable raw composition with no lookup. Space commits it with one space; Tab, Enter, digits and punctuation commit it and pass the key once, without learning. Mixed case stays English-only. RC1 supersedes old `anmk` ranking: 𨳨 first, 明天 second. Shift alone toggles Chinese/English priority within the running engine. R6: left-click a page slot or prediction, not hover. R5.1 optional deferred mode holds a separator until the next letter or selection. English punctuation stays attached; Chinese punctuation drops the pending space. Backspace cancels it. Movement, focus loss, shortcuts or Enter discard it when reported. No simulated deletions.
 

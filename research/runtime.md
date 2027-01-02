@@ -2,7 +2,7 @@
 
 **繁體中文** · [English](runtime.en.md)
 
-[現行架構](../README.md) · [工作範圍與進度](../TODO.md) · [正式需求](../keyboard_requirements.md)
+[現行架構](../README.md) · [工作範圍與進度](../docs/development/TODO.md) · [正式需求](../docs/development/keyboard_requirements.md)
 
 **選型時的規劃（後續離線量測見 [A5](../docs/history/validation.md#a5-基線)）：Phase 1A 用安全 Rust 寫可離線測試的中文核心和命令列入口；Python 僅作測試腳本，正式索引建置及運行不依賴 Python。** 不預先建立 C++ 層。平台接口或經驗證的現成組件有需要時，才接入 C／C++。這取代先寫完整 Python 再轉寫 C++ 的建議。選擇理由是縮小長期維護及故障範圍，不是已證明 Rust 較快。
 

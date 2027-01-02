@@ -1,12 +1,12 @@
 # Development and module boundaries
 
-[繁體中文](DEVELOPMENT.md) · **English** · [Fusion IME](README.en.md)
+[繁體中文](DEVELOPMENT.md) · **English** · [Fusion IME](../../README.en.md)
 
-The desktop sections cover `main` and `codex/testing-b2`, not the inherited desktop snapshot on `codex/core`. For P1 artifacts see [setup](DICTIONARY_INSTALLATION.en.md). With cached Rust dependencies and IBus development headers, `packaging/desktop.sh` builds and checks the Ubuntu package and Arch source kit.
+The desktop sections cover `main` and `codex/testing-b2`, not the inherited desktop snapshot on `codex/core`. For P1 artifacts see [setup](../install/DICTIONARY_INSTALLATION.en.md). With cached Rust dependencies and IBus development headers, `packaging/desktop.sh` builds and checks the Ubuntu package and Arch source kit.
 
 ## Offline CLI · A1–B2.1
 
-Run from the repository root with Rust 1.100 and Cargo (RustCrypto `sha2` verifies data in-process). Supply the public directory explicitly. Use the filenames and pinned versions in [sources.tsv](research/sources.tsv): both Cangjie tables, essay and OpenCC TS. Default B2 also needs the Cantonese word file. Supply ST for classification, ban or reverse conversion, and the SymSpell frequency file for English. Use `--exact` for A5-style single-character retrieval without phrases or English. Local `data/` is ignored; for a fresh checkout see [data preparation](research/README.en.md#reproduction-and-next-steps) and substitute your directory below.
+Run from the repository root with Rust 1.100 and Cargo (RustCrypto `sha2` verifies data in-process). Supply the public directory explicitly. Use the filenames and pinned versions in [sources.tsv](../../research/sources.tsv): both Cangjie tables, essay and OpenCC TS. Default B2 also needs the Cantonese word file. Supply ST for classification, ban or reverse conversion, and the SymSpell frequency file for English. Use `--exact` for A5-style single-character retrieval without phrases or English. Local `data/` is ignored; for a fresh checkout see [data preparation](../../research/README.en.md#reproduction-and-next-steps) and substitute your directory below.
 
 ```bash
 cargo fetch --locked
@@ -15,7 +15,7 @@ target/release/keyboard interactive --data data --config policy.conf
 target/release/keyboard query wirm --explain --data data
 ```
 
-Try `mwyl`, `mwsl`, `ab`, `wirm`, `wmgi`, `zb`, `azc`, `bkzzf`, `zz`. Press Enter after each. `:n` / `:p` move by five; `:e` toggles details for subsequent output; `:q` quits. `:convert`, `:ban`, `:reserve` toggle generation, exclusion and first-match counterpart reservation for the next query. [Text defaults](policy.conf) use `key=true` or `key=false`. One-shot `query` prints every candidate. Explanations include rejected paths for diagnostics, not selection.
+Try `mwyl`, `mwsl`, `ab`, `wirm`, `wmgi`, `zb`, `azc`, `bkzzf`, `zz`. Press Enter after each. `:n` / `:p` move by five; `:e` toggles details for subsequent output; `:q` quits. `:convert`, `:ban`, `:reserve` toggle generation, exclusion and first-match counterpart reservation for the next query. [Text defaults](../../policy.conf) use `key=true` or `key=false`. One-shot `query` prints every candidate. Explanations include rejected paths for diagnostics, not selection.
 
 Normal lines replace the composition. `:keys` continues it; use `Esc` first to start fresh. These are simulated keys, not terminal shortcuts. `commit` is output, `pass` delegates the key, `learn` is eligibility only. No keyboard hooks or saved input.
 
@@ -29,8 +29,8 @@ Normal lines replace the composition. `:keys` continues it; use `Esc` first to s
 ```
 
 - `Chinese` concatenates complete Cangjie aliases for 2–4 characters, indexes essay and Hong Kong words without counting pronunciations, and offers partial prefixes for longer input. A single substitution is allowed for 3–20 letter phrase codes. Z keeps all exact hits, then after global policy normally adds up to 12 one-known-position errors (`≈`).
-- `English` uses the pinned frequency list for exact and prefix search. On Linux an optional local `aspell -a` worker (US English, empty home) supplies spelling suggestions, checked against the list and bounded edits. Above five letters, single-character Cangjie prefixes are excluded. If Aspell is missing or returns no usable correction, long inputs can still match words sharing their first two letters within two edits. From eight letters, a corrected long word may also suggest up to four completions; no frequency file means Chinese only. See [local versions and limitations](docs/history/validation.en.md#b2-replay).
-- [Configuration](policy.conf): triggers `auto` / `manual` (`:trigger english`, `:trigger auto`), `:reverse` toggles unique ST generation. Calibration adds provider offsets to match bases plus rounded log₂(1+frequency) ×10 Chinese or ×5 English; derived paths cost 100. Five `weight` axes and code-only `boost` use signed integer points. `hide` and hard bans precede scoring. Merge equal text by best path, preserving evidence. `pin` uses absolute one-based positions, first declaration wins. Reserve eligible counterparts and English in remaining top-five slots. `--explain` reports path scores, rejections and changes. [Classification limits](docs/history/validation.en.md#a5-baseline) still apply.
+- `English` uses the pinned frequency list for exact and prefix search. On Linux an optional local `aspell -a` worker (US English, empty home) supplies spelling suggestions, checked against the list and bounded edits. Above five letters, single-character Cangjie prefixes are excluded. If Aspell is missing or returns no usable correction, long inputs can still match words sharing their first two letters within two edits. From eight letters, a corrected long word may also suggest up to four completions; no frequency file means Chinese only. See [local versions and limitations](../history/validation.en.md#b2-replay).
+- [Configuration](../../policy.conf): triggers `auto` / `manual` (`:trigger english`, `:trigger auto`), `:reverse` toggles unique ST generation. Calibration adds provider offsets to match bases plus rounded log₂(1+frequency) ×10 Chinese or ×5 English; derived paths cost 100. Five `weight` axes and code-only `boost` use signed integer points. `hide` and hard bans precede scoring. Merge equal text by best path, preserving evidence. `pin` uses absolute one-based positions, first declaration wins. Reserve eligible counterparts and English in remaining top-five slots. `--explain` reports path scores, rejections and changes. [Classification limits](../history/validation.en.md#a5-baseline) still apply.
 
 ## 1. Build the index before offline queries
 
@@ -42,7 +42,7 @@ Pinned public data → verify source and SHA-256 → parse per format → merge 
   └─ public character/word frequencies and Traditional-to-Simplified mappings
 ```
 
-- Rust builds the production index using only inputs needed at that stage. Separate acquisition from lookup. Default tests use fixed fixtures, not the network, old `/tmp` data or user settings. Verify full runs separately against the [manifest](research/sources.tsv); never silently substitute newer data.
+- Rust builds the production index using only inputs needed at that stage. Separate acquisition from lookup. Default tests use fixed fixtures, not the network, old `/tmp` data or user settings. Verify full runs separately against the [manifest](../../research/sources.tsv); never silently substitute newer data.
 - Merge by code and original form, keeping both sources. Split generation 3 on ASCII whitespace and generation 5 on tabs. Never trim forms generically: `zxaa` maps to U+3000. Keep symbols, literal `z`, variants and alternate codes. Report unsupported formats with source locations rather than dropping entries.
 - Persist format version and source digests if caching. Build and validate a temporary file before replacement. Retain a good old version or fail explicitly. Keep private data out. Review licenses before distribution.
 
@@ -110,7 +110,7 @@ Provider/language gates → query → optional variants → filter paths, banned
 
 ## 3. Platform boundary
 
-Tests and CLI call Rust without IBus. The Linux pilot uses IBus; compare in-process C ABI and separate-process IPC independently of calling C/C++ for English. Consider Fcitx5 only if IBus falls short. Windows TSF has a separate preview branch; system acceptance is pending. See [runtime](research/runtime.en.md).
+Tests and CLI call Rust without IBus. The Linux pilot uses IBus; compare in-process C ABI and separate-process IPC independently of calling C/C++ for English. Consider Fcitx5 only if IBus falls short. Windows TSF has a separate preview branch; system acceptance is pending. See [runtime](../../research/runtime.en.md).
 
 ## 4. Open decisions
 
@@ -126,11 +126,11 @@ Generate only unique mappings, never variants or reservations for wildcard hits.
 
 ## D1 isolated IBus prototype
 
-[Build](desktop/build.sh) links the [Rust adapter](desktop/bridge.rs) with the [IBus class](desktop/ibus.c) in one process. Only the current five-item horizontal page crosses the synchronous boundary; the core retains all matches. The desktop constructor shares immutable results for `zzz`, `zzzz`, `zzzzz` (lowercase only), invalidated on source or configuration changes. Never cache private input. The [isolated harness](desktop/isolated.sh) uses a temporary home, private bus, built-in spelling and no system registration. [Status and tests](docs/history/validation.en.md#d1-isolated-tests).
+[Build](../../desktop/build.sh) links the [Rust adapter](../../desktop/bridge.rs) with the [IBus class](../../desktop/ibus.c) in one process. Only the current five-item horizontal page crosses the synchronous boundary; the core retains all matches. The desktop constructor shares immutable results for `zzz`, `zzzz`, `zzzzz` (lowercase only), invalidated on source or configuration changes. Never cache private input. The [isolated harness](../../desktop/isolated.sh) uses a temporary home, private bus, built-in spelling and no system registration. [Status and tests](../history/validation.en.md#d1-isolated-tests).
 
-D1.1: R1 prioritizes full direct Cangjie characters over same-code two-character splits only. R2 Backspace undoes the latest partial selection at its original remainder, otherwise edits the remainder first; Esc cancels all. Callbacks wait for final confirmation. R3 any uppercase letter in the unconfirmed input permits English only, including Z. R5 only moves a verified automatic space around punctuation; preserve manual whitespace and raw Enter. Accept actual Unicode punctuation without new bindings; pair quotes, keep word-internal apostrophes. If ownership is uncertain never delete. See [examples](RANKING_FEEDBACK.en.md).
+D1.1: R1 prioritizes full direct Cangjie characters over same-code two-character splits only. R2 Backspace undoes the latest partial selection at its original remainder, otherwise edits the remainder first; Esc cancels all. Callbacks wait for final confirmation. R3 any uppercase letter in the unconfirmed input permits English only, including Z. R5 only moves a verified automatic space around punctuation; preserve manual whitespace and raw Enter. Accept actual Unicode punctuation without new bindings; pair quotes, keep word-internal apostrophes. If ownership is uncertain never delete. See [examples](../feedback/RANKING_FEEDBACK.en.md).
 
-[Spacing](src/spacing.rs) retains a one-shot fingerprint of expected context, not document contents. IBus must report surrounding text after commit, unchanged focus and cursor, no selection and an adjacent owned space. Otherwise pass the punctuation unchanged. The CLI does not edit external text. The desktop adapter asks for Unicode punctuation, not an ASCII-to-Chinese shortcut. Manual verification and [replay results](TODO.en.md) are separate.
+[Spacing](../../src/spacing.rs) retains a one-shot fingerprint of expected context, not document contents. IBus must report surrounding text after commit, unchanged focus and cursor, no selection and an adjacent owned space. Otherwise pass the punctuation unchanged. The CLI does not edit external text. The desktop adapter asks for Unicode punctuation, not an ASCII-to-Chinese shortcut. Manual verification and [replay results](TODO.en.md) are separate.
 
 ## RC-v1 · 2026-12-30
 
@@ -140,7 +140,7 @@ R3.1: all uppercase, even one letter, keeps editable raw composition with no loo
 
 ## F-pre-A / F-pre-B
 
-[ZhResources](src/zh_lexicon.rs) shares immutable surfaces, frequency, source and [Forms](src/policy.rs) evidence by reference. The [Cangjie provider](src/chinese.rs) keeps method-specific code → row indexes. `MethodFamily` is descriptive; only the provider determines legal codes.
+[ZhResources](../../src/zh_lexicon.rs) shares immutable surfaces, frequency, source and [Forms](../../src/policy.rs) evidence by reference. The [Cangjie provider](../../src/chinese.rs) keeps method-specific code → row indexes. `MethodFamily` is descriptive; only the provider determines legal codes.
 
 ```ini
 boost.cangjie.anmk.明天=100
@@ -170,4 +170,4 @@ Adapter contract: inspect `Session::prediction_snapshot()` and `permits_number(1
 
 Place the cursor directly after `update`, type `d`, then Tab or Space. The first candidate is `updated`; only `d` is inserted before spacing. Verified adds a space, Deferred previews it, and an existing right space is not duplicated or crossed. `work|s` + `er` inserts only `er`. A pending separator starts a new word; Backspace cancels its preview. Without surrounding text, the only fallback uses the engine's uninterrupted, just-cancelled preview: Tab adds no space, Space adds one. Standalone CLI lookup has no document context.
 
-Pass each event through `Spacing::key` / `punctuation` with current `Context`, forward context changes to `observe`, invalidate on interrupted focus, and use `click_key` plus spacing for selection. `Match::Continuation` displays the merged word but consumes only new input. The provider checks its local lexicon, not Aspell or history. A context fingerprint is checked at selection. Stale choices are discarded without committing. The existing ACK path learns only the confirmed full term, never the rest of the field. See [R7 limitations](RANKING_FEEDBACK.en.md#r7).
+Pass each event through `Spacing::key` / `punctuation` with current `Context`, forward context changes to `observe`, invalidate on interrupted focus, and use `click_key` plus spacing for selection. `Match::Continuation` displays the merged word but consumes only new input. The provider checks its local lexicon, not Aspell or history. A context fingerprint is checked at selection. Stale choices are discarded without committing. The existing ACK path learns only the confirmed full term, never the rest of the field. See [R7 limitations](../feedback/RANKING_FEEDBACK.en.md#r7).

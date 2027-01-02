@@ -2,7 +2,7 @@
 
 [繁體中文](dictionary-design.md) · **English**
 
-Historical proposal only. See [implemented P1 commands](../../DICTIONARY_INSTALLATION.en.md).
+Historical proposal only. See [implemented P1 commands](../install/DICTIONARY_INSTALLATION.en.md).
 
 **First release: ship the engine, license materials and downloader, not the seven full third-party files.** One “Install and download” action should fetch the standard set from its original sources, verify it and enable offline typing. Without a network, import the user's lawfully obtained matching files. Do not remove Essay or sacrifice ranking quality just because the code is MIT.
 

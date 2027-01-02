@@ -2,7 +2,7 @@
 
 [繁體中文](README.md) · **English**
 
-[Tasks](../TODO.en.md) · [Architecture](../README.en.md) · [Requirements](../keyboard_requirements.en.md) · [Results](results.txt) · [Versions and SHA-256](sources.tsv) · [Offline probe](probe.py)
+[Tasks](../docs/development/TODO.en.md) · [Architecture](../README.en.md) · [Requirements](../docs/development/keyboard_requirements.en.md) · [Results](results.txt) · [Versions and SHA-256](sources.tsv) · [Offline probe](probe.py)
 
 **Recommendation:** build a desktop-independent candidate core, then a thin frontend for existing IBus. Compare Fcitx 5 if finer candidate control is necessary. No framework switch or custom window first. Keep Rime for comparison rather than investing in full Lua configuration. This is design evidence, not a working keyboard.
 
@@ -40,7 +40,7 @@ Ten literal `zb` symbols (ⅰ to ⅹ) are outside the 62. These are branch sets,
 
 Separate literal, wildcard and English paths. Preserve `za` quotes and `izi` 𰒥. Intersect length and positional inverted indices for `=`. Relax known positions one at a time, neighbors first, then fetch other `≈` hits as needed. Show only well-supported approximations on page one without cutting later exact pages. Display full matching roots. `z` never switches languages.
 
-[OpenCC](https://github.com/BYVoid/OpenCC/tree/master/data/dictionary) `STCharacters` and `TSCharacters` supply candidates, not forced sentence conversion. Observed `国→國`, `发→發／髮`, `后→後／后`. Forward only by default. Reverse data here is research; follow [policy](../keyboard_requirements.en.md#candidate-policy-layer). Even forward `儘→尽／侭` is ambiguous. Keep originals; never overwrite with the first entry or expand blindly.
+[OpenCC](https://github.com/BYVoid/OpenCC/tree/master/data/dictionary) `STCharacters` and `TSCharacters` supply candidates, not forced sentence conversion. Observed `国→國`, `发→發／髮`, `后→後／后`. Forward only by default. Reverse data here is research; follow [policy](../docs/development/keyboard_requirements.en.md#candidate-policy-layer). Even forward `儘→尽／侭` is ambiguous. Keep originals; never overwrite with the first entry or expand blindly.
 
 ## 2. Separate English retrieval from scoring
 
@@ -128,4 +128,4 @@ D=$(mktemp -d) && (
 )
 ```
 
-The script verifies seven SHA-256 digests first. URLs pin upstream commits. This scan implements no segmentation, shared ranking, key events or UI. Its time and memory cannot represent production. See [TODO](../TODO.en.md) for Rust stages, subsets and evidence.
+The script verifies seven SHA-256 digests first. URLs pin upstream commits. This scan implements no segmentation, shared ranking, key events or UI. Its time and memory cannot represent production. See [TODO](../docs/development/TODO.en.md) for Rust stages, subsets and evidence.

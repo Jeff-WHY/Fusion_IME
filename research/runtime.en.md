@@ -2,7 +2,7 @@
 
 [繁體中文](runtime.md) · **English**
 
-[Architecture](../README.en.md) · [Scope and progress](../TODO.en.md) · [Requirements](../keyboard_requirements.en.md)
+[Architecture](../README.en.md) · [Scope and progress](../docs/development/TODO.en.md) · [Requirements](../docs/development/keyboard_requirements.en.md)
 
 **Design decision** (later [A5 measurements](../docs/history/validation.en.md#a5-baseline)): safe Rust for the offline Chinese core and CLI in 1A. Python only for test scripts, not production indexing or runtime. No speculative C++ layer. Add C/C++ only for platforms or verified components. This replaces a full Python prototype followed by a C++ rewrite to reduce maintenance and failure scope, not because Rust has been proven faster.
 

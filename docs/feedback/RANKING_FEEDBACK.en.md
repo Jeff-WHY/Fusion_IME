@@ -12,7 +12,7 @@
 
 ### Preliminary check
 
-In the generation 5 table, `phqm` encodes 性 and also splits into `p` (心) + `hqm` (生). Essay frequencies are 25,403 for 性 and 1,624 for 心生. The [ranker](src/policy.rs) assigns a base of 900 to a four-letter phrase (`Match::Phrase`) and 800 to an exact character (`Match::Literal`). The current formula gives estimated scores of 1,007 for 心生 and 946 for 性 before personal preferences.
+In the generation 5 table, `phqm` encodes 性 and also splits into `p` (心) + `hqm` (生). Essay frequencies are 25,403 for 性 and 1,624 for 心生. The [ranker](../../src/policy.rs) assigns a base of 900 to a four-letter phrase (`Match::Phrase`) and 800 to an exact character (`Match::Literal`). The current formula gives estimated scores of 1,007 for 心生 and 946 for 性 before personal preferences.
 
 ### Regression check
 
@@ -64,7 +64,7 @@ Treat Chinese punctuation `、，。「」` like Chinese characters: no automati
 
 2026-12-29 · Owner report: Ubuntu Text Editor works; all four Codex attempts produced `hello␠,` instead of `hello,␠`. Type `hello`, confirm with Tab, Tab followed by a two-second wait, Space or `1`, then press `,`. Waiting did not help. The cause is unconfirmed: check surrounding-text support, post-commit update timing and deletion separately before concluding that Codex lacks support.
 
-**Original proposal (superseded by R5.2 below):** Keep Verified spacing for reliable clients. Trial Deferred spacing only in fields where verified editing is unreliable: commit the English word immediately and hold just one automatic space until the next event. No timer or line buffering or rewriting. Where neither approach is safe, use Immediate spacing and pass punctuation through. Choose in the shared commit controller, without hardcoding application names. Deferral changes the [immediate-space requirement](keyboard_requirements.en.md); scope and defaults remain open.
+**Original proposal (superseded by R5.2 below):** Keep Verified spacing for reliable clients. Trial Deferred spacing only in fields where verified editing is unreliable: commit the English word immediately and hold just one automatic space until the next event. No timer or line buffering or rewriting. Where neither approach is safe, use Immediate spacing and pass punctuation through. Choose in the shared commit controller, without hardcoding application names. Deferral changes the [immediate-space requirement](../development/keyboard_requirements.en.md); scope and defaults remain open.
 
 - **R5.1a**: Replay the four sequences and `Really?!␠` without regressing Text Editor. Choose the strategy before committing the English word; never simulate Backspace to delete text.
 - **R5.1b**: Insert the pending space once when the next letter starts composition, without guessing the language. Check `hello␠world␠`, `更新firmware␠版本`, `firmware，版本` and Tab prediction selection without duplicate spaces. Space confirms the preview once; Backspace cancels only the pending space, not the word.
@@ -85,7 +85,7 @@ Apps such as Codex may bind `Alt+number` to their own shortcuts. A single left c
 
 ## RC1–RC3 · Option C: protect credible English intent
 
-2026-12-29 · RC-v1 trial implemented. RC1–RC3 refer to discussion C1–C3, not the original A-stage C1–C3 tests. [Requirements](keyboard_requirements.en.md) · [Acceptance](TODO.en.md).
+2026-12-29 · RC-v1 trial implemented. RC1–RC3 refer to discussion C1–C3, not the original A-stage C1–C3 tests. [Requirements](../development/keyboard_requirements.en.md) · [Acceptance](../development/TODO.en.md).
 
 ### RC1 · Touch typing and Shift
 
@@ -132,11 +132,11 @@ RC2 first improves unprotected slots without history. RC3 then uses confirmed co
 
 ## 2026-12-30 · Trial status
 
-R3.1 and RC1–3 are in the local trial. [New ranks](research/rc1.tsv) change `anmk` to 𨳨 then 明天. R6: isolated IBus panel events passed for second-page slot two and prediction two. The protocol carries a slot, not a snapshot ID: focus and revision checks cannot identify a delayed event arriving after a newer page is already painted. Physical testing remains necessary. R5.1 is opt-in, not automatic client detection. Owner: Text Editor OK, Codex failed four times on the previous version; F13–20 and 26.04 not tried. See [results](TODO.en.md).
+R3.1 and RC1–3 are in the local trial. [New ranks](../../research/rc1.tsv) change `anmk` to 𨳨 then 明天. R6: isolated IBus panel events passed for second-page slot two and prediction two. The protocol carries a slot, not a snapshot ID: focus and revision checks cannot identify a delayed event arriving after a newer page is already painted. Physical testing remains necessary. R5.1 is opt-in, not automatic client detection. Owner: Text Editor OK, Codex failed four times on the previous version; F13–20 and 26.04 not tried. See [results](../development/TODO.en.md).
 
 ## R7
 
-**2026-12-31 · Insert-only mode tested; see gaps below.** [Requirements](keyboard_requirements.en.md) · [Plan](docs/history/validation.en.md#r7). Report: `ly`, `ing`, `ed`, `ion` or `tion` typed against existing English may commit 补, an independent `in`, 沐 or `ion` instead. Test every row with **Tab and Space separately**. `+` separates existing text and newly typed keys, not a literal key. The result excludes trailing spacing, checked separately. A fragment need not be a standalone word. Do not hardcode the examples.
+**2026-12-31 · Insert-only mode tested; see gaps below.** [Requirements](../development/keyboard_requirements.en.md) · [Plan](../history/validation.en.md#r7). Report: `ly`, `ing`, `ed`, `ion` or `tion` typed against existing English may commit 补, an independent `in`, 沐 or `ion` instead. Test every row with **Tab and Space separately**. `+` separates existing text and newly typed keys, not a literal key. The result excludes trailing spacing, checked separately. A fragment need not be a standalone word. Do not hardcode the examples.
 
 | ID | Existing + new → expected word |
 |---|---|
@@ -161,4 +161,4 @@ R3.1 and RC1–3 are in the local trial. [New ranks](research/rc1.tsv) change `a
 
 ### R7 results · 2026-12-31
 
-[Matrix](research/r7.tsv): 46 splits, Tab and Space separately. With fixed synthetic evidence all 46 pass. The pinned vocabulary supports R7a–k (including `don + 't` via the apostrophe path) and 8/9 R7l; `micro + controller` inserts standalone `controller`, not a joined match. All four R7m plurals lack lexical evidence: ordinary `s` selects 尸. Those five misses are negative controls, not successful continuations. R7n–o: selection/spacing and invalidation tests in [Rust](tests/r7.rs) and isolated desktop. R7p `work|s` + `er` inserts two letters before `s`; no automatic stem replacement. Actual ordinary choices for `update + ed`, `study + ed` are 沐; `run/make + ing` → `in`; `happy + ly` → 补; `study + s` → 尸. Do not treat them as successful inflections. No Codex acceptance.
+[Matrix](../../research/r7.tsv): 46 splits, Tab and Space separately. With fixed synthetic evidence all 46 pass. The pinned vocabulary supports R7a–k (including `don + 't` via the apostrophe path) and 8/9 R7l; `micro + controller` inserts standalone `controller`, not a joined match. All four R7m plurals lack lexical evidence: ordinary `s` selects 尸. Those five misses are negative controls, not successful continuations. R7n–o: selection/spacing and invalidation tests in [Rust](../../tests/r7.rs) and isolated desktop. R7p `work|s` + `er` inserts two letters before `s`; no automatic stem replacement. Actual ordinary choices for `update + ed`, `study + ed` are 沐; `run/make + ing` → `in`; `happy + ly` → 补; `study + s` → 尸. Do not treat them as successful inflections. No Codex acceptance.

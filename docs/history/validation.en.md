@@ -2,7 +2,7 @@
 
 [繁體中文](validation.md) · **English**
 
-These results, commands and next steps belong to their original revisions. See [current progress](../../TODO.en.md) and [setup](../../README.en.md) before running anything.
+These results, commands and next steps belong to their original revisions. See [current progress](../development/TODO.en.md) and [setup](../../README.en.md) before running anything.
 
 2026-12-31 · Core `6c88c16`: clean checkout 62 offline passes, 12 skipped; `D=data` full built-in and Aspell 74 each. Stage reports below are historical; desktop commands require the Linux branch.
 2026-12-31 · Linux `7db37c4`: clean clone 62 offline passes, 12 skipped; 74 full built-in, 13 portable CLI replays passed. `desktop/package.sh` built d2.6. Option B commands below passed six isolated IBus groups (18/6/2/2/2/2; three additional skips in normal), four GTK groups (384 R7 operations) and recovery. No installation; fmt/Clippy components unavailable for this rerun. Next: Ubuntu daily desktop acceptance.
@@ -27,7 +27,7 @@ These results, commands and next steps belong to their original revisions. See [
 
 ## A5 baseline
 
-2026-12-28 · Ubuntu 24.04.5 x86_64, Ryzen 5 5500U, Rust 1.100.0, release, zero Cargo dependencies. Use Bash from the root with the five [CLI inputs](../../DEVELOPMENT.en.md). This machine used existing local rustfmt and Clippy 1.100 tool binaries; use matching tools on PATH.
+2026-12-28 · Ubuntu 24.04.5 x86_64, Ryzen 5 5500U, Rust 1.100.0, release, zero Cargo dependencies. Use Bash from the root with the five [CLI inputs](../development/DEVELOPMENT.en.md). This machine used existing local rustfmt and Clippy 1.100 tool binaries; use matching tools on PATH.
 
 ```bash
 cargo fmt --check
@@ -65,7 +65,7 @@ cargo run --locked --offline --release --example mixed -- data
 
 ## B2.1 portable CLI
 
-Use the [tester guide](../../TESTING.en.md) for initial setup; run `cargo fetch --locked` before offline Cargo commands. Re-run the [workflow](../../.github/workflows/portable.yml) on `codex/testing-b2` for three disposable jobs. Each runs `tests/download.py` with its own extracted package, temporary home and caches, Unicode and spaces in paths, and native `-NoProfile -NonInteractive -File`. Seven pinned downloads, independent SHA-256 checks, unchanged reruns, preserved corrupt files and failed download cleanup passed. `tests/portable.py` checked 13 queries/replays and Windows also exercised `Start.cmd` with a missing file. All 21 full tests passed in each job without Aspell and locally on Linux with and without Aspell. ZIP contents and GitHub digests verified. No Wine, TSF, desktop double-click, SmartScreen or managed-device policy tests. A5/B2 timings predate the RustCrypto dependency and built-in correction changes.
+Use the [tester guide](../install/TESTING.en.md) for initial setup; run `cargo fetch --locked` before offline Cargo commands. Re-run the [workflow](../../.github/workflows/portable.yml) on `codex/testing-b2` for three disposable jobs. Each runs `tests/download.py` with its own extracted package, temporary home and caches, Unicode and spaces in paths, and native `-NoProfile -NonInteractive -File`. Seven pinned downloads, independent SHA-256 checks, unchanged reruns, preserved corrupt files and failed download cleanup passed. `tests/portable.py` checked 13 queries/replays and Windows also exercised `Start.cmd` with a missing file. All 21 full tests passed in each job without Aspell and locally on Linux with and without Aspell. ZIP contents and GitHub digests verified. No Wine, TSF, desktop double-click, SmartScreen or managed-device policy tests. A5/B2 timings predate the RustCrypto dependency and built-in correction changes.
 
 ## D1 isolated tests
 
@@ -89,7 +89,7 @@ desktop/isolated.sh /usr/bin/python3 desktop/test_recovery.py
 
 ## 2026-12-29 · Option A, D2 preview
 
-[Install](../../DEVELOPMENT.en.md). Run `desktop/test-install.sh` and `desktop/test-install.sh memory` in separate temporary homes with private IBus and relocated package paths. Test discovery, auto-launch, the D1 suite, public suggestions, recent selection, private field bypass and clearing; `cargo test --locked --offline --test recent` checks restart and policy changes. Not a live installation. Disabled by default for this trial. Public continuations use essay suffixes and four fixed demo pairs, not a general next-word model. Cross-language calibration, wider quality tests and physical D1 checks remain.
+[Install](../development/DEVELOPMENT.en.md). Run `desktop/test-install.sh` and `desktop/test-install.sh memory` in separate temporary homes with private IBus and relocated package paths. Test discovery, auto-launch, the D1 suite, public suggestions, recent selection, private field bypass and clearing; `cargo test --locked --offline --test recent` checks restart and policy changes. Not a live installation. Disabled by default for this trial. Public continuations use essay suffixes and four fixed demo pairs, not a general next-word model. Cross-language calibration, wider quality tests and physical D1 checks remain.
 
 ## D1.1 · 2026-12-29 · automated acceptance only
 
@@ -133,7 +133,7 @@ desktop/gtk-test.sh --deferred
 
 ## 2026-12-30 · F-pre-A → F-pre-B
 
-Starting point: shared d2.4 worktree, not HEAD. Baseline 34 offline (10 skipped), 44 full with and without Aspell. A: 45 full built-in. Final: 41 offline (10 skipped), 51 full in each mode, fmt and Clippy passed. [38 Cangjie-only replays](../../examples/fusion.rs) yielded the same SHA-256 before, after A and after B, including path order, evidence, scores and consumption: `1232be04e866dcc530adf9e63d6231b053da72c63611be9155ba185112a669a3`. Non-z literal coverage 110915/110915. RC-v1 unchanged (𨳨 then 明天). F2/F4/F5 and fixture portions of F1/F3 passed; no real second method, opt-in multi-app profile or Windows acceptance. Unknown legacy history stays in place, is not read or given a provider, and does not rank or populate recents. New data in `recent.tsv.v2`; see [rules](../../DEVELOPMENT.en.md#f-pre-a--f-pre-b).
+Starting point: shared d2.4 worktree, not HEAD. Baseline 34 offline (10 skipped), 44 full with and without Aspell. A: 45 full built-in. Final: 41 offline (10 skipped), 51 full in each mode, fmt and Clippy passed. [38 Cangjie-only replays](../../examples/fusion.rs) yielded the same SHA-256 before, after A and after B, including path order, evidence, scores and consumption: `1232be04e866dcc530adf9e63d6231b053da72c63611be9155ba185112a669a3`. Non-z literal coverage 110915/110915. RC-v1 unchanged (𨳨 then 明天). F2/F4/F5 and fixture portions of F1/F3 passed; no real second method, opt-in multi-app profile or Windows acceptance. Unknown legacy history stays in place, is not read or given a provider, and does not rank or populate recents. New data in `recent.tsv.v2`; see [rules](../development/DEVELOPMENT.en.md#f-pre-a--f-pre-b).
 
 Same machine, release, built-in spelling, one initialization each, OS cache not flushed. d2.4 / A / B: startup 984 / 1097 / 1068 ms, RSS 218952 / 225884 / 225924 KiB. Per-key P99 in ms (input/backspace, 100 cycles):
 
@@ -179,7 +179,7 @@ python3 tests/english_replay.py
 
 ## R7
 
-2026-12-31 · [Word continuation requirements](../../keyboard_requirements.en.md) · [R7a–p test matrix](../../RANKING_FEEDBACK.en.md#r7). Insert-only and fallback cases tested. D1 physical checks stay open.
+2026-12-31 · [Word continuation requirements](../development/keyboard_requirements.en.md) · [R7a–p test matrix](../feedback/RANKING_FEEDBACK.en.md#r7). Insert-only and fallback cases tested. D1 physical checks stay open.
 
 - [x] **R7.0** Capture the current baseline and reproduce suffix collisions with fixed fields, not just standalone CLI fragments. Preserve ongoing changes and the existing D2 pilot.
 - [x] **R7.1** Implement append-only Q1-C, Q2-C and evidence-gated Q2-B. Reuse R5.2 context and invalidation, English lexical evidence and global policy. Separate display/commit/learning text, maintain callback identity. Test R7a–l, n–o, especially `update + d` and `word + s`.
@@ -189,7 +189,7 @@ python3 tests/english_replay.py
 
 ## 2026-12-31 · Prediction shortcuts B
 
-Steps 1–3 and Linux step 5 implemented. Compared fb77f8e with eb05237 and 1f53ec8: only the four shared session/recent and intent/recent test files differed under src/tests. Integrated RAM and delayed ACK support without switching branches. Default Chinese-only Shift slots, independent Tab and mouse selection; see [guide](../../DEVELOPMENT.en.md). 44 offline tests before; 53 passed, 11 skipped afterward, 64 full with and without Aspell. Format and Clippy passed. Six private IBus runs (17/5/1/2/1/1), GTK normal, memory, deferred and combined, recovery passed. First-run correction: deferred punctuation may consume `!` to commit the symbol, not a prediction. No desktop installation. Physical client labels, non-US layouts, Codex, F13–20, dual keyboards and Ubuntu 26.04 remain open. Step 4 TSF and R7 not performed.
+Steps 1–3 and Linux step 5 implemented. Compared fb77f8e with eb05237 and 1f53ec8: only the four shared session/recent and intent/recent test files differed under src/tests. Integrated RAM and delayed ACK support without switching branches. Default Chinese-only Shift slots, independent Tab and mouse selection; see [guide](../development/DEVELOPMENT.en.md). 44 offline tests before; 53 passed, 11 skipped afterward, 64 full with and without Aspell. Format and Clippy passed. Six private IBus runs (17/5/1/2/1/1), GTK normal, memory, deferred and combined, recovery passed. First-run correction: deferred punctuation may consume `!` to commit the symbol, not a prediction. No desktop installation. Physical client labels, non-US layouts, Codex, F13–20, dual keyboards and Ubuntu 26.04 remain open. Step 4 TSF and R7 not performed.
 
 ```bash
 cargo fmt --check
@@ -205,7 +205,7 @@ desktop/isolated.sh /usr/bin/python3 desktop/test_recovery.py
 
 ### R7 verification · 2026-12-31
 
-Fixed fields reproduced 补, `in`, 沐 and standalone `ion`. GTK initially provided `quick` after the first key; requesting context on non-sensitive focus fixed `quick补` in isolation. [R7a–p results](../../RANKING_FEEDBACK.en.md#r7); checked boxes cover testing, not a general inflector. Pending: owner decision on rewriting committed stems; technical dictionary evidence. The model does not guess replacements or infer acronyms from capitalization alone.
+Fixed fields reproduced 补, `in`, 沐 and standalone `ion`. GTK initially provided `quick` after the first key; requesting context on non-sensitive focus fixed `quick补` in isolation. [R7a–p results](../feedback/RANKING_FEEDBACK.en.md#r7); checked boxes cover testing, not a general inflector. Pending: owner decision on rewriting committed stems; technical dictionary evidence. The model does not guess replacements or infer acronyms from capitalization alone.
 
 62 offline passes (12 skipped), 74 full each with and without Aspell; fmt/Clippy passed. Four combinations (Tab/Space × Verified/Deferred): 184 fixture confirmations; 164 true pinned joins, 20 missing-word controls. RC1 110915/110915, Cangjie-only fingerprint unchanged. Six private IBus runs 18/6/2/2/2/2 (normal/memory/deferred/memory-deferred/none/all); four independent GTK runs with and without temporary memory, both spacing modes, each 92 matrix + 4 boundary operations. No live installation, Windows, physical desktop or Codex validation.
 

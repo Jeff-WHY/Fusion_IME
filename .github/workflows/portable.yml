@@ -39,7 +39,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Path target/portable/research -Force | Out-Null
           Copy-Item research/sources.tsv target/portable/research/
-          Copy-Item policy.conf,packaging/Download.ps1,TESTING.md,TESTING.en.md,LICENSE,LICENSING*.md,DICTIONARY_SOURCES*.md,THIRD_PARTY_NOTICES*.md target/portable/
+          Copy-Item policy.conf,packaging/Download.ps1,docs/install/TESTING.md,docs/install/TESTING.en.md,LICENSE,LICENSING*.md,DICTIONARY_SOURCES*.md,THIRD_PARTY_NOTICES*.md target/portable/
           New-Item -ItemType Directory target/portable/LICENSES | Out-Null
           Get-Content packaging/licenses.list | ForEach-Object { Copy-Item "LICENSES/$_" target/portable/LICENSES/ }
           if ($IsWindows) {

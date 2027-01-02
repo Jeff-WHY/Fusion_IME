@@ -2,7 +2,7 @@
 
 **繁體中文** · [English](validation.en.md)
 
-以下結果、指令和「下一步」只對應當時版本。操作前請先看[目前進度](../../TODO.md)和[安裝入口](../../README.md)。
+以下結果、指令和「下一步」只對應當時版本。操作前請先看[目前進度](../development/TODO.md)和[安裝入口](../../README.md)。
 
 2026-12-31｜核心 `6c88c16`：乾淨副本離線 62 過、12 略，`D=data` 完整內建及 Aspell 各 74 過。下方為各階段歷史；桌面指令只在 Linux 線執行。
 2026-12-31｜Linux `7db37c4`：乾淨副本離線 62 過、12 略，內建完整 74 過，可攜 CLI 13 組通過。`desktop/package.sh` 建立 d2.6；依下方方案 B 指令跑六組隔離 IBus（18／6／2／2／2／2，普通模式另略 3）、四組 GTK（含 384 次 R7 操作）及故障復原均通過。未安裝；未重跑缺少元件的 fmt／Clippy。下一步：Ubuntu 日常桌面驗收。
@@ -27,7 +27,7 @@
 
 ## A5 基線
 
-2026-12-28 · Ubuntu 24.04.5 x86_64，Ryzen 5 5500U，Rust 1.100.0，最佳化建置（release），零 Cargo 外部依賴。從根目錄以 Bash 執行，備妥 [CLI](../../DEVELOPMENT.md) 的五檔。本機使用現有本地版 rustfmt 及 Clippy（與 Rust 1.100 配套），重跑需相同工具在 PATH。
+2026-12-28 · Ubuntu 24.04.5 x86_64，Ryzen 5 5500U，Rust 1.100.0，最佳化建置（release），零 Cargo 外部依賴。從根目錄以 Bash 執行，備妥 [CLI](../development/DEVELOPMENT.md) 的五檔。本機使用現有本地版 rustfmt 及 Clippy（與 Rust 1.100 配套），重跑需相同工具在 PATH。
 
 ```bash
 cargo fmt --check
@@ -65,7 +65,7 @@ cargo run --locked --offline --release --example mixed -- data
 
 ## B2.1 可攜命令列
 
-首次準備見[測試指南](../../TESTING.md)，離線 Cargo 指令前先 `cargo fetch --locked`。在 `codex/testing-b2` 重跑[工作流程](../../.github/workflows/portable.yml)可重現三個一次性工作。各用獨立解壓目錄、臨時家目錄及快取，路徑含中文和空格。`tests/download.py` 以各原生 PowerShell 的 `-NoProfile -NonInteractive -File` 測七檔下載、獨立核對 SHA-256、重跑不覆寫、損壞檔保留及下載失敗清理。`tests/portable.py` 驗證 13 組查詢及按鍵重播，Windows 另測缺檔時 `Start.cmd` 自動補回。三個工作均以無 Aspell 模式通過全量 21 項，本機 Linux 有／無 Aspell 也通過。已核對 ZIP 內容及 GitHub 摘要。未用 Wine，未測 TSF、桌面雙擊、SmartScreen 或受管理裝置政策。A5／B2 量測早於 RustCrypto 依賴與內建糾錯改動。
+首次準備見[測試指南](../install/TESTING.md)，離線 Cargo 指令前先 `cargo fetch --locked`。在 `codex/testing-b2` 重跑[工作流程](../../.github/workflows/portable.yml)可重現三個一次性工作。各用獨立解壓目錄、臨時家目錄及快取，路徑含中文和空格。`tests/download.py` 以各原生 PowerShell 的 `-NoProfile -NonInteractive -File` 測七檔下載、獨立核對 SHA-256、重跑不覆寫、損壞檔保留及下載失敗清理。`tests/portable.py` 驗證 13 組查詢及按鍵重播，Windows 另測缺檔時 `Start.cmd` 自動補回。三個工作均以無 Aspell 模式通過全量 21 項，本機 Linux 有／無 Aspell 也通過。已核對 ZIP 內容及 GitHub 摘要。未用 Wine，未測 TSF、桌面雙擊、SmartScreen 或受管理裝置政策。A5／B2 量測早於 RustCrypto 依賴與內建糾錯改動。
 
 ## D1 隔離測試
 
@@ -89,7 +89,7 @@ desktop/isolated.sh /usr/bin/python3 desktop/test_recovery.py
 
 ## 2026-12-29 · 方案 A，D2 試用版
 
-[安裝](../../DEVELOPMENT.md)。`desktop/test-install.sh` 和 `desktop/test-install.sh memory` 各用臨時家目錄、私有 IBus 及改道後的套件路徑。驗證發現引擎、自動啟動、D1 測試、公開接續、最近詞選取、私密欄位放行及清除；`cargo test --locked --offline --test recent` 測重啟及策略變更。沒有在日常桌面安裝。本次測試版預設不啟用記憶。公開接續用八股文詞尾及四組示範詞對，並非通用下一詞模型。跨語言校準、更廣泛品質測試及 D1 實機驗收仍待完成。
+[安裝](../development/DEVELOPMENT.md)。`desktop/test-install.sh` 和 `desktop/test-install.sh memory` 各用臨時家目錄、私有 IBus 及改道後的套件路徑。驗證發現引擎、自動啟動、D1 測試、公開接續、最近詞選取、私密欄位放行及清除；`cargo test --locked --offline --test recent` 測重啟及策略變更。沒有在日常桌面安裝。本次測試版預設不啟用記憶。公開接續用八股文詞尾及四組示範詞對，並非通用下一詞模型。跨語言校準、更廣泛品質測試及 D1 實機驗收仍待完成。
 
 ## D1.1 · 2026-12-29 · 僅自動驗收
 
@@ -133,7 +133,7 @@ desktop/gtk-test.sh --deferred
 
 ## 2026-12-30 · F-pre-A → F-pre-B
 
-從共享 d2.4 工作樹而非 HEAD 起步。基線離線 34 過（10 略），有／無 Aspell 全量各 44。A 內建全量 45。最終離線 41 過（10 略）、兩種全量各 51，fmt、Clippy 通過。[38 組倉頡單開重播](../../examples/fusion.rs)在修改前、A 後、B 後的順序、證據、分數及消耗長度摘要一致：`1232be04e866dcc530adf9e63d6231b053da72c63611be9155ba185112a669a3`。非 z 整碼覆蓋 110915/110915。RC-v1 不變（𨳨、明天）。F2/F4/F5 及 F1/F3 可用小樣本部分通過，不代表真實第二方案、自選跨應用共用設定檔或 Windows 驗收。舊歷史原地保留，不讀取、不推測來源、不參與排序或最近詞。新檔 `recent.tsv.v2`，見[規則](../../DEVELOPMENT.md#f-pre-a--f-pre-b)。
+從共享 d2.4 工作樹而非 HEAD 起步。基線離線 34 過（10 略），有／無 Aspell 全量各 44。A 內建全量 45。最終離線 41 過（10 略）、兩種全量各 51，fmt、Clippy 通過。[38 組倉頡單開重播](../../examples/fusion.rs)在修改前、A 後、B 後的順序、證據、分數及消耗長度摘要一致：`1232be04e866dcc530adf9e63d6231b053da72c63611be9155ba185112a669a3`。非 z 整碼覆蓋 110915/110915。RC-v1 不變（𨳨、明天）。F2/F4/F5 及 F1/F3 可用小樣本部分通過，不代表真實第二方案、自選跨應用共用設定檔或 Windows 驗收。舊歷史原地保留，不讀取、不推測來源、不參與排序或最近詞。新檔 `recent.tsv.v2`，見[規則](../development/DEVELOPMENT.md#f-pre-a--f-pre-b)。
 
 同機 release、內建糾錯，各啟動一次，未清系統快取。d2.4／A／B：啟動 984／1097／1068 ms，RSS 218952／225884／225924 KiB。每鍵 P99 毫秒（輸入／退格，各 100 輪）：
 
@@ -179,7 +179,7 @@ python3 tests/english_replay.py
 
 ## R7
 
-2026-12-31 · [英文接續需求](../../keyboard_requirements.md) · [R7a–p 驗收表](../../RANKING_FEEDBACK.md#r7)。已測只追加與降級；D1 實機項目保持開放。
+2026-12-31 · [英文接續需求](../development/keyboard_requirements.md) · [R7a–p 驗收表](../feedback/RANKING_FEEDBACK.md#r7)。已測只追加與降級；D1 實機項目保持開放。
 
 - [x] **R7.0** 記錄目前基線，用固定欄位重現後綴碰撞，不能只用 CLI 單查片段。保留並行改動及現有 D2 試用功能。
 - [x] **R7.1** 實作只追加的 Q1-C、Q2-C 及有證據才啟用的 Q2-B。重用 R5.2 上下文與失效機制、英文詞庫證據及全局策略。分開顯示、提交、學習文字，保留回呼身分。測 R7a–l、n–o，尤其 `update + d` 和 `word + s`。
@@ -189,7 +189,7 @@ python3 tests/english_replay.py
 
 ## 2026-12-31 · 預測快捷鍵方案 B
 
-完成步驟 1–3 及 Linux 步驟 5。核對 fb77f8e、eb05237、1f53ec8，src/tests 僅四份共用 session/recent 及 intent/recent 測試檔有差異。未切分支，對齊 RAM 與延後確認。Shift 預設限中文後有效格，Tab 與滑鼠獨立，見[指南](../../DEVELOPMENT.md)。修改前離線 44 項；修改後離線 53 過、11 略，有／無 Aspell 全量各 64。格式及 Clippy 通過。六組私有 IBus（17/5/1/2/1/1）、GTK 一般、記憶、延遲及兩者合用、故障復原通過。首輪修正測試：Deferred 可處理 `!` 以提交符號，不代表選了預測。未安裝。實機提示、非美式佈局、Codex、F13–20、雙鍵盤及 Ubuntu 26.04 仍待驗。未執行步驟 4 TSF 或 R7。
+完成步驟 1–3 及 Linux 步驟 5。核對 fb77f8e、eb05237、1f53ec8，src/tests 僅四份共用 session/recent 及 intent/recent 測試檔有差異。未切分支，對齊 RAM 與延後確認。Shift 預設限中文後有效格，Tab 與滑鼠獨立，見[指南](../development/DEVELOPMENT.md)。修改前離線 44 項；修改後離線 53 過、11 略，有／無 Aspell 全量各 64。格式及 Clippy 通過。六組私有 IBus（17/5/1/2/1/1）、GTK 一般、記憶、延遲及兩者合用、故障復原通過。首輪修正測試：Deferred 可處理 `!` 以提交符號，不代表選了預測。未安裝。實機提示、非美式佈局、Codex、F13–20、雙鍵盤及 Ubuntu 26.04 仍待驗。未執行步驟 4 TSF 或 R7。
 
 ```bash
 cargo fmt --check
@@ -205,7 +205,7 @@ desktop/isolated.sh /usr/bin/python3 desktop/test_recovery.py
 
 ### R7 驗證 · 2026-12-31
 
-固定欄位重現「补」、`in`、「沐」及獨立 `ion`。GTK 初次在首鍵後才送來 `quick`，非敏感欄位取得焦點時先要求上下文後，隔離重播不再出現 `quick补`。[R7a–p 結果](../../RANKING_FEEDBACK.md#r7)；勾選代表已測邊界，不代表已開發通用詞形變化。待本人決定是否准許改寫已提交詞幹、補齊工程詞庫證據。不猜替換，不憑大寫認可縮寫。
+固定欄位重現「补」、`in`、「沐」及獨立 `ion`。GTK 初次在首鍵後才送來 `quick`，非敏感欄位取得焦點時先要求上下文後，隔離重播不再出現 `quick补`。[R7a–p 結果](../feedback/RANKING_FEEDBACK.md#r7)；勾選代表已測邊界，不代表已開發通用詞形變化。待本人決定是否准許改寫已提交詞幹、補齊工程詞庫證據。不猜替換，不憑大寫認可縮寫。
 
 離線 62 過（12 略），有／無 Aspell 全量各 74，fmt／Clippy 通過。Tab／Space × Verified／Deferred 四組合：固定樣本 184 次成功；固定字庫 164 次真接續、20 次缺詞對照。RC1 110915/110915，倉頡單開摘要不變。私有 IBus 六輪通過 18/6/2/2/2/2（一般／記憶／延遲／記憶延遲／none／all）。GTK 兩種間距各測臨時記憶開關，每輪 92 次表內及 4 次邊界操作。未安裝、未測 Windows、實體桌面或 Codex。
 

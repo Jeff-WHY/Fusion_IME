@@ -20,6 +20,8 @@ else:
     doc = root
     expected = docs | {'policy.conf','Download.ps1','TESTING.md','TESTING.en.md'}
     expected |= {'keyboard.exe','Start.cmd'} if (root/'keyboard.exe').exists() else {'keyboard','Start.sh'}
+    for guide in ('TESTING.md', 'TESTING.en.md'):
+        assert (root/guide).read_bytes() == (Path('docs/install')/guide).read_bytes()
     assert (root/'Download.ps1').read_bytes()==Path('packaging/Download.ps1').read_bytes()
     assert (root/'policy.conf').read_bytes()==Path('policy.conf').read_bytes()
 assert files == expected, files ^ expected

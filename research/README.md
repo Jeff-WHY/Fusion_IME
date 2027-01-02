@@ -2,7 +2,7 @@
 
 **繁體中文** · [English](README.en.md)
 
-[任務清單](../TODO.md) · [架構](../README.md) · [需求基線](../keyboard_requirements.md) · [實測輸出](results.txt) · [資料版本及 SHA-256](sources.tsv) · [離線測試](probe.py)
+[任務清單](../docs/development/TODO.md) · [架構](../README.md) · [需求基線](../docs/development/keyboard_requirements.md) · [實測輸出](results.txt) · [資料版本及 SHA-256](sources.tsv) · [離線測試](probe.py)
 
 **決策建議：先做不依賴桌面的候選核心，再用薄前端接現有 IBus；Fcitx 5 是需要更細緻候選控制時的對照方案。** 不必先換輸入框架，也不必從零寫候選視窗。保留 Rime 作比較基準，不先投資完整 Lua 配置。這是設計建議，不是已跑通的鍵盤。
 
@@ -40,7 +40,7 @@
 
 建議把原碼、萬用查詢、英文分路處理。原碼中的 `z` 也對應真實字或符號，如 `za` 的引號及 `izi` 的「𰒥」，不要在編譯時刪掉。用碼長及位置倒排索引（inverted index）交集找 `=`，只對已知位逐一放寬，先考慮鄰鍵，再按需取得其他 `≈`。首屏只給有充分依據的近似項，不截掉後續精確頁；以當前匹配碼顯示完整字根。`z` 不作輸入語言切換。
 
-[OpenCC](https://github.com/BYVoid/OpenCC/tree/master/data/dictionary) 的 `STCharacters`、`TSCharacters` 適合生成對應候選，不是整句強制轉換器。實測 `国→國`，但 `发→發／髮`、`后→後／后`。目前預設只用繁轉簡補候選；本次反向表僅供研究，日後生成與過濾須遵循[候選策略](../keyboard_requirements.md#候選策略層candidate-policy-layer)。繁轉簡也有 `儘→尽／侭` 等多值，保留原字，避免無條件展開。不能用字典第一項覆蓋原文。
+[OpenCC](https://github.com/BYVoid/OpenCC/tree/master/data/dictionary) 的 `STCharacters`、`TSCharacters` 適合生成對應候選，不是整句強制轉換器。實測 `国→國`，但 `发→發／髮`、`后→後／后`。目前預設只用繁轉簡補候選；本次反向表僅供研究，日後生成與過濾須遵循[候選策略](../docs/development/keyboard_requirements.md#候選策略層candidate-policy-layer)。繁轉簡也有 `儘→尽／侭` 等多值，保留原字，避免無條件展開。不能用字典第一項覆蓋原文。
 
 ## 2. 英文：把找候選和評分分開
 
@@ -128,4 +128,4 @@ D=$(mktemp -d) && (
 )
 ```
 
-腳本先核對七份檔案的 SHA-256；上游網址已固定至具體提交。此掃描式對照不實作分詞、跨來源排序、按鍵事件或 UI，不能用其耗時或記憶體代表成品。Rust 開發分期、資料子集及測試證據以 [TODO](../TODO.md) 為準。
+腳本先核對七份檔案的 SHA-256；上游網址已固定至具體提交。此掃描式對照不實作分詞、跨來源排序、按鍵事件或 UI，不能用其耗時或記憶體代表成品。Rust 開發分期、資料子集及測試證據以 [TODO](../docs/development/TODO.md) 為準。
