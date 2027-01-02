@@ -4,7 +4,7 @@
 
 **Share what people mean, not how they type it.** 明天 is a shared word. Whether `anmk` might be a mistyped `abmk` is for Cangjie to decide. Other methods must not inherit that correction.
 
-The owner primarily uses Cangjie and English and wants to test Cangjie and Quick independently. **The owner knows neither Pinyin nor Jyutping.** Those methods are considered for other users and future extensibility, not for automatic enablement, immediate development or pronunciation testing by the owner. See [requirements](keyboard_requirements.en.md), [current design](README.en.md) and [progress](TODO.en.md). This proposal does not change D1/D2 status.
+The owner primarily uses Cangjie and English and wants to test Cangjie and Quick independently. **The owner knows neither Pinyin nor Jyutping.** Those methods are considered for other users and future extensibility, not for automatic enablement, immediate development or pronunciation testing by the owner. See [requirements](keyboard_requirements.en.md), [current design](DEVELOPMENT.en.md) and [progress](TODO.en.md). This proposal does not change D1/D2 status.
 
 See [Git handoff](GIT_WORKFLOW.en.md) and [modules](DEVELOPMENT.en.md) for current ownership and interfaces. The following is proposed design.
 

@@ -6,7 +6,9 @@
 
 ## 1. P1 x86-64 ZIP
 
-完整解壓至可信且可寫的本機目錄。Windows 雙擊 `Start.cmd`；Linux 執行 `chmod +x keyboard Start.sh && ./Start.sh`。先讀[第三方聲明](THIRD_PARTY_NOTICES.md)，輸入 `y` 只下載缺檔（最多 15.32 MiB），`i` 後輸入目錄純離線匯入，Enter 取消。執行 `./keyboard dictionaries check`（Windows 用 `./keyboard.exe`）核對；把 `check` 換成 `import DIR` 可匯入，損壞時另用 `repair [DIR]` 修復並備份。無需 Rust 或 Linux PowerShell。這是 CLI 測試包，不是桌面安裝程式。
+在 [GitHub Releases](https://github.com/Jeff-WHY/Fusion_IME/releases) 展開 **Assets**，選 `keyboard-Linux-x64.zip` 或 `keyboard-Windows-x64.zip`，不要選 **Source code**。
+
+完整解壓至可信且可寫的本機目錄。Windows 雙擊 `Start.cmd`；Linux 執行 `chmod +x keyboard Start.sh && ./Start.sh`。先讀`THIRD_PARTY_NOTICES.md`，輸入 `y` 只下載缺檔（最多 15.32 MiB），`i` 後輸入目錄純離線匯入，Enter 取消。執行 `./keyboard dictionaries check`（Windows 用 `./keyboard.exe`）核對；把 `check` 換成 `import DIR` 可匯入，損壞時另用 `repair [DIR]` 修復並備份。無需 Rust 或 Linux PowerShell。這是 CLI 測試包，不是桌面安裝程式。
 
 ## 2. 自行從原始碼建置（選用）
 
@@ -34,7 +36,7 @@ cargo build --release --locked --offline
 | `abmkgi` | 可選「明天去」及「明天」；超過五碼不列倉頡單字 |
 | `neccessay`、`neccessary`、`funciotnal` | 前兩個首選 `necessary`，第三個 `functional` |
 
-`:n` 下一頁、`:p` 上一頁、`:e` 開關後續查詢解說、`:q` 離開。`:convert` 切換繁轉簡，`:ban` 切換禁簡（未知字保留）。重開程式會重新讀取 [policy.conf](policy.conf)。
+`:n` 下一頁、`:p` 上一頁、`:e` 開關後續查詢解說、`:q` 離開。`:convert` 切換繁轉簡，`:ban` 切換禁簡（未知字保留）。重開程式會重新讀取 `policy.conf`。
 
 新版 CLI 輸入 `:help` 看說明。忘碼用小寫 `z`；大寫 `Z` 限英文。輸入 `1`–`5` 選當頁格位，不是總排名。`:shift` 或設定改動後請看更新的頁面。`:keys` 的鍵名區分大小寫（`Down` 而非 `down`）；含無效鍵的整行不執行。`printf` 等未收錄的識別字請用 `Enter` 保留原文。
 
@@ -54,7 +56,7 @@ cargo build --release --locked --offline
 
 ## 5. 回報問題
 
-ZIP 使用者請附上下載頁的執行編號、系統及測試輸入，無須 Git。以下只適用原始碼版 Bash；先用 `:q` 回到 Bash。第一行可把 `wirm` 換成出問題的碼；第二行是選用的全量驗證（最新數量見 TODO）。
+ZIP 使用者請附上發行標籤或建置編號、系統及測試輸入，無須 Git。以下只適用原始碼版 Bash；先用 `:q` 回到 Bash。第一行可把 `wirm` 換成出問題的碼；第二行是選用的全量驗證（最新數量見 TODO）。
 
 ```bash
 ./target/release/keyboard query wirm --data data --config policy.conf --explain

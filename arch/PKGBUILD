@@ -1,4 +1,4 @@
-# Local, reviewed source snapshot only. See DICTIONARY_INSTALLATION.md.
+# Local, reviewed source snapshot only. See SETUP.md in the Arch kit or docs/install/DICTIONARY_INSTALLATION.md.
 pkgname=ibus-keyboard-test
 pkgver=0.1.0.d2.8.p1
 pkgrel=1

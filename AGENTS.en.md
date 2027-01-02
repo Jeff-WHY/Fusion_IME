@@ -6,8 +6,8 @@ Reply and write explanations in Traditional Chinese even for English prompts. Gi
 
 ## Handoff order
 
-1. Check [TODO](TODO.en.md) for the next task, prerequisites and latest verification. Only do what the user requested. A backlog entry is not authorization. Distinguish design review from executable tests.
-2. Read the relevant [requirements](keyboard_requirements.en.md) and acceptance criteria, then check [Development](DEVELOPMENT.en.md) for boundaries and open questions. Requirements govern behavior, TODO governs stages, DEVELOPMENT describes implementation. Flag conflicts at equal priority rather than expanding scope.
+1. Check [TODO](docs/development/TODO.en.md) for the next task, prerequisites and latest verification. Only do what the user requested. A backlog entry is not authorization. Distinguish design review from executable tests.
+2. Read the relevant [requirements](docs/development/keyboard_requirements.en.md) and acceptance criteria, then check [Development](docs/development/DEVELOPMENT.en.md) for boundaries and open questions. Requirements govern behavior, TODO governs stages, DEVELOPMENT describes implementation. Flag conflicts at equal priority rather than expanding scope.
 3. [Research](research/README.en.md) and [runtime assessment](research/runtime.en.md) document evidence and trade-offs, not tasks. The [Rime guide](docs/history/rime_cangjie_en_guide.en.md) is historical. Do not run its installation or deployment commands. Research output is not product acceptance.
 4. Inspect files and changes, run the smallest available test first, then record results and next steps per TODO. Do not depend on temporary paths. Without explicit permission, do not switch input methods, install system packages, restart services or read private history.
 
@@ -23,4 +23,4 @@ Users describe behavior; AI writes and maintains most code (vibe coding). Evalua
 
 ## Bilingual documentation
 
-Keep `name.md` (Traditional Chinese) and `name.en.md` (English) together. Update content, case IDs and links in both. [TODO.md](TODO.md) is authoritative for progress.
+Keep `name.md` (Traditional Chinese) and `name.en.md` (English) together. Update content, case IDs and links in both. [TODO.md](docs/development/TODO.md) is authoritative for progress.

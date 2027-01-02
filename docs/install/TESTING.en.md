@@ -6,7 +6,9 @@ This offline prototype runs in a terminal. It does not replace your system input
 
 ## 1. P1 x86-64 ZIP
 
-Extract to a trusted writable local directory. Windows: double-click `Start.cmd`. Linux: `chmod +x keyboard Start.sh && ./Start.sh`. Enter `y` to download missing files (up to 15.32 MiB) or `i` and a local folder to import offline. Enter cancels. Read [notices](THIRD_PARTY_NOTICES.en.md) first. Use `./keyboard dictionaries check` (Windows: `./keyboard.exe`), `import DIR` or explicit `repair [DIR]` instead of `check` for mismatches. Repair keeps backups. No Rust or Linux PowerShell required. Only test packages, not desktop installers.
+In [GitHub Releases](https://github.com/Jeff-WHY/Fusion_IME/releases), expand **Assets** and choose `keyboard-Linux-x64.zip` or `keyboard-Windows-x64.zip`, not **Source code**.
+
+Extract to a trusted writable local directory. Windows: double-click `Start.cmd`. Linux: `chmod +x keyboard Start.sh && ./Start.sh`. Enter `y` to download missing files (up to 15.32 MiB) or `i` and a local folder to import offline. Enter cancels. Read `THIRD_PARTY_NOTICES.en.md` first. Use `./keyboard dictionaries check` (Windows: `./keyboard.exe`), `import DIR` or explicit `repair [DIR]` instead of `check` for mismatches. Repair keeps backups. No Rust or Linux PowerShell required. Only test packages, not desktop installers.
 
 ## 2. Build from source instead (optional)
 
@@ -34,7 +36,7 @@ Type one example at a time, then press Enter to run the query. This submits a co
 | `abmkgi` | 明天去 and 明天 available; no single Cangjie characters above five letters |
 | `neccessay`, `neccessary`, `funciotnal` | First two rank `necessary` first; third ranks `functional` first |
 
-`:n` next page, `:p` previous page, `:e` toggle explanations for subsequent queries, `:q` quit. `:convert` toggles Traditional-to-Simplified generation; `:ban` toggles filtering of known Simplified-only forms (unknowns remain). Restart to reload [policy.conf](policy.conf).
+`:n` next page, `:p` previous page, `:e` toggle explanations for subsequent queries, `:q` quit. `:convert` toggles Traditional-to-Simplified generation; `:ban` toggles filtering of known Simplified-only forms (unknowns remain). Restart to reload `policy.conf`.
 
 In the new CLI, type `:help` for commands. Use lowercase `z` for wildcards; uppercase `Z` requests English. `1`–`5` select by page, not global rank. After `:shift` and policy changes check the refreshed page. Key names in `:keys` are case-sensitive (`Down`, not `down`). An invalid token rejects the whole line. `Enter` preserves identifiers like `printf` that may not be in the dictionary.
 
@@ -54,7 +56,7 @@ Expect 明天去, `hello world `, `function `, unchanged `functoin`, then 明. E
 
 ## 5. Report a problem
 
-ZIP users: include the workflow run number, OS and test input; Git is not needed. The following is for Bash source builds only. Use `:q` to return to Bash. Substitute your code for `wirm` on the first line. The second command runs the optional full suite (see TODO for current counts).
+ZIP users: include the release tag or workflow run number, OS and test input; Git is not needed. The following is for Bash source builds only. Use `:q` to return to Bash. Substitute your code for `wirm` on the first line. The second command runs the optional full suite (see TODO for current counts).
 
 ```bash
 ./target/release/keyboard query wirm --data data --config policy.conf --explain

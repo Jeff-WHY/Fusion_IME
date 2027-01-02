@@ -1,17 +1,17 @@
 # Ubuntu 24.04 x86-64 · GNOME + IBus
 
-[繁體中文](UBUNTU.md) · **English** · [Fusion IME](README.en.md)
+[繁體中文](UBUNTU.md) · **English** · [Fusion IME](../../README.en.md)
 
 ## Install the test package
 
-Download `Fusion-Linux-x64-IBus-test` from a [successful main build](https://github.com/Jeff-WHY/Fusion_IME/actions/workflows/portable.yml?query=branch%3Amain) and extract it completely. Keep your original keyboard. Run each command in the extracted directory and stop on any failure.
+Download [ibus-keyboard-test_amd64.deb](https://github.com/Jeff-WHY/Fusion_IME/releases/download/v0.1.0-p1/ibus-keyboard-test_amd64.deb) directly from [GitHub Releases](https://github.com/Jeff-WHY/Fusion_IME/releases/tag/v0.1.0-p1). No ZIP or compilation is needed. Keep your original keyboard. In the download directory, run each command separately and stop on any failure.
 
 ```bash
-sha256sum -c SHA256SUMS
-dpkg-deb -f ./ibus-keyboard-test_amd64.deb Version
+echo 'df7f534a4d82437fe582ec63678a64460d6609d0a1fc7d484aebb194e65df1ae  ibus-keyboard-test_amd64.deb' | sha256sum -c -
+dpkg-deb -f ./ibus-keyboard-test_amd64.deb Version Architecture
 ```
 
-Both hashes should match. The P1 baseline is `0.1.0~d2.8+p1`. Only install trusted packages. The first command installs system-wide; each user runs the last two under their own account **without sudo**.
+Expect `OK`, version `0.1.0~d2.8+p1` and `amd64`. The `.deb` inside the Linux IBus ZIP is identical. Only the first command below requires administrator access. Each user runs the other two **without sudo**.
 
 ```bash
 sudo apt install ./ibus-keyboard-test_amd64.deb
@@ -27,7 +27,7 @@ Switch back to your previous keyboard, remove Keyboard Test from GNOME input sou
 
 ## Source builds and optional memory
 
-Skip these scripts if you installed the test package above. A full checkout needs the seven files under `data/`, cached Rust dependencies and IBus development headers ([D1 environment notes](docs/history/validation.en.md#d1-isolated-tests)). Rebuild with `desktop/package.sh`, then choose one installation mode:
+Skip these scripts if you installed the test package above. A full checkout needs the seven files under `data/`, cached Rust dependencies and IBus development headers ([D1 environment notes](../history/validation.en.md#d1-isolated-tests)). Rebuild with `desktop/package.sh`, then choose one installation mode:
 
 ```bash
 ./desktop/install.sh          # D1, memory off

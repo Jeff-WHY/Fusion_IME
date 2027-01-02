@@ -4,23 +4,27 @@
 
 進度只在本頁維護。產品優先級見[需求](keyboard_requirements.md)，不等於實作次序。設計見[架構與流程](DEVELOPMENT.md)。
 
-**[R7](docs/history/validation.md#r7) 只追加試用已驗；待決：缺詞及詞幹改寫。D1 實機驗收仍待重測 Codex、滑鼠及 Shift。** 使用者要求「繼續下一項」時只取第一個依賴已完成的未勾選項。若明確指定里程碑，按依賴順序做到該里程碑終點。文件審查不代表授權開始實作、安裝、部署或改變桌面。
+**[R7](../history/validation.md#r7) 只追加試用已驗；待決：缺詞及詞幹改寫。D1 實機驗收仍待重測 Codex、滑鼠及 Shift。** 使用者要求「繼續下一項」時只取第一個依賴已完成的未勾選項。若明確指定里程碑，按依賴順序做到該里程碑終點。文件審查不代表授權開始實作、安裝、部署或改變桌面。
+
+## 2027-01-02 · 下載及文件整理
+
+[文件導覽](../../GUIDE.md) 分列安裝、回饋、開發和歷史。`v0.1.0-p1` 預發行版採用 [main 65f2f2d](https://github.com/Jeff-WHY/Fusion_IME/actions/runs/53175919788) 三份原始 ZIP，非搬移後的版本；Ubuntu 24.04 為首選，另提供從 IBus ZIP 原樣取出的 `.deb`。四份摘要已核對。重建 Linux ZIP、deb 通過離線檔案及連結檢查（39／40 檔），Arch 原始碼摘要通過。`cargo test --offline --locked`：64 過、12 略。
 
 ## 2027-01-02 · P1 已合入 main
 
 [PR #1](https://github.com/Jeff-WHY/Fusion_IME/pull/1) 將 Linux d2.8 及 P1 安裝工具合入 `a3dd1dd`。[main 自動測試](https://github.com/Jeff-WHY/Fusion_IME/actions/runs/53173933781) 通過 Ubuntu 24.04 和 Windows Server 2022（PowerShell 5.1、7）。另線 [TSF 工程測試](https://github.com/Jeff-WHY/Fusion_IME/actions/runs/53170780225) 在 `b51670f` 通過，不代表已註冊系統輸入法。
 
-**下一步**：回測 Ubuntu 日常應用；在 Arch 原生執行 `makepkg`，KDE Plasma 和 GNOME 的 IBus 各自驗收，記錄 Wayland／X11、應用及記憶模式。磁碟耗盡、強制中止及[授權餘項](LICENSING.md)待核。命令列或無頭測試不等於桌面驗收。
+**下一步**：回測 Ubuntu 日常應用；在 Arch 原生執行 `makepkg`，KDE Plasma 和 GNOME 的 IBus 各自驗收，記錄 Wayland／X11、應用及記憶模式。磁碟耗盡、強制中止及[授權餘項](../../LICENSING.md)待核。命令列或無頭測試不等於桌面驗收。
 
-[分階段驗收紀錄](docs/history/validation.md) · [字庫設計原案](docs/history/dictionary-design.md) · [停用的 Rime 方案](docs/history/rime_cangjie_en_guide.md)
+[分階段驗收紀錄](../history/validation.md) · [字庫設計原案](../history/dictionary-design.md) · [停用的 Rime 方案](../history/rime_cangjie_en_guide.md)
 
 文件核對：20 組雙語文件、479 個本機連結（含 57 個章節錨點）；`git diff --check`、Rust 格式、Clippy 及 64 項離線測試通過（12 略過）。重建 Linux CLI ZIP 和 Ubuntu deb，核對離線通知與清單（39／40 檔）及 Arch 原始碼摘要。僅整理文件，沒有新增桌面驗收結果。
 
 ## 2027-01-01 · P1 字庫安裝（本機測試）
 
-[操作及 Arch 驗收](DICTIONARY_INSTALLATION.md)。隔離 `418c1f5` d2.8 加 P1，非根目錄舊 d2.5。Ubuntu 24.04 x86-64：七份固定上游實際下載、摘要及試載通過；離線 64 過、12 略；完整內建及 Aspell 各 76 過，含 RC1、R7、Shift、D2。Linux ZIP 39 檔、deb `0.1.0~d2.8+p1` 40 檔，白名單及授權連結通過；直接 CLI 和 Start.sh 各 13 組。隔離 IBus normal/memory/deferred/memory-deferred/all/none 19/7/3/3/3/2 過，normal 另略 3；無頭 GTK 四模式共 128 組 Shift 交疊、384 次 R7。非實機驗收。
+[操作及 Arch 驗收](../install/DICTIONARY_INSTALLATION.md)。隔離 `418c1f5` d2.8 加 P1，非根目錄舊 d2.5。Ubuntu 24.04 x86-64：七份固定上游實際下載、摘要及試載通過；離線 64 過、12 略；完整內建及 Aspell 各 76 過，含 RC1、R7、Shift、D2。Linux ZIP 39 檔、deb `0.1.0~d2.8+p1` 40 檔，白名單及授權連結通過；直接 CLI 和 Start.sh 各 13 組。隔離 IBus normal/memory/deferred/memory-deferred/all/none 19/7/3/3/3/2 過，normal 另略 3；無頭 GTK 四模式共 128 組 Shift 交疊、384 次 R7。非實機驗收。
 
-重跑：已快取依賴時 `cargo test --locked --offline`，以 `D` 指向已驗證公開資料，`cargo test --release --locked --offline -- --include-ignored`，另加 `KEYBOARD_NO_ASPELL=1` 對照。`packaging/linux.sh`、`desktop/package.sh` 各自重建；以下 `P` 為乾淨 Linux ZIP 解壓目錄，`B` 為 `dpkg-deb -x` 目錄：`python3 tests/package.py "$P"`、`python3 tests/package.py "$B"`、`python3 tests/setup.py "$P" "$D"`（模擬傳輸計數、損壞、失敗、保留個人測試資料），再 `"$P/Start.sh" import "$D"` 和 `python3 tests/portable.py "$P"`。桌面隔離指令見[歷史測試](docs/history/validation.md#d1-隔離測試)。
+重跑：已快取依賴時 `cargo test --locked --offline`，以 `D` 指向已驗證公開資料，`cargo test --release --locked --offline -- --include-ignored`，另加 `KEYBOARD_NO_ASPELL=1` 對照。`packaging/linux.sh`、`desktop/package.sh` 各自重建；以下 `P` 為乾淨 Linux ZIP 解壓目錄，`B` 為 `dpkg-deb -x` 目錄：`python3 tests/package.py "$P"`、`python3 tests/package.py "$B"`、`python3 tests/setup.py "$P" "$D"`（模擬傳輸計數、損壞、失敗、保留個人測試資料），再 `"$P/Start.sh" import "$D"` 和 `python3 tests/portable.py "$P"`。桌面隔離指令見[歷史測試](../history/validation.md#d1-隔離測試)。
 
 Arch 僅在 Ubuntu 模擬建置及封裝。後續 CI 結果見頁首。
 
@@ -28,21 +32,21 @@ Arch 僅在 Ubuntu 模擬建置及封裝。後續 CI 結果見頁首。
 
 ## 已有證據（非引擎驗收）
 
-- [x] R0 公開資料基線：`research/probe.py` 核對七份資料的 SHA-256，結果見 [results.txt](research/results.txt)。[重現方法](research/README.md#重現及下一步)。只測文字資料，沒有 Rust 執行結果、桌面相容性或效能數據。
+- [x] R0 公開資料基線：`research/probe.py` 核對七份資料的 SHA-256，結果見 [results.txt](../../research/results.txt)。[重現方法](../../research/README.md#重現及下一步)。只測文字資料，沒有 Rust 執行結果、桌面相容性或效能數據。
 
 ## Phase 1A.1｜離線精確查詢（A1 → A5）
 
 只用 Rust、固定小樣本和明確指定的公用資料目錄。禁止把下載、完整詞庫、私人紀錄、Python 執行環境或桌面服務變成預設 Rust 測試的前提。此里程碑不做近似匹配、詞語切分、英文、真記憶或平台整合。
 
 - [x] **A1｜建立可測的最小 Rust 核心。** 專案根目錄建立 Cargo 套件、鎖檔及已確認可用的工具鏈設定，分開函式庫與命令列入口。按[共用候選契約](keyboard_requirements.md#phase-1-前置約束輸入方案註冊與共用候選)建立候選型別、最小註冊表及查詢接口，預留可注入的策略與匹配路徑資料（不實作完整設定解析），用測試替身驗證：啟用時可查、停用或 `can_handle=false` 時不查、重置後無殘留。零來源應回空集合，不崩潰。交付一條離線測試指令及輸出。只做 A1 時在此停止，不實作正式碼表或引入平台依賴。
-- [x] **A2｜碼表載入及合併。** 依賴 A1。讀取 [sources.tsv](research/sources.tsv) 的三代 `cj3.txt` 與五代 `Cangjie5_HK.txt` 對應檔，以清單第一欄為本機檔名，含來源摘要校驗。保留原序、來源、註記、別碼、字面 `z`、`zxaa` 的 U+3000。測缺檔、錯誤摘要、壞行、重複碼、同字異碼。全量統計逐欄對照 R0。輸入格式見[調研](research/README.md)。
+- [x] **A2｜碼表載入及合併。** 依賴 A1。讀取 [sources.tsv](../../research/sources.tsv) 的三代 `cj3.txt` 與五代 `Cangjie5_HK.txt` 對應檔，以清單第一欄為本機檔名，含來源摘要校驗。保留原序、來源、註記、別碼、字面 `z`、`zxaa` 的 U+3000。測缺檔、錯誤摘要、壞行、重複碼、同字異碼。全量統計逐欄對照 R0。輸入格式見[調研](../../research/README.md)。
 - [x] **A3｜精確查詢及可解釋排序。** 依賴 A2。另讀 `rime-essay_essay.txt` 和 `OpenCC_TSCharacters.txt`，預設轉換不需反向表、英文或粵拼檔；硬過濾另核對字形分類證據與未知字處理。實作 `query <碼> --explain`，記錄資料路徑參數及可複製命令。先驗原碼集合，再驗繁轉簡及穩定排序。加入文字設定控制轉換、禁簡及保留，測 C1–C3、P1–P3 的 A3 分支；無英文空位。若索引落盤，另測格式不相容與安全重建。
 - [x] **A4｜等長萬用查詢。** 依賴 A3。實作前、中、尾、連續及全未知 `z`，分開保留原碼與萬用路徑，完整精確結果可取回。測 C4–C5 及 P3 的萬用分支；不把 `≈` 或繁簡衍生數量計入精確數。
 - [x] **A5｜整合與基線量測。** 依賴 A4。重播 C1–C5、P1–P3 的 1A 分支，對照小樣本與固定全量資料；測最佳化建置下的冷啟動、預熱單次查詢 P99、RAM 和磁碟用量，留下環境、樣本數及重跑指令。沒有完整資料時只報小樣本通過，不標全量完成。這不是平台按鍵至畫面的延遲。
 
 ### 中文測試對照
 
-全量數字只適用於[固定版本](research/sources.tsv)。原碼／萬用集合在加繁簡對應、近似字和其他來源**之前**分開計數；C1–C6 的前五名則以預設策略最終顯示結果驗收。不可把以下輸入硬編為特例。
+全量數字只適用於[固定版本](../../research/sources.tsv)。原碼／萬用集合在加繁簡對應、近似字和其他來源**之前**分開計數；C1–C6 的前五名則以預設策略最終顯示結果驗收。不可把以下輸入硬編為特例。
 
 | 案例 | 輸入 | 預期結果 |
 |---|---|---|
@@ -58,12 +62,12 @@ Arch 僅在 Ubuntu 模擬建置及封裝。後續 CI 結果見頁首。
 - [x] **A6｜中文容錯與分詞。** 依賴 A5。從 `rime-cantonese_jyut6ping3.words.dict.yaml` 補充香港詞彙，不引入粵拼操作；優先搜尋兩至四字詞，不截斷長輸入。驗 C6、短碼干擾及已知位錯一碼的 `≈`；近似搜尋不得刪除 C4 的原始精確集合。預留 P6 的碼限定覆寫。重測 P99，分開記錄候選召回與前五命中。
 - [x] **B1｜離線按鍵狀態機。** 依賴 A6。先處理 1B 的[邊界問題](DEVELOPMENT.md#四尚未定案的邊界行為)，重播組字、取消、游標、跨頁 5→6→7→8 及 6→5、Tab／Space／數字／Enter。以假前端記錄上屏及學習事件，不存真實歷史。支援部分選字與可選回呼，驗 P9、P11 的組字分支。
 - [x] **B2｜英文方案 C 與共用排序。** 依賴 B1。驗證英文庫和資料授權，接精確、補全、糾錯及大小寫；測缺英文庫時中文可用。完成設定檔、觸發條件、校準、來源重疊去重、首五保留及穩定翻頁，執行[混合案例](keyboard_requirements.md#原型驗收案例)。完成手動調權、可選反向生成及碼限定規則，驗 P1 反向分支、P4–P7、P9，凍結中英重播基線。
-- [x] **B2.1｜原生可攜 CLI。** 分別在隔離環境驗證 Linux PowerShell 7、Windows x64 PowerShell 5.1／7。下載七份固定檔、拒絕損壞資料、重播解壓後 CLI 並跑全量測試。不做 Windows TSF 或桌面整合。[指南](TESTING.md)。
+- [x] **B2.1｜原生可攜 CLI。** 分別在隔離環境驗證 Linux PowerShell 7、Windows x64 PowerShell 5.1／7。下載七份固定檔、拒絕損壞資料、重播解壓後 CLI 並跑全量測試。不做 Windows TSF 或桌面整合。[指南](../install/TESTING.md)。
 - [x] **B3｜擴充邊界。** 依賴 B2。只新增測試來源、註冊項和設定，完成[模擬第三來源驗收](keyboard_requirements.md#phase-1-驗收模擬第三來源mock-provider)。加測 P8。如果必須改核心，先記錄未通過原因、修正 B2 並重建基線，再獨立重測；不下載拼音詞庫。
 
 ## D1.1｜交給 A1–D1 維護者的修正清單
 
-2026-12-29 · [試用回饋](RANKING_FEEDBACK.md) · [Fusion 架構提案](FUSION_ARCHITECTURE.md) · [正式需求](keyboard_requirements.md)。**目標：讓同一串按鍵在核心及桌面得到一致、可撤銷、可解釋的結果。** A1–B3 不重做。D1 已有隔離原型，並非實機通過；方案 A 允許 D2 試用版並行。本清單建議先修日常輸入，再擴充預測；不改既有里程碑的完成狀態。
+2026-12-29 · [試用回饋](../feedback/RANKING_FEEDBACK.md) · [Fusion 架構提案](FUSION_ARCHITECTURE.md) · [正式需求](keyboard_requirements.md)。**目標：讓同一串按鍵在核心及桌面得到一致、可撤銷、可解釋的結果。** A1–B3 不重做。D1 已有隔離原型，並非實機通過；方案 A 允許 D2 試用版並行。本清單建議先修日常輸入，再擴充預測；不改既有里程碑的完成狀態。
 
 ### D1.1 的程式分工（納入 0–5，不另開重構）
 
@@ -89,7 +93,7 @@ Arch 僅在 Ubuntu 模擬建置及封裝。後續 CI 結果見頁首。
 ### 架構缺口與後續邊界
 
 - [ ] **D2-R4｜下一詞，非 D1.1 阻塞。** `src/recent.rs`／`tests/recent.rs`：分開測公共、已學習及無可信結果（不顯示）。`hello → world` 僅示範。選英文後 Tab 選第一、Shift+數字預設只在中文後選有效格，Alt+數字放行，Space／數字照常輸入；移動及切焦清除舊預測。驗 R5 空格、P9–P10、清除及重啟，不讀私人歷史。
-- [x] **F-pre｜Fusion 基礎。** 見[測試替身](tests/fusion.rs)及頁尾交接。D1 實機仍待驗。
+- [x] **F-pre｜Fusion 基礎。** 見[測試替身](../../tests/fusion.rs)及頁尾交接。D1 實機仍待驗。
   - [x] **F-pre-A｜共用詞庫。** 共用詞面、頻率、來源及字形證據，各方案獨立建碼索引，缺倉頡碼不刪共用詞。
   - [x] **F-pre-B｜分離偏好及歷史可見性。** 舊全局設定相容、按來源過濾、固定勝出路徑、歷史另存版本檔，不遷移舊檔。
 
@@ -108,7 +112,7 @@ printf ':keys cangjie Tab Backspace\n:q\n' | target/release/keyboard interactive
 
 ## RC1–RC3｜候選排序試用
 
-與 A 階段 C1–C3 分開。[方案 C 及可信度](RANKING_FEEDBACK.md) · [正式需求](keyboard_requirements.md)。不取代 D1 實機驗收，不覆寫 B2 凍結名次。
+與 A 階段 C1–C3 分開。[方案 C 及可信度](../feedback/RANKING_FEEDBACK.md) · [正式需求](keyboard_requirements.md)。不取代 D1 實機驗收，不覆寫 B2 凍結名次。
 
 - [ ] **RC1** 先用固定可信度等級測整碼覆蓋及持續 Shift。驗首兩位穩定、回退、修飾鍵、焦點、登出、固定、保留及 R3/R5。明列 `anmk` 舊基線差異。
 - [ ] **RC2** 用未見樣本校準 E1–E6，對照 Q1-B/C、Q2-B 有／無有限英文加權。記錄誤搶、召回、棄權、首五、延遲及解說。驗收前以真實英文證據重跑 RC1。
@@ -116,11 +120,11 @@ printf ':keys cangjie Tab Backspace\n:q\n' | target/release/keyboard interactive
 
 ## 後續工作（不屬 Phase 1）
 
-- [ ] **D1｜IBus 前端。** 依賴 B3。先隔離測試，不替換現用鍵盤。驗收焦點與取消、橫排四角、快捷鍵、雙鍵盤、故障復原及[雙版本相容性](research/runtime.md)。先同進程；保留 IPC 切換點，實際比較時用同一事件集。
+- [ ] **D1｜IBus 前端。** 依賴 B3。先隔離測試，不替換現用鍵盤。驗收焦點與取消、橫排四角、快捷鍵、雙鍵盤、故障復原及[雙版本相容性](../../research/runtime.md)。先同進程；保留 IPC 切換點，實際比較時用同一事件集。
 - [ ] **D2｜下一詞與短期記憶。** 依賴 D1。區分公共預測、近期詞對及最近詞面板，分別跑無歷史與已學習樣本；驗證重啟、清除、敏感欄位不讀寫、預測鍵位及 P9–P10。真正的無歷史下一詞模型及授權待選。
 - [ ] **D3｜獨立聽寫。** 依賴 D1，與 D2 無相依。整句一次提交，驗證取消、切焦點、不寫入記憶及 P11 語音分支。無須等長期個人化，不預設啟動麥克風。
 - [ ] **Windows TSF**：薄型 DLL＋獨立 Rust 引擎。實驗欄位不等於系統驗收；[跨機交接](GIT_WORKFLOW.md)。
-- [ ] **延後且各自立項**：長期個人化、手動別碼檔、其他語言、旋鈕／HID、文法檢查。發布前逐項檢查[再分發條件](research/README.md#5-授權與維護)及排除私人資料。
+- [ ] **延後且各自立項**：長期個人化、手動別碼檔、其他語言、旋鈕／HID、文法檢查。發布前逐項檢查[再分發條件](../../research/README.md#5-授權與維護)及排除私人資料。
 
 ## 候選策略驗收矩陣
 

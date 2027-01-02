@@ -1,17 +1,17 @@
 # Ubuntu 24.04 x86-64 · GNOME + IBus
 
-**繁體中文** · [English](UBUNTU.en.md) · [Fusion IME](README.md)
+**繁體中文** · [English](UBUNTU.en.md) · [Fusion IME](../../README.md)
 
 ## 從測試包安裝
 
-在 [main 的成功建置](https://github.com/Jeff-WHY/Fusion_IME/actions/workflows/portable.yml?query=branch%3Amain) 下載 `Fusion-Linux-x64-IBus-test`，完整解壓。不要先移除原有鍵盤。以下在解壓目錄逐行執行，任何一步失敗就停止。
+從 [GitHub Releases](https://github.com/Jeff-WHY/Fusion_IME/releases/tag/v0.1.0-p1) 直接下載 [ibus-keyboard-test_amd64.deb](https://github.com/Jeff-WHY/Fusion_IME/releases/download/v0.1.0-p1/ibus-keyboard-test_amd64.deb)，不必解壓或編譯。保留原有鍵盤。在下載目錄逐行執行，任何一步失敗就停止。
 
 ```bash
-sha256sum -c SHA256SUMS
-dpkg-deb -f ./ibus-keyboard-test_amd64.deb Version
+echo 'df7f534a4d82437fe582ec63678a64460d6609d0a1fc7d484aebb194e65df1ae  ibus-keyboard-test_amd64.deb' | sha256sum -c -
+dpkg-deb -f ./ibus-keyboard-test_amd64.deb Version Architecture
 ```
 
-兩項摘要應通過，P1 基線版本為 `0.1.0~d2.8+p1`。只安裝來源可信的測試包。第一行是全系統安裝；其餘兩行由每位使用者用自己的帳戶執行，**不要加 sudo**。
+應顯示 `OK`、版本 `0.1.0~d2.8+p1` 和架構 `amd64`。Linux IBus ZIP 內的 `.deb` 與直接下載的檔案相同。以下只有第一行需要管理員權限；其餘兩行由每位使用者以普通帳戶執行，**不要加 sudo**。
 
 ```bash
 sudo apt install ./ibus-keyboard-test_amd64.deb
@@ -27,7 +27,7 @@ fusion-setup check
 
 ## 原始碼試用與記憶模式（選用）
 
-已安裝上述測試包的使用者無須再跑以下腳本。完整副本須先備妥 `data/` 七檔、Rust 依賴和 IBus 開發標頭（[D1 環境紀錄](docs/history/validation.md#d1-隔離測試)）。先用 `desktop/package.sh` 重建，再選一種安裝方式：
+已安裝上述測試包的使用者無須再跑以下腳本。完整副本須先備妥 `data/` 七檔、Rust 依賴和 IBus 開發標頭（[D1 環境紀錄](../history/validation.md#d1-隔離測試)）。先用 `desktop/package.sh` 重建，再選一種安裝方式：
 
 ```bash
 ./desktop/install.sh          # D1，不啟用記憶

@@ -1,28 +1,39 @@
 # Fusion IME
 
-**繁體中文** · [English](README.en.md)
+**繁體中文** · [English](README.en.md) · [文件導覽](GUIDE.md)
 
-在同一列候選混打倉頡三代、五代和英文，不必切換語言。試 `wirm` 找「國／国」、`zb` 用 `z` 代替一個忘記的字根，或試 `functoin` 找 `function`。
+倉頡三代、五代和英文共用一列候選，不必切換語言。試 `wirm` 找「國／国」、`zb` 找「明」，或輸入 `functoin` 找 `function`。
 
-## 選擇 x86-64 測試包
+## [下載 Ubuntu 24.04 安裝包（.deb）](https://github.com/Jeff-WHY/Fusion_IME/releases/download/v0.1.0-p1/ibus-keyboard-test_amd64.deb)
 
-`main` 是公開測試基線，**不是穩定發行版**。只想試打，請選命令列（CLI）；它不會改動系統輸入法。
+**首選：Ubuntu 24.04 LTS · x86-64 · GNOME + IBus。** P1 是預發行版，可直接安裝 `.deb`，不必解壓或編譯。[核對、安裝及啟用指南](docs/install/UBUNTU.md) · [所有 GitHub Releases](https://github.com/Jeff-WHY/Fusion_IME/releases)
 
-登入 GitHub，開啟 [main 的建置紀錄](https://github.com/Jeff-WHY/Fusion_IME/actions/workflows/portable.yml?query=branch%3Amain)，選擇成功的執行紀錄，在 **Artifacts** 下載下表的附件並完整解壓。附件保留 30 天。**Code → Download ZIP** 只有原始碼。
+核對檔案後，在下載目錄逐行執行。只有安裝套件需要 `sudo`。
 
-| 環境 | 附件 | 下一步 |
+```bash
+sudo apt install ./ibus-keyboard-test_amd64.deb
+fusion-setup
+fusion-setup check
+```
+
+確認七份字庫就緒後，登出再登入。在「**設定 → 鍵盤 → 輸入來源 → 中文（香港）**」新增 **Keyboard Test (倉頡 3/5 + English)**。保留原有鍵盤。
+
+## 其他 x86-64 下載
+
+直接點選下表的 ZIP，或到 [P1 發行頁](https://github.com/Jeff-WHY/Fusion_IME/releases/tag/v0.1.0-p1) 展開 **Assets**。下載後請完整解壓；**Source code** 不是安裝包。
+
+| 用途 | 直接下載 | 解壓後第一步 |
 |---|---|---|
-| Windows 終端機 | `keyboard-Windows-x64` | 雙擊 `Start.cmd`，見[試打指南](TESTING.md) |
-| Linux 終端機 | `keyboard-Linux-x64` | 在解壓目錄執行 `chmod +x keyboard Start.sh && ./Start.sh` |
-| Ubuntu 24.04 GNOME + IBus | `Fusion-Linux-x64-IBus-test` | 用內附 `.deb`，見[安裝及移除](UBUNTU.md) |
-| Arch KDE Plasma 或 GNOME + IBus | 同一個 Linux IBus 附件 | 用內附 `.tar.gz` [在 Arch 建置](arch/SETUP.md)，不是 Ubuntu 套件；兩個桌面均待原生驗收 |
+| Arch KDE Plasma／GNOME + IBus | [Linux IBus ZIP](https://github.com/Jeff-WHY/Fusion_IME/releases/download/v0.1.0-p1/Fusion-Linux-x64-IBus-test.zip) | 依 [Arch 指南](arch/SETUP.md) 用 `.tar.gz` 建置，不用 Ubuntu 的 `.deb`。兩個桌面均待原生驗收。 |
+| Linux 終端機試打 | [Linux CLI ZIP](https://github.com/Jeff-WHY/Fusion_IME/releases/download/v0.1.0-p1/keyboard-Linux-x64.zip) | 執行 `chmod +x keyboard Start.sh && ./Start.sh` |
+| Windows 終端機試打 | [Windows CLI ZIP](https://github.com/Jeff-WHY/Fusion_IME/releases/download/v0.1.0-p1/keyboard-Windows-x64.zip) | 雙擊 `Start.cmd`；不是 Windows 系統輸入法安裝器。 |
 
-**首次設定**：測試包不附字庫。選 `y` 從固定上游補缺檔（七份共 15.32 MiB），或 `i` 從有權使用的同版原檔[離線匯入](DICTIONARY_INSTALLATION.md)。按 Enter 取消。設定成功後可離線輸入。IBus 每個帳戶各跑一次 `fusion-setup`，不要用 `sudo`；成功前不要切換鍵盤。
+**只想試打？** 選終端機版（CLI），它不會更改系統輸入法。[試打範例](docs/install/TESTING.md) · [Windows TSF 工程版](https://github.com/Jeff-WHY/Fusion_IME/tree/codex/windows-tsf-preview)
 
-**Windows 系統輸入法**：另見 [TSF 工程分支](https://github.com/Jeff-WHY/Fusion_IME/tree/codex/windows-tsf-preview)。工程包供免註冊測試，並非可在 Win+Space 選取的正式安裝器。
+**首次設定**：CLI 啟動時會提示；IBus 安裝後每個帳戶各執行一次 `fusion-setup`，不要加 `sudo`。按 `y` 從固定上游補缺檔（七份共 15.32 MiB）、`i` [離線匯入](docs/install/DICTIONARY_INSTALLATION.md)，或 Enter 取消。成功後才切換輸入法，日後可離線使用。
 
-## 開發及授權
+## 授權及署名
 
-- [目前進度與待驗項目](TODO.md) · [歷史驗收紀錄](docs/history/validation.md) · [回報排名案例](RANKING_FEEDBACK.md)
-- [建置與模組](DEVELOPMENT.md) · [分支及交接](GIT_WORKFLOW.md) · [維護規則](AGENTS.md) · [需求](keyboard_requirements.md) · [架構提案](FUSION_ARCHITECTURE.md) · [研究](research/README.md)
-- 自有程式碼採 [MIT](LICENSE)。字庫及其他依賴各有條款：[字庫來源](DICTIONARY_SOURCES.md) · [第三方聲明](THIRD_PARTY_NOTICES.md) · [授權檢查表](LICENSING.md)。
+[MIT](LICENSE) 僅涵蓋 Fusion 有權授權的自有程式碼。字庫不隨包附送，字庫與依賴各有條款；列出作者不代表他們推薦或認可 Fusion IME。
+
+[第三方聲明](THIRD_PARTY_NOTICES.md) · [字庫來源](DICTIONARY_SOURCES.md) · [授權說明](LICENSING.md) · [回報問題](docs/feedback/RANKING_FEEDBACK.md)
